@@ -98,20 +98,20 @@
   color: var(--text-muted);
 }
 
-/* Feed Filters */
+/* Feed Filters: chips wrap onto more lines on tablet and desktop, so all are visible */
 .feed-filter-bar {
   margin-bottom: 1rem;
-  overflow-x: auto;
   padding-bottom: 0.25rem;
 }
 
 .feed-filter-tags {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .filter-chip {
-  flex-shrink: 0; /* keep full label width; the filter bar scrolls instead */
+  flex-shrink: 0; /* keep full label width; chips wrap, or the bar swipes on phones */
   font-size: 0.8rem;
   font-weight: 500;
   padding: 0.35rem 0.85rem;
@@ -290,6 +290,15 @@
     flex: 1;
     justify-content: center;
     min-height: 44px;
+  }
+
+  /* Phones: one row of chips that swipes sideways, so the posts stay near the top */
+  .feed-filter-bar {
+    overflow-x: auto;
+  }
+
+  .feed-filter-tags {
+    flex-wrap: nowrap;
   }
 
   /* Touch targets: at least 44x44px on phones */

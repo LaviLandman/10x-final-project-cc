@@ -22,7 +22,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - Textarea with placeholder: *"Share an engineering breakthrough, benchmark result, or architectural insight..."* (max 2000 characters, with a live character counter)
    - Tag selection from six suggested tags (`AI`, `React`, `TypeScript`, `Architecture`, `Quantization`, `WebStandards`).
    - "Publish Pulse" action button (disabled when content is whitespace-only).
-3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter.
+3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter. On tablet and desktop (wider than 640px) the chips wrap onto as many lines as needed, so every chip is visible and nothing scrolls sideways. On phones (640px and narrower) they stay on one line that swipes sideways inside the bar, so the posts stay near the top; the page itself never scrolls sideways.
 4. **Post List:** Vertically stacked post cards. Each card displays:
    - Header: Author avatar (or initials fallback badge), Display Name, `@username`, role badge, time ago (e.g. `2h ago`).
    - Content: Multi-paragraph plain-text body (line breaks preserved).
