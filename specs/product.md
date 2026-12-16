@@ -8,10 +8,10 @@
 ### 1.2 Target User Personas
 - **The AI / ML Engineer (Alex):** Explores LLMs, runs local inference benchmarks, and shares prompt engineering techniques and fine-tuning results.
 - **The Full-Stack Builder (Maya):** Ships SaaS micro-products, shares front-end performance tricks, architecture diagrams, and release changelogs.
-- **The Junior Developer / Learner (Liam):** Follows technical discussions, asks clarifying questions in comment threads, and documents daily learning journeys.
+- **The Junior Developer / Learner (Liam):** Follows technical discussions, asks clarifying questions in comments, and documents daily learning journeys.
 
 ### 1.3 Core User Journeys
-1. **Browse Community Knowledge:** Users land on the central Feed, reading chronologically ordered engineering posts tagged with technical highlights, liking helpful posts, and navigating to detailed discussions.
+1. **Browse Community Knowledge:** Users land on the central Feed, reading engineering posts (newest first) tagged with technical highlights, liking helpful posts, and navigating to detailed discussions.
 2. **Deep Dive Discussion:** Users navigate into a dedicated Post View to read the full post and its flat list of replies, and add a reply.
 3. **Creator Profile Inspection:** Users click an author's name or avatar to view their developer profile: avatar, display name, handle, role badge, bio, activity stats, and past publication history.
 4. **Publish Insights (Interactive Demo):** Users compose and publish plain-text technical thoughts (with optional topic tags) and immediately see them rendered in the feed.
@@ -24,10 +24,10 @@
 - **Central Community Feed:** Listing of all posts with author metadata, timestamps, full post text, tags, like counts, and comment counters.
 - **Single Post Detail View:** Dedicated route showing the parent post alongside all attached comments.
 - **Author Profile Screen:** Profile header with name, handle, biography, role badge, stats (posts, likes received, join date), and a filtered list of all posts authored by that user.
-- **Client-Side Routing:** Direct URL access (`/`, `/posts/:id`, `/profile/:username`), browser back/forward history navigation, and refresh persistence without full-page reloads.
+- **Client-Side Routing:** Direct URL access (`/`, `/posts/:id`, `/profile/:username`), browser back/forward history navigation without full-page reloads, and a refresh keeps the current screen.
 - **Interactive State (Bonus):** Instant post creation, comment replies, and like toggling. State lives in browser memory (React Context) and is mirrored to `localStorage` so it survives a refresh. No server is involved. A navbar "Reset" button restores the original mock data.
 - **Responsive Viewports:** Fluid mobile-first layout optimized for screens from 320px (mobile) up to 1440px+ (desktop).
-- **Edge Case Resilience:** Graceful display of long titles, lengthy paragraphs, missing avatar fallbacks, and zero-content empty states.
+- **Edge Case Resilience:** Graceful display of long display names, lengthy paragraphs, missing avatar fallbacks, and zero-content empty states.
 
 ### 2.2 Future Scope (Stages 2 and Beyond)
 - Server-side REST / GraphQL API endpoints.
@@ -55,8 +55,8 @@
              | - Posts Feed List                         |
              +-------------------------------------------+
                      |                           |
-        Click Post   |                           | Click Author
-        or Comments  |                           | or Avatar
+   Click Post Text   |                           | Click Author
+   or Comment Count  |                           | or Avatar
                      v                           v
 +-----------------------------+     +-----------------------------+
 |      POST DETAIL PAGE       |     |        PROFILE PAGE         |
@@ -66,7 +66,7 @@
 | - Chronological Comments    |     | - Author's Authored Posts   |
 +-----------------------------+     +-----------------------------+
            |                                       |
-           | Click Author                          | Click Post Card
+           | Click Author                          | Click Post Text
            +-------------------+-------------------+
                                |
                                v
@@ -74,7 +74,7 @@
                   (Browser Back / Forward)
 ```
 
-The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a `Back to Feed` link.
+The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a link back to the feed (`Back to Feed` on the post and profile screens, `Return to Feed` on all three).
 
 ### Future Planned Screens (Stages 2 & 3)
 - `/auth/login` and `/auth/register`: Authentication and onboarding.
@@ -125,7 +125,7 @@ The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown p
    - `bio`: Short professional profile description.
    - `avatarUrl`: Optional HTTPS image URL. If omitted, the UI generates an accessible initials-based fallback badge.
    - `role`: Professional badge (e.g. `AI Research Engineer`, `Junior Frontend Developer`).
-   - `joinedAt`: ISO 8601 date the user joined, shown as `Joined` on the profile.
+   - `joinedAt`: Month and year the user joined, stored as display text (e.g. `March 2026`) and shown as `Joined` on the profile.
 
 2. **Post:** Represents standalone engineering updates or discussions.
    - `id`: Unique post identifier (e.g. `p1`, `p2`).

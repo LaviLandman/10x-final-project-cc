@@ -162,4 +162,4 @@ All findings are Minor. None is a checklist FAIL or a broken screen. However, Fi
 
 APPROVED
 
-All 6 checklist items pass, and 7 of the 8 review-1 findings are fully fixed. Under the review rules, the 6 findings above are Minor and do not block approval. Fix Findings 1 to 4 on this branch before merge so that the checks file's "Match what was built: PASS" is actually true.
+All 6 checklist items pass, and 7 of the 8 review-1 findings are fully fixed. Under the review rules, the 6 findings above are Minor and do not block approval. Fix Findings 1 to 4 on this branch before merge so that the checks file's "match what was built: PASS" is actually true.

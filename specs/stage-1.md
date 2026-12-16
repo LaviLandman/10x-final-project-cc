@@ -10,7 +10,7 @@ This document specifies the screens, client-side routing, mock data architecture
 | :--- | :--- | :--- | :--- |
 | **Feed Screen** | `/` | Navigation Header, Create Post Form, Tag Filter Bar with post count, Post Cards List, Empty State View | App launch, clicking logo or "Feed" in Navbar, or browser back from detail screens. |
 | **Post Detail Screen** | `/posts/:id` | Back Navigation Bar, Full Post View, Like Toggle, Comments Section Header, Comment List, Empty Comments Notice | Clicking the post text or the comment icon/count on a post card. |
-| **Profile Screen** | `/profile/:username` | Profile Header (Avatar, Names, Handle, Bio, Role Badge, Metric Counters), Authored Posts Feed, Empty Author Posts Notice | Clicking an author name or avatar on a post card, an author name on a comment, or the `@alex_ai` badge in the Navbar. |
+| **Profile Screen** | `/profile/:username` | Profile Header (Avatar, Names, Handle, Bio, Role Badge, Metric Counters), Authored Posts Feed, Empty Author Posts Notice | Clicking an author name or avatar on a post card or the post screen, an author name on a comment, or the `@alex_ai` badge in the Navbar. |
 
 ### 1.1 Screen Hierarchy & Content Order
 
@@ -24,7 +24,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - "Publish Pulse" action button (disabled when content is whitespace-only).
 3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter.
 4. **Post List:** Vertically stacked post cards. Each card displays:
-   - Header: Author avatar (or initials fallback badge), Display Name, `@username`, time ago (e.g. `2h ago`).
+   - Header: Author avatar (or initials fallback badge), Display Name, `@username`, role badge, time ago (e.g. `2h ago`).
    - Content: Multi-paragraph plain-text body (line breaks preserved).
    - Tags: Category pills.
    - Action Bar: Like button (interactive with live count update) and Comment count badge (clicking navigates to `/posts/:id`).
@@ -59,13 +59,13 @@ This document specifies the screens, client-side routing, mock data architecture
 ## 2. Responsive Layout Behavior (Desktop vs. Mobile Phone)
 
 ### 2.1 Viewport Breakpoints
-- **Mobile (<= 640px):** Single-column layout, compact header, full-width cards, edge-to-edge touch targets (minimum 44x44px for buttons), wrapped metadata headers.
-- **Tablet / Desktop (> 640px up to 1024px+):** Centered max-width container (`800px` main content container), floating header with generous spacing, side-by-side action buttons.
+- **Mobile (<= 640px):** Single column of full-width cards, every link and button at least 44x44px, wrapped metadata headers, and a Navbar with icon-only `Reset` and profile buttons.
+- **Tablet / Desktop (> 640px):** The same single column, centered in an `800px` max-width container, with a Navbar that shows the `Reset` and `@alex_ai` text labels.
 
 ### 2.2 Mobile Phone Specific Adaptations
-- Navbar switches to a sticky compact bar with high contrast brand typography.
+- The Navbar stays sticky at the top at every width; on phones the `Reset` and `@alex_ai` text labels hide, leaving 44px icon buttons.
 - Post metadata headers (name, username, timestamp) wrap gracefully on narrow viewports (down to 320px width) without truncation or horizontal overflow.
-- Like and comment buttons span an easy-to-tap interactive bar with clear feedback states.
+- Like and comment buttons are at least 44px tall; the Like button shows a red pressed state.
 - Long text and unspaced strings use `overflow-wrap: break-word` to guarantee zero horizontal scroll.
 
 ---
@@ -121,8 +121,8 @@ To thoroughly satisfy verification requirements, the dataset includes:
 3. **User 3 (Extreme Long Name Edge Case):** `Dr. Bartholomew Montgomery-Wellington III` (`@b_montgomery_wellington`), Distinguished Infrastructure Fellow. Tests viewport wrapping and layout stability on phone screens.
 4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), Junior Frontend Developer, a new member with 0 authored posts to verify profile empty state.
 5. **Post 1 (Standard Post):** Alex's AI quantization benchmark post with multiple tags and two comments.
-6. **Post 2 (Extreme Long Content Post):** Elena's multi-paragraph architecture deep dive with a plain-text numbered list, testing card expansion and overflow wrapping.
-7. **Post 3 (Zero Comments Post):** Standalone post with 0 comments to test the Post Detail empty comments state.
+6. **Post 2 (Extreme Long Content Post):** Elena's multi-paragraph architecture deep dive with a plain-text numbered list, testing line breaks and overflow wrapping.
+7. **Post 3 (Zero Comments Post):** Bartholomew's post with 0 comments to test the Post Detail empty comments state.
 8. **Post 4 (Second post by Alex):** Gives Alex's profile more than one authored post.
 9. **Interactive User (`@alex_ai`):** The default active author for client-side post creation and like tracking.
 
@@ -142,7 +142,7 @@ To thoroughly satisfy verification requirements, the dataset includes:
 
 | Acceptance Criterion | Verification Action | Expected Outcome |
 | :--- | :--- | :--- |
-| **AC-1: Route Navigation** | Click Post Card or Comment count from `/`. | URL changes to `/posts/:id` and corresponding post and comments render. |
+| **AC-1: Route Navigation** | Click the post text or the comment count on a post card at `/`. | URL changes to `/posts/:id` and corresponding post and comments render. |
 | **AC-2: Profile Navigation** | Click author name or avatar from any post. | URL changes to `/profile/:username` and user profile with authored posts renders. |
 | **AC-3: Browser Back / Forward** | Click browser Back button after navigating to a post or profile. | Returns to `/` feed without page reload or broken state. |
 | **AC-4: Page Refresh Persistence** | Refresh the browser on `/posts/p1` and `/profile/alex_ai`. | Screen cleanly reloads and maintains exact post/profile view. |
@@ -158,6 +158,6 @@ To thoroughly satisfy verification requirements, the dataset includes:
 
 1. Specs, `CLAUDE.md`, and the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) are committed to `main` before any frontend code.
 2. The base setup (Vite, types, mock data, context, router, shared components) is committed to `main`.
-3. Each screen is built on its own branch: `feature/feed-screen`, `feature/post-detail-screen`, `feature/profile-screen`.
+3. Each screen is built on its own branch: `feature/feed-screen`, `feature/post-detail-screen`, `feature/profile-screen`. Each fix goes on its own `fix/...` branch (for example `fix/avatar-loading-placeholder`, `fix/stage-1-polish`) and follows the same review steps.
 4. Before merging, the `code-reviewer` subagent reviews `git diff main...HEAD`, runs the type check, build, and browser checks, and its report is saved to `reviews/<branch-name-without-prefix>-review.md` on the branch (for example `reviews/feed-screen-review.md`).
 5. A branch is merged with `git merge --no-ff` only after the verdict is `APPROVED` and the user confirms.
