@@ -12,10 +12,8 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment }) => {
   return (
     <div className="comment-card" id={`comment-${comment.id}`}>
       <div className="comment-avatar-col">
-        {/* Same target as the name link below, so it is skipped by keyboard and screen readers */}
-        <Link to={`/profile/${comment.author.username}`} tabIndex={-1} aria-hidden="true">
-          <Avatar user={comment.author} size="sm" decorative />
-        </Link>
+        {/* Not a link: the 44px name link next to it opens the profile */}
+        <Avatar user={comment.author} size="sm" decorative />
       </div>
 
       <div className="comment-content-col">

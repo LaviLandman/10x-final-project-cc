@@ -22,7 +22,7 @@ export const CreatePostForm: React.FC = () => {
     e.preventDefault();
     if (!content.trim()) return;
 
-    createPost(content.slice(0, MAX_POST_LENGTH), selectedTags);
+    createPost(content.trim().slice(0, MAX_POST_LENGTH), selectedTags);
     setContent('');
   };
 

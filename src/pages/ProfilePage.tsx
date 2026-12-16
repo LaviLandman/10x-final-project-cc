@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { Link } from '../router/Link';
+import { useRouter } from '../router/useRouter';
+import { BackToFeedLink } from '../components/BackToFeedLink';
 import { Avatar } from '../components/Avatar';
 import { PostCard } from '../components/PostCard';
-import { ArrowLeftIcon } from '../components/Icons';
 
 interface ProfilePageProps {
   username: string;
@@ -11,20 +12,23 @@ interface ProfilePageProps {
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
   const { users, getUserPosts } = useApp();
+  const { navigate } = useRouter();
 
   // Profiles are addressed by username only, so each profile has one URL
   const user = users.find((u) => u.username.toLowerCase() === username.toLowerCase());
   const userPosts = user ? getUserPosts(user.id) : [];
 
+  // One URL per profile: /profile/ALEX_AI is replaced with /profile/alex_ai
+  useEffect(() => {
+    if (user && username !== user.username) {
+      navigate(`/profile/${user.username}`, true);
+    }
+  }, [user, username, navigate]);
+
   if (!user) {
     return (
       <div className="profile-page">
-        <div className="back-nav-bar">
-          <Link to="/" className="back-btn">
-            <ArrowLeftIcon size={16} />
-            <span>Back to Feed</span>
-          </Link>
-        </div>
+        <BackToFeedLink />
 
         <div className="card empty-state-card">
           <div className="empty-state-icon" aria-hidden="true">👤</div>
@@ -46,12 +50,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
   return (
     <div className="profile-page">
       {/* Back to Feed Navigation */}
-      <div className="back-nav-bar">
-        <Link to="/" className="back-btn">
-          <ArrowLeftIcon size={16} />
-          <span>Back to Feed</span>
-        </Link>
-      </div>
+      <BackToFeedLink />
 
       {/* Profile Hero Card */}
       <section className="card profile-card" aria-labelledby="profile-name">
@@ -73,20 +72,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
         <p className="profile-bio">{user.bio}</p>
 
         {/* Stats Metrics Bar */}
-        <div className="profile-stats-bar">
+        <dl className="profile-stats-bar">
           <div className="profile-stat-item">
-            <span className="stat-value">{userPosts.length}</span>
-            <span className="stat-label">{userPosts.length === 1 ? 'Pulse' : 'Pulses'}</span>
+            <dt className="stat-label">{userPosts.length === 1 ? 'Post' : 'Posts'}</dt>
+            <dd className="stat-value">{userPosts.length}</dd>
           </div>
           <div className="profile-stat-item">
-            <span className="stat-value">{totalLikesReceived}</span>
-            <span className="stat-label">Likes Received</span>
+            <dt className="stat-label">Likes Received</dt>
+            <dd className="stat-value">{totalLikesReceived}</dd>
           </div>
           <div className="profile-stat-item">
-            <span className="stat-value">{user.joinedAt}</span>
-            <span className="stat-label">Joined</span>
+            <dt className="stat-label">Joined</dt>
+            <dd className="stat-value">{user.joinedAt}</dd>
           </div>
-        </div>
+        </dl>
       </section>
 
       {/* Authored Posts Stream */}

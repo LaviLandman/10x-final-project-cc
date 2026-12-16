@@ -18,6 +18,7 @@ export const FeedPage: React.FC = () => {
 
   return (
     <div className="feed-page">
+      <h1 className="visually-hidden">Community feed</h1>
       {/* Interactive Post Composer */}
       <CreatePostForm />
 
