@@ -1,0 +1,135 @@
+# Stage 1 Checks - DevPulse
+
+Results of the Stage 1 checklist and of every acceptance criterion in [`stage-1.md`](stage-1.md) section 4.
+
+- **Date:** 2026-12-16
+- **Code checked:** `main` at `613e833` (all three screens and the polish fixes merged), plus the spec corrections on branch `docs/stage-1-checks`.
+- **Tools:** Node 24.15.0, npm 11.14.1, `agent-browser` 0.45.1 (Chrome for Testing 159), dev server `npx vite --port 3000 --strictPort` on localhost only.
+- **Widths:** desktop 1280x800, phone 375x667, narrow phone 320x700.
+- **Data:** browser storage cleared before the run, so the run started from the mock data in `src/data/mockData.ts`.
+
+Each check below was run by the agent with `agent-browser`, which measures the page in the browser (for example `document.documentElement.scrollWidth` against `innerWidth`, and the size of every link and button).
+
+---
+
+## Specification
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Both specification files exist and match what was built. | PASS | `specs/product.md` and `specs/stage-1.md` exist. During this run the agent compared them with the code and fixed what had drifted: the comment avatar is no longer a link, the profile stats labels (`Post` / `Posts`, `Likes Received`, `Joined`), the plain-text comment count on the post screen, the redirect of mixed-case profile URLs, the role names in the mock data list, the six suggested composer tags, and the Navbar in the screen diagram (`Reset` and the `@alex_ai` badge, plus the Not Found screens). |
+| Every acceptance criterion was checked and a result was recorded. | PASS | See [Acceptance criteria](#acceptance-criteria) below: AC-1 to AC-9, all PASS. |
+
+## Screens and navigation
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Each screen opens and can be reached through navigation. | PASS | Click chain at 375px: Feed, post text to `/posts/p1`, Back, comment count to `/posts/p1`, comment author to `/profile/elena_dev`, post card to `/posts/p2`, post author to `/profile/elena_dev`, Navbar badge to `/profile/alex_ai`, `Back to Feed` to `/`, author avatar link to `/profile/elena_dev`. Every step showed the right screen and `h1`. |
+| The browser's Back button works. | PASS | 9 x Back retraced the chain in exact reverse order (`/profile/elena_dev`, `/`, `/profile/alex_ai`, `/profile/elena_dev`, `/posts/p2`, `/profile/elena_dev`, `/posts/p1`, `/`), then 9 x Forward replayed it. A marker set on `window` at the start survived every in-app step, so no step reloaded the page. |
+| Refreshing the page on an internal screen displays the same screen. | PASS | Open + reload on `/posts/p1`, `/profile/alex_ai` and `/profile/ALEX_AI` (which becomes `/profile/alex_ai`) shows the same screen and `h1`. The 11 routes in the layout table below were each loaded directly. |
+| There are no errors in the Console tab of Chrome DevTools. | PASS | Console for the whole session (all navigations and interactions): 183 lines, 122 `debug` (Vite connect messages) and 61 `info` (React DevTools banner). 0 warnings, 0 errors. `agent-browser errors`: empty. |
+
+## Display
+
+Layout at both widths, measured on every route:
+
+| Route | Screen (`h1`) | 1280px no side scroll | 375px no side scroll | 375px links and buttons under 44px |
+| :--- | :--- | :--- | :--- | :--- |
+| `/` | Community feed (hidden heading) | PASS | PASS | none |
+| `/posts/p1` | Post by Alex Rivera | PASS | PASS | none |
+| `/posts/p2` | Post by Elena Rostova | PASS | PASS | none |
+| `/posts/p3` | Post by Dr. Bartholomew Montgomery-Wellington III | PASS | PASS | none |
+| `/posts/nope` | Post Not Found | PASS | PASS | none |
+| `/profile/alex_ai` | Alex Rivera | PASS | PASS | none |
+| `/profile/elena_dev` | Elena Rostova | PASS | PASS | none |
+| `/profile/b_montgomery_wellington` | Dr. Bartholomew Montgomery-Wellington III | PASS | PASS | none |
+| `/profile/sara_codes` | Sara Lin | PASS | PASS | none |
+| `/profile/nobody` | User Not Found | PASS | PASS | none |
+| `/nope` | Page Not Found | PASS | PASS | none |
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Screens are readable at desktop and phone widths. | PASS | Table above: 22 of 22 route and width checks have no side scroll, every route has exactly one `h1`, and no link or button is smaller than 44x44px at 375px. |
+| A long name, a long post, and an empty state display properly. | PASS | **Long name:** on `/profile/b_montgomery_wellington` the name wraps to two lines (46px high) inside the card at 375px and at 320px. **Long post:** `/posts/p2` (695 characters, 4 numbered lines) keeps its line breaks, and no paragraph is wider than its box at 375px or 320px. **No image:** `/profile/elena_dev` shows the `ER` initials badge, labelled "Elena Rostova avatar". **Empty states:** `/profile/sara_codes` shows "No posts yet"; `/posts/p3` shows "Discussion (0)" and "No comments yet. Start the conversation!"; with no posts in storage the feed shows "No pulses found". |
+
+## Acceptance criteria
+
+| Criterion | Result | What was done and seen |
+| :--- | :--- | :--- |
+| **AC-1: Route Navigation** | PASS | Clicking the post text and the comment count on the feed opens `/posts/p1` with the post and its 2 comments. |
+| **AC-2: Profile Navigation** | PASS | Clicking the author on a post card (avatar and name are one link), the author on the post screen, and a comment author name opens `/profile/:username` with that user's posts. |
+| **AC-3: Browser Back / Forward** | PASS | See "The browser's Back button works" above: Back and Forward retrace the history with no page reload. |
+| **AC-4: Page Refresh Persistence** | PASS | Reload on `/posts/p1` and `/profile/alex_ai` shows the same screen. |
+| **AC-5: Interactive Post Creation** | PASS | The publish button is disabled while the text is empty or only spaces. After publishing, the new post is first in the feed, the chip changes from `All Pulses (4)` to `All Pulses (5)`, and the post is still there after a reload. `Reset` brings back the original 4 posts. |
+| **AC-6: Interactive Like Toggle** | PASS | Feed, post p1: 14 and grey (`rgb(148, 163, 184)`), click: 15, red (`rgb(239, 68, 68)`), `aria-pressed="true"`; click again: 14 and grey. On `/posts/p1` the like is kept after a reload. |
+| **AC-7: Mobile Responsiveness** | PASS | See the layout table: no side scroll at 375px and 320px, all links and buttons at least 44x44px at 375px. |
+| **AC-8: Edge-Case Handling** | PASS | See "A long name, a long post, and an empty state" above. |
+| **AC-9: Console Hygiene** | PASS | 0 warnings and 0 errors across the whole session. |
+
+Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click shows all 4 again; a reply on `/posts/p3` is saved without its outer spaces, the heading becomes `Discussion (1)`, and the feed card reads "View discussion with 1 comment".
+
+## Git and GitHub
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| `CLAUDE.md` contains the workflow instructions, and the agent followed them. | PASS | `CLAUDE.md` section "How we work" lists the 10 steps. The specs, `CLAUDE.md` and the `code-reviewer` subagent were committed to `main` before any app code (`0096e03`). Every branch has a saved review report and was merged with `--no-ff` only after an `APPROVED` verdict and the user's go-ahead. |
+| Every feature or fix was made on a separate branch, reviewed by a code review subagent, and merged. | PASS | See the review table and `git log --oneline --graph` below. |
+| The GitHub repository is up to date. | PENDING | Checked at publish time (plan task 14): the repository is created and pushed only after the user approves the push. |
+| The `node_modules` folder is not in the repository. | PASS | `git ls-files \| grep -c node_modules` returns `0`. `.gitignore` lists `node_modules/` and `dist/`. |
+| A fresh download of the repository runs according to the instructions in `CLAUDE.md`. | PASS | `git clone` of `main` (`613e833`) into an empty folder, then `npm ci` (0 vulnerabilities), `npx tsc --noEmit` (no errors), `npm run build` (built), and `npm run dev` (`/` and `/profile/alex_ai` answer HTTP 200 on `http://localhost:3000`). |
+
+### Review reports
+
+| Branch | Report | Reviews | Final verdict |
+| :--- | :--- | :--- | :--- |
+| `feature/feed-screen` | [feed-screen-review.md](../reviews/feed-screen-review.md) | 3 (changes requested, changes requested, approved) | APPROVED |
+| `fix/avatar-loading-placeholder` | [avatar-loading-placeholder-review.md](../reviews/avatar-loading-placeholder-review.md) | 2 (changes requested, approved) | APPROVED |
+| `feature/post-detail-screen` | [post-detail-review.md](../reviews/post-detail-review.md) | 1 | APPROVED |
+| `feature/profile-screen` | [profile-screen-review.md](../reviews/profile-screen-review.md) | 1 | APPROVED |
+| `fix/stage-1-polish` | [stage-1-polish-review.md](../reviews/stage-1-polish-review.md) | 1 | APPROVED |
+| `docs/stage-1-checks` (this file) | [stage-1-checks-review.md](../reviews/stage-1-checks-review.md) | see report | see report |
+
+### `git log --oneline --graph` (main at `613e833`)
+
+```text
+*   613e833 Merge branch 'fix/stage-1-polish' into main
+|\
+| * 8f0c055 docs(review): add code-reviewer report 1 for stage-1 polish (approved)
+| * 260700f fix: address the 11 minor findings from the post-detail and profile reviews
+|/
+*   04d268a Merge branch 'feature/profile-screen' into main
+|\
+| * 19b3f69 docs(review): add code-reviewer report 1 for profile screen (approved)
+| * bd64da5 feat(profile): add profile screen with header, stats, and authored posts
+|/
+*   f86e42c Merge branch 'feature/post-detail-screen' into main
+|\
+| * 6ee1166 docs(review): add code-reviewer report 1 for post detail screen (approved)
+| * eb73cb3 feat(post-detail): add post screen with full post, likes, and discussion
+|/
+*   0cf8331 Merge branch 'fix/avatar-loading-placeholder' into main
+|\
+| * 08391aa docs(review): add code-reviewer report 2 for avatar placeholder fix (approved)
+| * 5e4b3d1 fix(avatar): keep avatars circular next to long names; quieter, faster avatars
+| * 50dad45 docs(review): add code-reviewer report 1 for avatar placeholder fix (changes requested)
+| * 2eb1bf9 fix(avatar): show a placeholder background while avatar photos load
+|/
+*   3c95b79 Merge branch 'feature/feed-screen' into main
+|\
+| * 9247098 docs(review): add code-reviewer report 3 for feed screen (approved)
+| * 67741d4 fix(feed): stop filter chips shrinking; 44px navbar links on phones
+| * a099fd5 docs(review): add code-reviewer report 2 for feed screen (changes requested)
+| * f82a245 fix(feed): address code-reviewer findings from review 1
+| * 8dd1548 docs(review): add code-reviewer report 1 for feed screen (changes requested)
+| * 94bbc1e feat(feed): add feed screen with composer, tag filter, post cards, and likes
+|/
+* 1095df3 chore: base setup with types, mock data, state, router, and shared UI
+* fd40a30 docs: move stack to React 19, Vite 8, TypeScript 7
+* 0096e03 docs: add specs, CLAUDE.md workflow, and code-reviewer subagent
+```
+
+---
+
+## Known follow-ups (not blocking Stage 1)
+
+- `addComment` in `src/context/AppContext.tsx` still adds 1 to the stored `commentsCount`, which is no longer shown because the count is derived from the comments. Harmless; remove it in Stage 2 when comments move to the database. (From [stage-1-polish-review.md](../reviews/stage-1-polish-review.md), finding 1.)
+- The word "pulse" is used on the feed and in two empty-state messages; elsewhere the app says "post". A wording choice, not a defect. (Same report, finding 2.)

@@ -44,7 +44,7 @@
 ```text
 +-----------------------------------------------------------------------+
 |                              NAVIGATION                               |
-|                     [ DevPulse ]       [ Feed ]                       |
+|        [ DevPulse ]   [ Feed ]   [ Reset ]   [ @alex_ai badge ]       |
 +-----------------------------------------------------------------------+
                                    |
                                    v
@@ -73,6 +73,8 @@
                      [ Seamless History ]
                   (Browser Back / Forward)
 ```
+
+The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a `Back to Feed` link.
 
 ### Future Planned Screens (Stages 2 & 3)
 - `/auth/login` and `/auth/register`: Authentication and onboarding.

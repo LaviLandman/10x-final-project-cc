@@ -10,7 +10,7 @@ This document specifies the screens, client-side routing, mock data architecture
 | :--- | :--- | :--- | :--- |
 | **Feed Screen** | `/` | Navigation Header, Create Post Form, Tag Filter Bar with post count, Post Cards List, Empty State View | App launch, clicking logo or "Feed" in Navbar, or browser back from detail screens. |
 | **Post Detail Screen** | `/posts/:id` | Back Navigation Bar, Full Post View, Like Toggle, Comments Section Header, Comment List, Empty Comments Notice | Clicking a Post Card or clicking the comment icon/count on any post card. |
-| **Profile Screen** | `/profile/:username` | Profile Header (Avatar, Names, Handle, Bio, Role Badge, Metric Counters), Authored Posts Feed, Empty Author Posts Notice | Clicking an author name or avatar on any post or comment card. |
+| **Profile Screen** | `/profile/:username` | Profile Header (Avatar, Names, Handle, Bio, Role Badge, Metric Counters), Authored Posts Feed, Empty Author Posts Notice | Clicking an author name or avatar on a post card, an author name on a comment, or the `@alex_ai` badge in the Navbar. |
 
 ### 1.1 Screen Hierarchy & Content Order
 
@@ -20,7 +20,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - Navigation links: `Feed`, a `Reset` button that restores the original mock data, and the active user quick-profile badge (`@alex_ai`).
 2. **Post Composer (Interactive):**
    - Textarea with placeholder: *"Share an engineering breakthrough, benchmark result, or architectural insight..."* (max 2000 characters, with a live character counter)
-   - Tag input / selection (e.g. `React`, `AI`, `TypeScript`, `Architecture`).
+   - Tag selection from six suggested tags (`AI`, `React`, `TypeScript`, `Architecture`, `Quantization`, `WebStandards`).
    - "Publish Pulse" action button (disabled when content is whitespace-only).
 3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter.
 4. **Post List:** Vertically stacked post cards. Each card displays:
@@ -34,10 +34,10 @@ This document specifies the screens, client-side routing, mock data architecture
 1. **Back Navigation Header:** `< Back to Feed` button providing direct return to `/`.
 2. **Expanded Post View:**
    - Author metadata, publication timestamp, tags, and full text content.
-   - Prominent interactive like button with like counter.
+   - Prominent interactive like button with like counter, and the comment count shown as plain text next to it.
 3. **Discussion Section:**
    - Section header showing total comments (e.g. `Discussion (3)`).
-   - Chronological list of comment cards: Author avatar/fallback, Display Name, `@username`, relative timestamp, and comment body.
+   - Chronological list of comment cards: Author avatar/fallback, Display Name, `@username`, relative timestamp, and comment body. The author name links to the profile; the comment avatar is not a separate link.
    - Empty comments state when a post has 0 comments.
    - Reply composer: single-line input (`Write a constructive reply...`, max 1000 characters) with a send button that adds a comment as the active user (Bonus).
    - Unknown post id (e.g. `/posts/nope`): a "Post Not Found" message with a link back to the feed.
@@ -47,12 +47,12 @@ This document specifies the screens, client-side routing, mock data architecture
    - Large avatar display (or high-contrast initials badge if `avatarUrl` is undefined).
    - Display name, `@username`, and professional role badge.
    - Biography text.
-   - Stats summary bar: Total Posts count, Total Likes received count, and Join date.
+   - Stats summary bar: post count (`Post` / `Posts`), `Likes Received`, and `Joined` date. Each value is shown above its label.
 2. **Authored Posts Feed:**
    - Section title: `Activity & Posts`.
    - Filtered stream of all posts authored by this specific user.
    - Empty state message if the user has not authored any posts yet.
-3. **Unknown username** (e.g. `/profile/nobody`): a "User Not Found" message with a link back to the feed. Profiles are addressed by username only (case-insensitive), so each profile has exactly one URL.
+3. **Unknown username** (e.g. `/profile/nobody`): a "User Not Found" message with a link back to the feed. Profiles are addressed by username only (case-insensitive), so each profile has exactly one URL. A mixed-case URL such as `/profile/ALEX_AI` is replaced in history with the lower-case `/profile/alex_ai`.
 
 ---
 
@@ -116,12 +116,12 @@ export interface Like {
 ### 3.2 Standard Dataset & Edge Cases
 To thoroughly satisfy verification requirements, the dataset includes:
 
-1. **User 1 (Standard):** `Alex Rivera` (`@alex_ai`), AI Researcher, complete avatar and multi-post history.
-2. **User 2 (Missing Avatar Edge Case):** `Elena Rostova` (`@elena_dev`), Senior Architect. Has no `avatarUrl` to verify that the UI gracefully renders a stylized initials fallback badge (`ER`).
-3. **User 3 (Extreme Long Name Edge Case):** `Dr. Bartholomew Montgomery-Wellington III` (`@b_montgomery_wellington`), Cloud Infrastructure Fellow. Tests viewport wrapping and layout stability on phone screens.
-4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), New community member with 0 authored posts to verify profile empty state.
-5. **Post 1 (Standard Post):** Architectural post with multiple tags and comments.
-6. **Post 2 (Extreme Long Content Post):** Multi-paragraph architecture deep dive with a numbered list, testing card expansion and overflow wrapping.
+1. **User 1 (Standard):** `Alex Rivera` (`@alex_ai`), AI Research Engineer, complete avatar and multi-post history.
+2. **User 2 (Missing Avatar Edge Case):** `Elena Rostova` (`@elena_dev`), Principal Systems Architect. Has no `avatarUrl` to verify that the UI gracefully renders a stylized initials fallback badge (`ER`).
+3. **User 3 (Extreme Long Name Edge Case):** `Dr. Bartholomew Montgomery-Wellington III` (`@b_montgomery_wellington`), Distinguished Infrastructure Fellow. Tests viewport wrapping and layout stability on phone screens.
+4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), Junior Frontend Developer, a new member with 0 authored posts to verify profile empty state.
+5. **Post 1 (Standard Post):** Alex's AI quantization benchmark post with multiple tags and two comments.
+6. **Post 2 (Extreme Long Content Post):** Elena's multi-paragraph architecture deep dive with a plain-text numbered list, testing card expansion and overflow wrapping.
 7. **Post 3 (Zero Comments Post):** Standalone post with 0 comments to test the Post Detail empty comments state.
 8. **Post 4 (Second post by Alex):** Gives Alex's profile more than one authored post.
 9. **Interactive User (`@alex_ai`):** The default active author for client-side post creation and like tracking.
