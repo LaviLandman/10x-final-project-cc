@@ -95,3 +95,111 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: docs/headed-navigation-test
+
+- **Reviewed commit:** 8afbd09
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** PASS
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context:**
+  - `git log --oneline main..HEAD` shows 4 commits: ca2d895, 44ea6cd, b60f796 (review 1) and 8afbd09 (fixes).
+  - `git diff --stat main...HEAD` shows 6 files, 345 insertions and 4 deletions: CLAUDE.md, README.md, reviews/headed-navigation-test-review.md, specs/stage-1-checks.md, specs/stage-1.md and tests/navigation-headed.sh.
+  - No file under `src/` changed. The script is still git mode `100755`.
+  - `#!/usr/bin/env bash` resolves to `/bin/bash` 3.2.57.
+- **TypeScript:** `npx tsc --noEmit` exited 0, with 0 `error TS` lines.
+- **Build:** `npm run build` exited 0 (37 modules transformed). `git status --porcelain` showed 0 changes afterwards.
+- **Dependencies:**
+  - `package.json` dependencies are only `react` 19.3.1 and `react-dom` 19.3.1.
+  - devDependencies are only `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` and `vite`.
+  - A grep of `src/` for imports that are not relative and not `react`/`react-dom` found 0 matches.
+- **Review 1, finding 1 (736px vs 768px): resolved.** `specs/stage-1-checks.md:39` now says "a box of at most 768px", and a grep finds no `736px` in the file.
+- **Review 1, finding 2 (h1 text, marker on direct links): resolved, with one gap (see Finding 1).**
+  - `check` (lines 125-137) requires `path=$2|h1count=1|marker=$3|noscroll=1|` as a prefix and `|h1=<h1_for path>` as a suffix.
+  - Click steps 01-12 and the 14 Back/Forward steps pass `1`. The 7 direct-link steps pass `0`.
+  - In the default run, the output has 78 lines with `marker=1` (3 x 26) and 21 with `marker=0` (3 x 7).
+- **`h1_for` matches the real h1 for all 11 routes:**
+  - By code: `FeedPage.tsx:21` renders "Community feed". `PostDetailPage.tsx:47` renders "Post by {author.displayName}". `ProfilePage.tsx:64` renders `{user.displayName}`.
+  - The three Not Found h1 texts are at `PostDetailPage.tsx:27` ("Post Not Found"), `ProfilePage.tsx:35` ("User Not Found") and `App.tsx:40` ("Page Not Found").
+  - In `mockData.ts`, p1 is by u1 (Alex Rivera), p2 by u2 (Elena Rostova) and p3 by u3 (Dr. Bartholomew Montgomery-Wellington III). Sara Lin is u4.
+  - In the browser, my `code-review` session read the same 11 h1 texts on `/`, `/posts/p1`, `/posts/p2`, `/posts/p3`, the four profiles, `/posts/nope`, `/profile/nobody` and `/no-such-page`, each with `h1` count 1.
+- **The h1 check can fail:**
+  - I copied the script to a temp folder outside the repo and changed one line: `/posts/nope` now expected "Post Missing". `diff` showed only line 117.
+  - `HEADED=0 PAUSE=0.3 SIZES=375x667` printed `FAIL  open + refresh /posts/nope  expected ... h1=Post Missing  (...|h1=Post Not Found)` and `RESULT: 33 passed, 1 failed`, exit 1.
+  - The temp copy was deleted afterwards.
+- **Review 1, finding 3 (console failures): resolved.**
+  - By code read: lines 198-199 use `$(ab console) || console_ok=0` and `$(ab errors) || console_ok=0`.
+  - Tested with the unmodified repo script and a temp `agent-browser` wrapper placed first on `PATH`. The wrapper made only the bare `console` call, or only the bare `errors` call, exit 1. Both runs printed `FAIL  console: agent-browser console or errors did not run` and `RESULT: 33 passed, 1 failed`, exit 1.
+  - The wrapper was deleted afterwards.
+- **Review 1, finding 4 (SIZES): resolved.** I ran these with no dev server running. Each one exited 1 at the validation step (lines 51-61), before the curl check and before any browser opened. `agent-browser session list` showed `No active sessions` before and after.
+  - `SIZES='*'` printed `Invalid size '*'`, exit 1.
+  - `SIZES=bad` printed `Invalid size 'bad'`, exit 1.
+  - `SIZES='375x667 $(touch <scratch>/x)'` printed `Invalid size '$(touch'`, exit 1. `ls <scratch>/x` gave `No such file or directory`.
+  - `SIZES=' '` printed `SIZES is empty`, exit 1. `SIZES='375x667 12x12'` and `SIZES=99999x1` also exited 1.
+- **Review 1, finding 5 (github-check row): resolved.** The row now says `1 | APPROVED`. `reviews/stage-1-github-check-review.md` has 1 review (`## Review 1`), and line 59 is `APPROVED`.
+- **Default headless run:**
+  - `HEADED=0 PAUSE=0.3 tests/navigation-headed.sh` printed `RESULT: 100 passed, 0 failed`, exit 0, with 0 `FAIL` lines.
+  - The user agent was `HeadlessChrome/159.0.0.0`.
+  - 99 lines contain `noscroll=1|sideways=|`.
+- **Headless run at 320x700:** `HEADED=0 PAUSE=0.3 SIZES="320x700" tests/navigation-headed.sh` printed `RESULT: 34 passed, 0 failed`, exit 0.
+- **The spec text from 8afbd09 matches the script and my runs:**
+  - The 12, 14 and 7 step counts per size are correct.
+  - The totals are correct: 100 at the default sizes and 34 at 320x700.
+  - The h1 examples are correct: `Post Not Found`, `User Not Found`, `Page Not Found`.
+  - "Rejected before a browser opens" is true for both an invalid size and a bad `BASE_URL`, since both checks come before line 144.
+  - "The console step also fails if ... cannot run" is true; the wrapper test above shows it.
+  - One sentence goes too far: "Direct-link steps check that the marker is gone, which proves a real reload happened" (see Finding 1).
+- **Responsive layout:** `scrollWidth <= innerWidth` was `true` on all 7 routes at 1280x800 and at 375x667 (`innerWidth` read as 1280 and 375).
+- **Touch targets at 375:** every control was at least 44x44.
+  - On the Feed: like 148.5x44, comment 148.5x44, logo 137.7x44, filter chip 110.25x44, Publish 148.4x44.
+  - On `/posts/p1`: Back to Feed 141x44, like 242.4x44, comment submit 44x44.
+- **Router:**
+  - At 375 I clicked refs from `snapshot -i`: the author link (@e37) went to `/profile/b_montgomery_wellington`, and "View discussion with 0 comments" (@e52) went to `/posts/p3`.
+  - Back, Back, Forward, Forward gave `/profile/b_montgomery_wellington`, `/`, `/profile/b_montgomery_wellington`, `/posts/p3`. The h1 was correct each time, and the `window` marker stayed `true`.
+  - Opening `/profile/b_montgomery_wellington` directly and reloading showed the same h1, with the marker `false`.
+- **Edge cases at 375:**
+  - The long-name h1 is 309px wide, with its right edge at 342, scrollWidth 309 equal to clientWidth 309, on 2 lines.
+  - On `/posts/p2`, `.expanded-post-content` has scrollWidth 317 equal to clientWidth 317, and the page is 375 wide.
+  - On `/profile/elena_dev`, the avatar is `role=img` with label `Elena Rostova avatar` and text `ER`.
+  - Empty states: `/posts/p3` shows "No comments yet" (`true`) and `/profile/sara_codes` shows "No posts yet" (`true`). With `devpulse_posts_v1` set to `[]`, the Feed shows "No pulses found" (`true`). Storage was cleared afterwards.
+- **Console in my `code-review` session:**
+  - `agent-browser console` exited 0 with 87 lines: 58 `[debug]` and 29 `[info]`.
+  - After removing the Vite HMR "[vite] connecting/connected" lines and the React DevTools download banner, 0 lines were left. So: 0 warnings and 0 errors.
+  - `agent-browser errors` exited 0 with 0 bytes.
+- **Text hygiene:**
+  - `git diff main...HEAD` has 0 U+2014 (em dash) and 0 U+2013. The script, the spec and the review file also have 0 em dashes.
+  - A grep of added lines for `/Users/`, `/home/`, `~/`, email domains and personal names matched 2 lines. Both are false positives in the saved review 1 text: the `example.com` test input, and the sentence describing the grep itself.
+- **Cleanup:**
+  - `agent-browser --session code-review close` printed `Browser closed`. `agent-browser session list` showed `No active sessions`.
+  - The dev server PID was killed, and `lsof -iTCP:3000 -sTCP:LISTEN` found 0 listeners.
+  - The temp script copy and the wrapper were deleted. `git status --porcelain` showed 0 changes.
+- **Skipped:** nothing. All 7 routes exist, and the branch changes no screen.
+
+### Findings & Feedback
+
+1. **tests/navigation-headed.sh:187-191 and specs/stage-1-checks.md:38 (Minor):** the direct-link steps do not prove that the refresh happened.
+   - The marker is already gone after `ab open`, because opening a URL is itself a full page load. The exit status of `ab reload` is also ignored.
+   - Proof: I ran the unmodified repo script with a temp `agent-browser` wrapper that turned `reload` into a no-op (exit 0). It still printed `RESULT: 34 passed, 0 failed`, exit 0, at 375x667.
+   - So the spec sentence "Direct-link steps check that the marker is gone, which proves a real reload happened" only holds for the `open`, not for the "+ refresh" part.
+   - Suggested fix: after `ab open`, set `window.__navMarker = 1`, then run `ab reload || echo "reload failed"`, then `check ... 0`. Alternatively, change the spec wording to "proves a full page load".
+2. **tests/navigation-headed.sh:159 (Minor, by code read):** the exit status of `ab set viewport` is ignored, and the window size is never checked.
+   - If the resize failed, the 33 steps would run at the previous size but be reported under the new size heading.
+   - Suggested fix: check the exit status, or compare `window.innerWidth` to `${size%x*}` once per size (or inside `state`), and FAIL when they differ.
+
+All 5 findings from review 1 are resolved. Finding 1 above is a remaining gap in the second half of review 1's finding 2 (the reload proof). It does not block approval.
+
+### Verdict
+
+APPROVED
