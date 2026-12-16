@@ -233,3 +233,85 @@ Findings 1-4 are statements that do not match the built app or the repo. Finding
 APPROVED
 
 All 6 checklist items pass, and all 6 review-2 findings are fixed. Every changed spec line matches `src/` and the git history. The 12 findings above are Minor. Fix Findings 1-4 before merge so that `specs/stage-1-checks.md:19` is accurate. Findings 5-12 are optional.
+
+---
+
+## Review 4
+
+### Review Summary: docs/stage-1-checks (review 4, narrow scope)
+
+- **Reviewed commit:** 211e010
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** N/A (docs-only branch with no `src/` changes; one desktop scroll check was run on `/posts/p1`)
+- **Router & Deep Links:** N/A (docs-only branch; `/posts/p1` and `/posts/p3` were opened directly to check claims in the diff)
+- **Edge Cases Tested:** PASS (only the claims in the diff: Discussion order, comment order, empty comments, feed empty states)
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context:** branch `docs/stage-1-checks`, HEAD `211e010`, working tree clean. `git diff --stat 12fce37..211e010` shows 3 files: `specs/product.md` (61 lines), `specs/stage-1-checks.md` (4), `specs/stage-1.md` (18). `git diff --name-only main...HEAD -- src` returns 0 files.
+- **Review 3 findings, one by one:**
+  1. **Fixed.** In `stage-1.md:38-43` the order is now header, then reply composer, then the comment list (oldest first), then the empty state in place of the list. "Reply Composer" was added to the key components at line 12. In the browser, `/posts/p1` gives `discussion-header > comment-composer > comments-stream`. The comment times are in ascending order (10:49, then 11:04). `/posts/p3` gives `empty-comments-notice | 0` inside `comments-stream`. This matches `CommentList.tsx:29-69` and the ascending sort in `AppContext.tsx` `getPostComments`.
+  2. **Fixed, and the record is accurate.** `stage-1-checks.md:74` now records the exception. Each part of the claim was checked:
+     - The file is `reviews/post-detail-review.md`. It was added in `6ee1166`, and `git ls-tree main reviews/` lists it on `main`, so it is merged.
+     - It is linked from `stage-1-checks.md:86` and from `reviews/stage-1-polish-review.md:25` on `main`.
+     - The git-ignored course corrections document (`project-details/final-project-phase1-corrections1-english.md:116`) uses exactly `post-detail-review.md`, so "the name used in the course's corrections document" is true.
+  3. **Fixed.** `product.md:29` now says "one breakpoint at 640px". There are exactly 5 `@media` rules, all `(max-width: 640px)`: `index.css:88`, `base.css:279`, `Feed.css:283`, `PostDetail.css:206` and `Profile.css:154`.
+  4. **Fixed.** `product.md:157` now says "Flexbox layouts, with `@media (max-width: 640px)` overrides". There are 0 grid hits in `src/` (`display: grid` and `grid-template`). The CSS has 52 `flex` / `inline-flex` declarations.
+  5. **Fixed, with one inaccuracy** (see Finding 1). The "not reachable through the UI" claim is correct:
+     - There is no delete action.
+     - `Reset` sets `INITIAL_POSTS` (4 posts).
+     - The chips come from the tags of existing posts (`FeedPage.tsx:13`).
+     - All 6 composer tags (`CreatePostForm.tsx:8`) already appear in the mock posts.
+  6. **Fixed.** The diagram now has cross arrows: Post Detail "Click Author" goes to Profile, and Profile "Click Post Text" goes to Post Detail. Back/Forward moved into the note.
+  7. **Fixed.** `stage-1.md:11` lists the logo, `Feed`, `Back to Feed` (post and profile screens, from `BackToFeedLink.tsx`) and `Return to Feed` (Not Found screens in `PostDetailPage.tsx`, `ProfilePage.tsx` and `App.tsx`).
+  8. **Fixed.** `stage-1.md:19` now says "with a link to `/`". This matches `Navbar.tsx:14`, where the brand `Link` has no `activeClassName`.
+  9. **Fixed.** `product.md:119` and `stage-1.md:47` add "fails to load". This matches `Avatar.tsx`: `onError` sets `imgError`, and the initials fallback renders.
+  10. **Fixed.** `stage-1.md:67` now includes the role badge. This matches the `post-role-badge` in `PostCard.tsx`.
+  11. **Fixed.** `stage-1.md:161` adds `docs/...` branches.
+  12. **Fixed.** The `stage-1-checks.md:19` row now says "among others" and lists the Post 3 description, the phone Navbar and like/comment lines, the Profile entry triggers, and the persona and routing wording. Each of these is present in `git diff cf80d85..2e485a7`. The new "Review 3 listed the last items" sentence matches findings 1, 3-7, 9 and 11 above.
+- **Other changed lines checked against `src/`:**
+  - Diagram labels:
+    - "Click Post Text or Comment Count" matches the `post-body-link` and `comment-btn` in `PostCard.tsx`.
+    - "Click Author or Avatar" matches the single author `Link` that wraps the avatar.
+    - "Tag Filter Bar + Post Cards" matches `FeedPage.tsx`.
+    - "Reply Box + Comments" matches `CommentList.tsx`.
+    - "Author Stats" matches the `profile-stats-bar` in `ProfilePage.tsx`.
+  - Diagram note:
+    - Post author and comment author names both link to the profile (`PostDetailPage.tsx` header `Link`, `CommentCard.tsx` `comment-author-link`).
+    - `Link.tsx` navigates without a reload (`preventDefault` + `navigate`).
+    - The `@alex_ai` pill links to `/profile/${currentUser.username}`.
+- **TypeScript:** `npx tsc --noEmit` exit 0, no output.
+- **Build:** `npm run build` exit 0, "37 modules transformed", "built in 89ms".
+- **Dependencies:**
+  - Runtime `dependencies`: `react` 19.3.1 and `react-dom` 19.3.1 only.
+  - `devDependencies`: `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` and `vite` only.
+  - Non-relative imports in `src/`: `react` (17) and `react-dom/client` (1) only.
+- **Browser** (session `code-review`, Vite on 3000, started from `localStorage.clear()`):
+  - `/posts/p1` at 1280px: `scrollWidth <= innerWidth` is `true`.
+  - Feed empty states: `devpulse_posts_v1 = []` gives "The community feed is currently clear..." with 1 chip, so there is no tag chip to select. Storage with one post tagged `OnlyHere`, then selecting `#OnlyHere`, then `Reset` gives "No posts currently match the #OnlyHere topic filter." with `Clear filter` present.
+- **Console:** `errors` is empty. `console` shows only `[debug] [vite] connecting/connected` and the `[info]` React DevTools download banner (ignored, as allowed). There were 0 warnings and 0 errors.
+- **Text rules:** 0 em dashes in the added lines and in all 3 spec files. 0 email addresses and 0 personal-name hits in the added lines.
+- **Cleanup:**
+  - Storage was restored: after `localStorage.clear()` and a reload there are 3 keys, `posts=4`.
+  - The browser session is closed.
+  - Only the Vite process I started (pid 58303) was killed, and `lsof` on :3000 finds no listener.
+  - `git status --short` is clean. Nothing was installed.
+
+### Findings & Feedback
+
+1. **Minor.** `/Users/lavilandman/_Gits-10x/10x-final-project-cc/specs/stage-1.md:31` ends with "so they are tested by emptying browser storage". This is only true for the no-posts state.
+   - Emptying storage cannot reach the filter-empty state: with `[]` posts there are no tag chips to select.
+   - "Emptying" can also be read as `localStorage.clear()`, which loads the 4 mock posts.
+   - In the browser, the filter state was reached only with an extra tag in storage: select that tag, then click `Reset`.
+
+   Suggested fix: "so they are tested by editing browser storage (an empty post list for the no-posts state; a post with an extra tag, selected and then removed with `Reset`, for the filter state)." The checks file row's wording "only edited storage can reach" is already accurate. This does not affect any checklist item.
+
+No other problems in the changed lines. Nothing outside the diff would make a checklist item FAIL.
+
+### Verdict
+
+APPROVED
