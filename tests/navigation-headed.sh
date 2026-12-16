@@ -4,7 +4,7 @@
 # What it checks, at each screen size:
 #   0. Browser storage is reset to the mock data (proven, not counted as a check), and the
 #      browser window really has that size (window.innerWidth and innerHeight).
-#   1. A 12-step click chain through Feed, Post and Profile screens.
+#   1. A 15-step click chain through Feed, Post and Profile screens, every profile included.
 #   2. 7 x browser Back, then 7 x Forward, along the same chain.
 #   3. 7 direct links (4 real screens, 3 Not Found cases), each opened and then refreshed;
 #      a marker is set after the open, so the step proves the refresh really reloaded.
@@ -113,6 +113,7 @@ h1_for() {
     /posts/p1) echo "Post by Alex Rivera" ;;
     /posts/p2) echo "Post by Elena Rostova" ;;
     /posts/p3) echo "Post by Dr. Bartholomew Montgomery-Wellington III" ;;
+    /posts/p4) echo "Post by Alex Rivera" ;;
     /profile/alex_ai) echo "Alex Rivera" ;;
     /profile/elena_dev) echo "Elena Rostova" ;;
     /profile/b_montgomery_wellington) echo "Dr. Bartholomew Montgomery-Wellington III" ;;
@@ -200,17 +201,20 @@ for size in "${SIZE_LIST[@]}"; do
 
   echo "== $size: click chain =="
   check "01 Feed loads" "/" 1
-  click 'a.post-body-link[href="/posts/p1"]';                           check "02 post text -> /posts/p1" "/posts/p1" 1
-  ab back >/dev/null;                                                  check "03 browser Back -> Feed" "/" 1
-  click 'a.comment-btn[href="/posts/p1"]';                             check "04 comment count -> /posts/p1" "/posts/p1" 1
-  click 'a.comment-author-link[href="/profile/elena_dev"]';             check "05 comment author -> /profile/elena_dev" "/profile/elena_dev" 1
-  click 'a.post-body-link[href="/posts/p2"]';                           check "06 post on profile -> /posts/p2" "/posts/p2" 1
-  click 'a.post-author-link[href="/profile/elena_dev"]';                check "07 post author -> /profile/elena_dev" "/profile/elena_dev" 1
-  click 'nav a[href="/profile/alex_ai"]';                              check "08 Navbar badge -> /profile/alex_ai" "/profile/alex_ai" 1
-  click 'a.back-btn';                                                  check "09 Back to Feed -> Feed" "/" 1
-  click 'a.post-author-link[href="/profile/b_montgomery_wellington"]';  check "10 author link -> long-name profile" "/profile/b_montgomery_wellington" 1
-  click 'a.brand-logo';                                                check "11 logo -> Feed" "/" 1
-  click 'a.post-body-link[href="/posts/p3"]';                           check "12 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
+  click 'a.post-body-link[href="/posts/p4"]';                           check "02 post text -> /posts/p4" "/posts/p4" 1
+  click 'a.comment-author-link[href="/profile/sara_codes"]';            check "03 comment author -> /profile/sara_codes (0 posts)" "/profile/sara_codes" 1
+  click 'a.back-btn';                                                  check "04 Back to Feed -> Feed" "/" 1
+  click 'a.post-body-link[href="/posts/p1"]';                           check "05 post text -> /posts/p1" "/posts/p1" 1
+  ab back >/dev/null;                                                  check "06 browser Back -> Feed" "/" 1
+  click 'a.comment-btn[href="/posts/p1"]';                             check "07 comment count -> /posts/p1" "/posts/p1" 1
+  click 'a.comment-author-link[href="/profile/elena_dev"]';             check "08 comment author -> /profile/elena_dev" "/profile/elena_dev" 1
+  click 'a.post-body-link[href="/posts/p2"]';                           check "09 post on profile -> /posts/p2" "/posts/p2" 1
+  click 'a.post-author-link[href="/profile/elena_dev"]';                check "10 post author -> /profile/elena_dev" "/profile/elena_dev" 1
+  click 'nav a[href="/profile/alex_ai"]';                              check "11 Navbar badge -> /profile/alex_ai" "/profile/alex_ai" 1
+  click 'a.back-btn';                                                  check "12 Back to Feed -> Feed" "/" 1
+  click 'a.post-author-link[href="/profile/b_montgomery_wellington"]';  check "13 author link -> long-name profile" "/profile/b_montgomery_wellington" 1
+  click 'a.brand-logo';                                                check "14 logo -> Feed" "/" 1
+  click 'a.post-body-link[href="/posts/p3"]';                           check "15 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
 
   echo "== $size: 7 x Back, then 7 x Forward =="
   back_paths=(/ /profile/b_montgomery_wellington / /profile/alex_ai /profile/elena_dev /posts/p2 /profile/elena_dev)

@@ -119,11 +119,11 @@ To thoroughly satisfy verification requirements, the dataset includes:
 1. **User 1 (Standard):** `Alex Rivera` (`@alex_ai`), AI Research Engineer, complete avatar and multi-post history.
 2. **User 2 (Missing Avatar Edge Case):** `Elena Rostova` (`@elena_dev`), Principal Systems Architect. Has no `avatarUrl` to verify that the UI gracefully renders a stylized initials fallback badge (`ER`).
 3. **User 3 (Extreme Long Name Edge Case):** `Dr. Bartholomew Montgomery-Wellington III` (`@b_montgomery_wellington`), Distinguished Infrastructure Fellow. Tests viewport wrapping and layout stability on phone screens.
-4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), Junior Frontend Developer, a new member with 0 authored posts to verify profile empty state.
+4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), Junior Frontend Developer, a new member with 0 authored posts to verify profile empty state. She has one comment (on Post 4), so her profile can be reached by clicking her name.
 5. **Post 1 (Standard Post):** Alex's AI quantization benchmark post with multiple tags and two comments.
 6. **Post 2 (Extreme Long Content Post):** Elena's multi-paragraph architecture deep dive with a plain-text numbered list, testing line breaks and overflow wrapping.
 7. **Post 3 (Zero Comments Post):** Bartholomew's post with 0 comments to test the Post Detail empty comments state.
-8. **Post 4 (Second post by Alex):** Gives Alex's profile more than one authored post.
+8. **Post 4 (Second post by Alex):** Gives Alex's profile more than one authored post. Its one comment is by Sara, which links to her profile.
 9. **Interactive User (`@alex_ai`):** The default active author for client-side post creation and like tracking.
 
 ### 3.3 Dataset Size
@@ -132,7 +132,7 @@ To thoroughly satisfy verification requirements, the dataset includes:
 | :--- | :--- | :--- |
 | User | 4 | One standard user, plus one each for the missing-avatar, long-name, and zero-posts edge cases. |
 | Post | 4 | One standard post, one long post, one with 0 comments, and a second post by Alex to fill a profile list. |
-| Comment | 3 | Two on Post 1 (a list), one on Post 2, none on Posts 3 and 4 (empty state). |
+| Comment | 4 | Two on Post 1 (a list), one on Post 2, one on Post 4 (by Sara, the only link to her profile), none on Post 3 (empty state). |
 | Like | 1 | One seed like by Alex on Post 2, so the "liked" state is visible on first load. |
 
 
