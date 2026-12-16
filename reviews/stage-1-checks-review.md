@@ -102,3 +102,64 @@ All Minor. The changed statements are accurate, but several unchanged statements
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: docs/stage-1-checks (review 2)
+
+- **Reviewed commit:** aa9ffff
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** PASS
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context.** Branch `docs/stage-1-checks`, HEAD `aa9ffff`, 3 commits ahead of `main`. `git diff --stat main...HEAD` touches only `reviews/stage-1-checks-review.md`, `specs/product.md`, `specs/stage-1-checks.md` and `specs/stage-1.md`. `git diff 306d51d..aa9ffff` changes only the 3 spec files (45 insertions, 37 deletions). There are no `src/` changes.
+- **Review 1 findings, checked against the code:**
+  1. **Fixed.** In `specs/stage-1-checks.md:27`, "Starting on `/profile/elena_dev`, 7 x Back ..." I re-ran the full click chain at 375px. Back 1 to 7 went to `/`, `/profile/alex_ai`, `/profile/elena_dev`, `/posts/p2`, `/profile/elena_dev`, `/posts/p1`, `/`. Forward 1 to 7 replayed the chain back to `/profile/elena_dev`. A `window.__m` marker stayed `1` at every step, so no step reloaded the page. This matches the text exactly.
+  2. **Fixed.** `specs/stage-1.md:62-63` now says `800px`, `<= 640px` and `> 640px`. This matches `src/index.css:36` (`--container-max-width: 800px`) and the `@media (max-width: 640px)` rules.
+  3. **Fixed.** `specs/stage-1.md:162` now says `reviews/<branch-name-without-prefix>-review.md`, which matches `CLAUDE.md` and the existing files.
+  4. **Fixed.** `specs/stage-1.md:34` now says "link". `src/components/BackToFeedLink.tsx` renders `Link`.
+  5. **Partly fixed.** `specs/stage-1.md:12` now names the post text or the comment icon/count. Three other places still use the old wording (Finding 2 below).
+  6. **Fixed.** The diagram and relationships table in `specs/product.md:88-118` match `src/types/index.ts`, field by field and in order. `User` now includes `joinedAt`, and `Like` is linked to User (`Like.userId`) and to Post (`Like.postId`) only. All 5 relationships in the table match the foreign keys. The new `joinedAt` field description is wrong, though (Finding 1 below).
+  7. **Fixed.** "Flat list of replies" (line 15), "full post text" (line 24), "plain text ... No markdown or code highlighting" (line 133), and the roles `AI Research Engineer` and `Junior Frontend Developer` all match `src/data/mockData.ts:10,37`. The `commentsCount` note (line 137) matches `enrichPost` in `src/context/AppContext.tsx`, which counts the comments.
+  8. **Fixed.** `specs/stage-1-checks.md:63` adds the hover caveat. This matches the `.like-btn:hover` rule at `src/styles/Feed.css:269`.
+- **TypeScript.** `npx tsc --noEmit` exited 0 with no output.
+- **Production build.** `npm run build` exited 0 (`built in 88ms`, JS 246.79 kB, CSS 15.63 kB).
+- **Dependencies.** In `package.json`, `dependencies` are only `react` and `react-dom` (19.3.1). `devDependencies` are only `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` (7.0.2) and `vite` (8.4.4), which match the versions stated in `specs/product.md:156`. The only non-relative imports in `src/` are `react` (17) and `react-dom/client` (1). `dangerouslySetInnerHTML` appears 0 times.
+- **Responsive layout.** `scrollWidth <= innerWidth` returned `true` at both 1280x800 and 375x667, after open + reload, on 8 routes: `/`, `/posts/p1`, `/posts/p3`, `/profile/elena_dev`, `/profile/b_montgomery_wellington`, `/profile/sara_codes`, `/posts/nope` and `/nope` (16 of 16 `true`). I did not repeat the 44px touch-target measurements because this is a docs-only change and review 1 already measured them.
+- **Deep links.** Every route above showed the right screen after `open` and then `reload`.
+- **Not Found links.** `/posts/nope` has the links "Back to Feed" and "Return to Feed". `/nope` has only "Return to Feed".
+- **Join date.** The `Joined` value on the profile renders as "January 2026", "November 2025" and "December 2026", not as an ISO 8601 date.
+- **Console.** The session produced 102 lines: 68 `[debug]` (Vite "connecting..." / "connected.") and 34 `[info]` (the React DevTools download banner). I ignored only those two. There were 0 warnings and 0 errors, and `agent-browser errors` was empty.
+- **Text rules.** I found 0 em dashes in `specs/*.md` and `reviews/stage-1-checks-review.md`, and no email addresses or personal names.
+- **Cleanup.** I cleared localStorage and reloaded, so the app is back on the default mock data (4 posts, 1 like, 3 comments). I closed the agent-browser session and stopped only the Vite process I started (by its pid). `lsof` on port 3000 shows nothing listening. `git status --short` is empty.
+
+### Findings & Feedback
+
+All findings are Minor. None is a checklist FAIL or a broken screen. However, Findings 1 to 4 are statements that still do not match the built app. Until they are fixed, the row "Both specification files exist and match what was built: PASS" in `specs/stage-1-checks.md:19` is still overstated. That row also says "which part of a post card opens the post" was fixed, which is only partly true. All of them are one-line text fixes, and I recommend making them before merge.
+
+1. **Minor, introduced in aa9ffff.** `specs/product.md:128` says "`joinedAt`: ISO 8601 date the user joined". The mock values are month-and-year text (`'March 2026'` and others at `src/data/mockData.ts:11,20,29,38`), and `src/pages/ProfilePage.tsx:86` shows them as they are. Fix: "`joinedAt`: month and year as display text (e.g. `March 2026`), shown as `Joined` on the profile."
+2. **Minor, left over from review 1 finding 5.** The "Click Post Card" wording is still in three places:
+   - `specs/stage-1.md:145` (AC-1): "Click Post Card or Comment count".
+   - `specs/product.md:58-59`: "Click Post or Comments".
+   - `specs/product.md:69`: "Click Post Card" (from the profile).
+   - `specs/stage-1-checks.md:26` also says "post card to `/posts/p2`", although the step clicks the post text.
+   - Fix: use "post text or comment count" in all of these.
+3. **Minor.** `specs/product.md:77` says any unknown URL "shows a 'Not Found' message with a `Back to Feed` link". The generic 404 (`src/App.tsx:40-45`) has only a "Return to Feed" link, and `/nope` confirmed this in the browser. Fix: "... with a link back to the feed (`Back to Feed` and/or `Return to Feed`)".
+4. **Minor.** `specs/stage-1.md:66` says "Navbar switches to a sticky compact bar" on phones. The navbar is sticky at every width (`src/styles/base.css:18`, outside any media query). On phones, only the `Reset` and `@alex_ai` text labels are hidden (`src/styles/base.css:280-286`). Fix: "The Navbar stays sticky at the top; on phones the `Reset` and `@alex_ai` text labels hide, leaving 44px icon buttons."
+5. **Minor, optional.** `specs/product.md:14` says "chronologically ordered". The feed is newest first: it is shown in stored order, and new posts are put first (`src/context/AppContext.tsx:161`). Fix: "newest first".
+6. **Minor, optional.** `specs/product.md:30` says "long titles", but posts have no titles. Fix: "long display names".
+
+### Verdict
+
+APPROVED
+
+All 6 checklist items pass, and 7 of the 8 review-1 findings are fully fixed. Under the review rules, the 6 findings above are Minor and do not block approval. Fix Findings 1 to 4 on this branch before merge so that the checks file's "Match what was built: PASS" is actually true.
