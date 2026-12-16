@@ -5,7 +5,7 @@
 #   0. Browser storage is reset to the mock data (proven, not counted as a check), and the
 #      browser window really has that size (window.innerWidth and innerHeight).
 #   1. A 15-step click chain through Feed, Post and Profile screens, every profile included.
-#   2. 7 x browser Back, then 7 x Forward, along the same chain.
+#   2. 12 x browser Back, then 12 x Forward, along the whole chain.
 #   3. 8 direct links (5 real screens, 3 Not Found cases), each opened and then refreshed;
 #      a marker is set after the open, so the step proves the refresh really reloaded.
 #   4. Console: 0 warnings and 0 errors for the whole run.
@@ -216,11 +216,16 @@ for size in "${SIZE_LIST[@]}"; do
   click 'a.brand-logo';                                                check "14 logo -> Feed" "/" 1
   click 'a.post-body-link[href="/posts/p3"]';                           check "15 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
 
-  echo "== $size: 7 x Back, then 7 x Forward =="
-  back_paths=(/ /profile/b_montgomery_wellington / /profile/alex_ai /profile/elena_dev /posts/p2 /profile/elena_dev)
-  for i in 0 1 2 3 4 5 6; do ab back >/dev/null; check "Back $((i + 1))" "${back_paths[$i]}" 1; done
-  forward_paths=(/posts/p2 /profile/elena_dev /profile/alex_ai / /profile/b_montgomery_wellington / /posts/p3)
-  for i in 0 1 2 3 4 5 6; do ab forward >/dev/null; check "Forward $((i + 1))" "${forward_paths[$i]}" 1; done
+  echo "== $size: 12 x Back, then 12 x Forward =="
+  # The chain leaves 13 history entries: / p4 sara / p1 elena p2 elena alex / long-name / p3
+  # (step 06's Back and step 07's click replace the first /posts/p1 entry). 12 x Back walks
+  # from p3 to the first Feed, so it covers Back from Sara's profile to /posts/p4.
+  back_paths=(/ /profile/b_montgomery_wellington / /profile/alex_ai /profile/elena_dev /posts/p2 /profile/elena_dev
+              /posts/p1 / /profile/sara_codes /posts/p4 /)
+  for i in {0..11}; do ab back >/dev/null; check "Back $((i + 1))" "${back_paths[$i]}" 1; done
+  forward_paths=(/posts/p4 /profile/sara_codes / /posts/p1 /profile/elena_dev /posts/p2 /profile/elena_dev
+                 /profile/alex_ai / /profile/b_montgomery_wellington / /posts/p3)
+  for i in {0..11}; do ab forward >/dev/null; check "Forward $((i + 1))" "${forward_paths[$i]}" 1; done
 
   echo "== $size: direct links + refresh =="
   for p in /posts/p1 /posts/p3 /posts/p4 /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page; do
