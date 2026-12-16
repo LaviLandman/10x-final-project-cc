@@ -2,9 +2,12 @@
 # Navigation test for DevPulse in a visible (headed) Chrome for Testing window.
 #
 # What it checks, at each screen size:
+#   0. Browser storage is reset to the mock data (proven, not counted as a check), and the
+#      browser window really has that size (window.innerWidth and innerHeight).
 #   1. A 12-step click chain through Feed, Post and Profile screens.
 #   2. 7 x browser Back, then 7 x Forward, along the same chain.
-#   3. 7 direct links (4 real screens, 3 Not Found cases), each opened and refreshed.
+#   3. 7 direct links (4 real screens, 3 Not Found cases), each opened and then refreshed;
+#      a marker is set after the open, so the step proves the refresh really reloaded.
 #   4. Console: 0 warnings and 0 errors for the whole run.
 # Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
 # any kind: the page is not wider than the window, an attempt to scroll the page sideways
@@ -156,11 +159,43 @@ ab console --clear >/dev/null
 ab errors --clear >/dev/null
 
 for size in "${SIZE_LIST[@]}"; do
-  ab set viewport "${size%x*}" "${size#*x}" >/dev/null
+  want_w="${size%x*}"; want_h="${size#*x}"
+  echo "== $size: window size =="
+  if ! ab set viewport "$want_w" "$want_h" >/dev/null; then
+    fail=$((fail + 1)); echo "FAIL  viewport $size: agent-browser set viewport did not run; skipping this size"
+    continue
+  fi
+  # Reset to the mock data. Set a marker and a probe key and read them back, clear the
+  # storage, refresh, then check both are gone: that proves the storage was cleared and the
+  # page really reloaded (the app saves its data again on load, so the storage is not empty).
+  # Any failure skips the size.
   ab open "$BASE_URL/" >/dev/null
+  armed=$(ab eval "window.__navMarker = 1; localStorage.setItem('devpulse_nav_probe', '1'); 'm' + window.__navMarker + 'p' + localStorage.getItem('devpulse_nav_probe')")
+  armed="${armed#\"}"; armed="${armed%\"}"
+  if [[ "$armed" != "m1p1" ]]; then
+    fail=$((fail + 1)); echo "FAIL  reset $size: could not set the marker and probe key (got: $armed); skipping this size"
+    continue
+  fi
   ab eval "localStorage.clear()" >/dev/null
-  ab reload >/dev/null
+  if ! ab reload >/dev/null; then
+    fail=$((fail + 1)); echo "FAIL  reset $size: agent-browser reload did not run; skipping this size"
+    continue
+  fi
   sleep "$PAUSE"
+  reset=$(ab eval "[location.pathname, window.__navMarker === undefined ? 'reloaded' : 'not-reloaded', localStorage.getItem('devpulse_nav_probe') === null ? 'cleared' : 'not-cleared'].join(' ')")
+  reset="${reset#\"}"; reset="${reset%\"}"
+  if [[ "$reset" != "/ reloaded cleared" ]]; then
+    fail=$((fail + 1)); echo "FAIL  reset $size: expected '/ reloaded cleared', got '$reset'; skipping this size"
+    continue
+  fi
+  got=$(ab eval "window.innerWidth + 'x' + window.innerHeight")
+  got="${got#\"}"; got="${got%\"}"
+  if [[ "$got" == "$size" ]]; then
+    pass=$((pass + 1)); echo "PASS  viewport $size  (window is $got)"
+  else
+    fail=$((fail + 1)); echo "FAIL  viewport $size  (window is $got); skipping this size"
+    continue
+  fi
   ab eval "window.__navMarker = 1" >/dev/null
 
   echo "== $size: click chain =="
@@ -186,7 +221,12 @@ for size in "${SIZE_LIST[@]}"; do
   echo "== $size: direct links + refresh =="
   for p in /posts/p1 /posts/p3 /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page; do
     ab open "$BASE_URL$p" >/dev/null
-    ab reload >/dev/null
+    # Set the marker after the open, so only a real refresh can remove it.
+    ab eval "window.__navMarker = 1" >/dev/null
+    if ! ab reload >/dev/null; then
+      fail=$((fail + 1)); echo "FAIL  open + refresh $p  (agent-browser reload did not run)"
+      continue
+    fi
     check "open + refresh $p" "$p" 0
   done
 done
