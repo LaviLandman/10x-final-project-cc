@@ -63,6 +63,6 @@ npm run preview   # serve the production build (http://localhost:4173)
 Navigation test in a visible browser window (needs [`agent-browser`](https://www.npmjs.com/package/agent-browser) installed globally, and `npm run dev` running in another terminal):
 
 ```bash
-tests/navigation-headed.sh            # desktop 1280x800 and phone 375x667
+tests/navigation-headed.sh            # desktop 1280x800, tablet 768x1024, phone 375x667
 HEADED=0 tests/navigation-headed.sh   # same test without a window
 ```

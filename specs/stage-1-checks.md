@@ -23,7 +23,7 @@ Each check below was run by the agent with `agent-browser`, which measures the p
 
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
-| Each screen opens and can be reached through navigation. | PASS | Click chain at 375px: Feed, post text to `/posts/p1`, Back, comment count to `/posts/p1`, comment author to `/profile/elena_dev`, post text on her profile to `/posts/p2`, post author to `/profile/elena_dev`, Navbar badge to `/profile/alex_ai`, `Back to Feed` to `/`, author avatar link to `/profile/elena_dev`. Every step showed the right screen and `h1`. Repeated in a visible browser window at 1280px and 375px with [`tests/navigation-headed.sh`](../tests/navigation-headed.sh): see [Headed navigation test](#headed-navigation-test). |
+| Each screen opens and can be reached through navigation. | PASS | Click chain at 375px: Feed, post text to `/posts/p1`, Back, comment count to `/posts/p1`, comment author to `/profile/elena_dev`, post text on her profile to `/posts/p2`, post author to `/profile/elena_dev`, Navbar badge to `/profile/alex_ai`, `Back to Feed` to `/`, author avatar link to `/profile/elena_dev`. Every step showed the right screen and `h1`. Repeated in a visible browser window at 1280px, 768px and 375px with [`tests/navigation-headed.sh`](../tests/navigation-headed.sh): see [Headed navigation test](#headed-navigation-test). |
 | The browser's Back button works. | PASS | Starting on `/profile/elena_dev`, 7 x Back retraced the chain in exact reverse order (`/`, `/profile/alex_ai`, `/profile/elena_dev`, `/posts/p2`, `/profile/elena_dev`, `/posts/p1`, `/`), then 7 x Forward replayed it back to `/profile/elena_dev`. A marker set on `window` at the start survived every in-app step, so no step reloaded the page. |
 | Refreshing the page on an internal screen displays the same screen. | PASS | Open + reload on `/posts/p1`, `/profile/alex_ai` and `/profile/ALEX_AI` (which becomes `/profile/alex_ai`) shows the same screen and `h1`. The 11 routes in the layout table below were each loaded directly. |
 | There are no errors in the Console tab of Chrome DevTools. | PASS | Console for the whole session (all navigations and interactions): 183 lines, 122 `debug` (Vite connect messages) and 61 `info` (React DevTools banner). 0 warnings, 0 errors. `agent-browser errors`: empty. |
@@ -35,16 +35,17 @@ The navigation checks above ran in a headless browser (no window). On 2026-12-16
 - **How to run:** start `npm run dev`, then run `tests/navigation-headed.sh` in another terminal. It needs `agent-browser` (npm package `agent-browser`, Apache-2.0) installed globally. `HEADED=0` runs the same test without a window, `SIZES="320x700"` picks other sizes, and `RECORD=<file>.webm` saves a video.
 - **Browser:** `agent-browser` 0.45.1, Chrome for Testing 159. The user agent was `Chrome/159.0.0.0` (no `HeadlessChrome`), which confirms a visible window.
 - **Data:** browser storage is cleared at the start of each size, so each run starts from the mock data.
-- **What every step checks:** the URL, exactly one `h1`, and no horizontal scroll. Click and Back/Forward steps also check that a marker set on `window` at the start is still there, which proves the screen changed without a page reload.
+- **What every step checks:** the URL and exactly one `h1`. Click and Back/Forward steps also check that a marker set on `window` at the start is still there, which proves the screen changed without a page reload.
+- **No sideways scrolling, of any kind, at every step:** the page is not wider than the window (`scrollWidth <= innerWidth`), `window.scrollTo(200, y)` leaves `scrollX` at 0, and no element with `overflow-x: auto` or `scroll` has content wider than itself. The last check was added because the earlier page-only check missed the Feed's tag filter bar, which scrolled sideways inside the page at every width (14 chips in a box of at most 736px). [`fix/feed-filter-wrap`](../reviews/feed-filter-wrap-review.md) made the chips wrap at every width. Before the run, the check was proven to fail on purpose: with the old filter bar style forced back it reported `feed-filter-bar 1465>768`, and with a 3000px element added it also reported `page 3000>1280` and `page scrollX 200`.
 
-| Part | Steps | 1280x800 | 375x667 |
-| :--- | :--- | :--- | :--- |
-| Click chain | Feed; post text to `/posts/p1`; browser Back; comment count to `/posts/p1`; comment author to `/profile/elena_dev`; post text to `/posts/p2`; post author to `/profile/elena_dev`; Navbar badge to `/profile/alex_ai`; `Back to Feed`; author link to `/profile/b_montgomery_wellington`; logo to `/`; post text to `/posts/p3` | 12 / 12 PASS | 12 / 12 PASS |
-| Back and Forward | 7 x Back retraces the chain in reverse, then 7 x Forward replays it to `/posts/p3` | 14 / 14 PASS | 14 / 14 PASS |
-| Direct links + refresh | Open and reload `/posts/p1`, `/posts/p3`, `/profile/elena_dev`, `/profile/sara_codes`, and three Not Found cases: `/posts/nope` (`Post Not Found`), `/profile/nobody` (`User Not Found`), `/no-such-page` (`Page Not Found`) | 7 / 7 PASS | 7 / 7 PASS |
-| Console | `agent-browser console` and `errors` for the whole run | 0 warnings, 0 errors (PASS) | (same run) |
+| Part | Steps | 1280x800 | 768x1024 | 375x667 |
+| :--- | :--- | :--- | :--- | :--- |
+| Click chain | Feed; post text to `/posts/p1`; browser Back; comment count to `/posts/p1`; comment author to `/profile/elena_dev`; post text to `/posts/p2`; post author to `/profile/elena_dev`; Navbar badge to `/profile/alex_ai`; `Back to Feed`; author link to `/profile/b_montgomery_wellington`; logo to `/`; post text to `/posts/p3` | 12 / 12 PASS | 12 / 12 PASS | 12 / 12 PASS |
+| Back and Forward | 7 x Back retraces the chain in reverse, then 7 x Forward replays it to `/posts/p3` | 14 / 14 PASS | 14 / 14 PASS | 14 / 14 PASS |
+| Direct links + refresh | Open and reload `/posts/p1`, `/posts/p3`, `/profile/elena_dev`, `/profile/sara_codes`, and three Not Found cases: `/posts/nope` (`Post Not Found`), `/profile/nobody` (`User Not Found`), `/no-such-page` (`Page Not Found`) | 7 / 7 PASS | 7 / 7 PASS | 7 / 7 PASS |
+| Console | `agent-browser console` and `errors` for the whole run | 0 warnings, 0 errors (PASS) | (same run) | (same run) |
 
-**Result:** 67 passed, 0 failed, exit code 0. A headless run of the same script at 320x700 also passed all 33 steps. The script exits with code 1 on any failure; this was checked with an invalid size and a non-local `BASE_URL`. The video and the full output of the headed run are kept outside the repository (the git-ignored `artifacts/` folder).
+**Result:** 100 passed, 0 failed, exit code 0. Every one of the 99 screen steps found nothing that scrolls sideways. A headless run of the same script at 320x700 also passed (34 passed, 0 failed). The script exits with code 1 on any failure; this was checked with an invalid size and a non-local `BASE_URL`. The video and the full output of the headed run are kept outside the repository (the git-ignored `artifacts/` folder).
 
 ## Display
 
@@ -106,6 +107,8 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | `fix/stage-1-polish` | [stage-1-polish-review.md](../reviews/stage-1-polish-review.md) | 1 | APPROVED |
 | `docs/stage-1-checks` (this file) | [stage-1-checks-review.md](../reviews/stage-1-checks-review.md) | 5 (all approved, with 8, 6, 12, 1 and 0 minor findings; each round's findings were fixed) | APPROVED |
 | `docs/stage-1-github-check` (GitHub row above) | [stage-1-github-check-review.md](../reviews/stage-1-github-check-review.md) | see report | see report |
+| `fix/feed-filter-wrap` (tag filter bar wraps, no sideways scroll) | [feed-filter-wrap-review.md](../reviews/feed-filter-wrap-review.md) | 2 (approved, approved; the second for the wrap-at-every-width version) | APPROVED |
+| `docs/headed-navigation-test` (headed test above) | [headed-navigation-test-review.md](../reviews/headed-navigation-test-review.md) | see report | see report |
 
 ### `git log --oneline --graph` (main at `613e833`)
 
@@ -152,3 +155,5 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 
 - `addComment` in `src/context/AppContext.tsx` still adds 1 to the stored `commentsCount`, which is no longer shown because the count is derived from the comments. Harmless; remove it in Stage 2 when comments move to the database. (From [stage-1-polish-review.md](../reviews/stage-1-polish-review.md), finding 1.)
 - The word "pulse" is used on the feed and in two empty-state messages; elsewhere the app says "post". A wording choice, not a defect. (Same report, finding 2.)
+- A tag label too long for the filter bar is clipped on phones without an ellipsis ("..."), because the chip is a flex container there. No current tag comes close (the widest chip is 127px). Fix by wrapping the label in a `<span>` with `text-overflow: ellipsis` if free-form tags are added. (From [feed-filter-wrap-review.md](../reviews/feed-filter-wrap-review.md), review 2, finding 1.)
+- Above 640px the filter chips are 28px tall. That is fine for a mouse but small for a finger on a touch tablet; the 44px rule in this project covers phones only. (Noted during the `fix/feed-filter-wrap` work.)

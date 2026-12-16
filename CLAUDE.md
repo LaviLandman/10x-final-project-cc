@@ -50,5 +50,5 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 - `specs/` - product spec, Stage 1 spec, and checklist results (`stage-1-checks.md`).
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent. `.agents/subagents/code-reviewer.md` is the same reviewer for the Pi agent.
-- `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, console) at desktop and phone size.
+- `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
 - `src/` - the app: `pages/` (screens), `components/`, `context/` (state), `router/`, `data/`, `types/`, `styles/`.

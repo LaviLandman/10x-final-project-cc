@@ -6,14 +6,16 @@
 #   2. 7 x browser Back, then 7 x Forward, along the same chain.
 #   3. 7 direct links (4 real screens, 3 Not Found cases), each opened and refreshed.
 #   4. Console: 0 warnings and 0 errors for the whole run.
-# Every step must show the expected URL, exactly one <h1>, and no horizontal scroll.
+# Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
+# any kind: the page is not wider than the window, an attempt to scroll the page sideways
+# leaves it at 0, and no element on the page scrolls sideways inside itself.
 # Click and Back/Forward steps must also keep a marker set on `window` at the start,
 # which proves the app changed screens without reloading the page.
 #
 # Needs: `agent-browser` on PATH, and the dev server running (`npm run dev`).
 #
 # Usage (from any folder):
-#   tests/navigation-headed.sh                        # 1280x800 and 375x667, visible window
+#   tests/navigation-headed.sh                        # 1280x800, 768x1024 and 375x667, visible window
 #   HEADED=0 tests/navigation-headed.sh               # same test, no window
 #   SIZES="320x700" tests/navigation-headed.sh        # other sizes, space separated
 #   RECORD=artifacts/nav.webm tests/navigation-headed.sh   # also save a video
@@ -24,7 +26,7 @@
 set -u
 
 BASE_URL="${BASE_URL:-http://localhost:3000}"
-SIZES="${SIZES:-1280x800 375x667}"
+SIZES="${SIZES:-1280x800 768x1024 375x667}"
 HEADED="${HEADED:-1}"
 RECORD="${RECORD:-}"
 PAUSE="${PAUSE:-1}"
@@ -61,10 +63,28 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Prints: path=<path>|h1count=<n>|marker=<0|1>|noscroll=<0|1>|h1=<text>
+# Prints: path=<path>|h1count=<n>|marker=<0|1>|noscroll=<0|1>|sideways=<what scrolls>|h1=<text>
+# noscroll=1 only when nothing scrolls sideways: the page is not wider than the window,
+# window.scrollTo(200, y) leaves scrollX at 0, and no element with overflow-x auto or scroll
+# has content wider than itself. `sideways` names what failed (empty when nothing).
+SIDEWAYS_JS='(() => {
+  const found = [];
+  if (document.documentElement.scrollWidth > window.innerWidth) found.push("page " + document.documentElement.scrollWidth + ">" + window.innerWidth);
+  const y = window.scrollY;
+  window.scrollTo(200, y);
+  if (window.scrollX !== 0) found.push("page scrollX " + window.scrollX);
+  window.scrollTo(0, y);
+  for (const el of document.querySelectorAll("body *")) {
+    const o = getComputedStyle(el).overflowX;
+    if ((o === "auto" || o === "scroll") && el.scrollWidth > el.clientWidth + 1) {
+      found.push((el.className || el.tagName) + " " + el.scrollWidth + ">" + el.clientWidth);
+    }
+  }
+  return found;
+})()'
 state() {
   local s
-  s=$(ab eval "'path=' + location.pathname + '|h1count=' + document.querySelectorAll('h1').length + '|marker=' + (window.__navMarker === 1 ? 1 : 0) + '|noscroll=' + (document.documentElement.scrollWidth <= window.innerWidth ? 1 : 0) + '|h1=' + (document.querySelector('h1')?.textContent ?? '')")
+  s=$(ab eval "(() => { const sideways = $SIDEWAYS_JS; return 'path=' + location.pathname + '|h1count=' + document.querySelectorAll('h1').length + '|marker=' + (window.__navMarker === 1 ? 1 : 0) + '|noscroll=' + (sideways.length === 0 ? 1 : 0) + '|sideways=' + sideways.join(', ') + '|h1=' + (document.querySelector('h1')?.textContent ?? ''); })()")
   s="${s#\"}"
   echo "${s%\"}"
 }
