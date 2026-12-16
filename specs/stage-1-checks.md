@@ -16,7 +16,7 @@ Each check below was run by the agent with `agent-browser`, which measures the p
 
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
-| Both specification files exist and match what was built. | PASS | `specs/product.md` and `specs/stage-1.md` exist. During this run the agent compared them with the code and fixed what had drifted: the comment avatar is no longer a link, the profile stats labels (`Post` / `Posts`, `Likes Received`, `Joined`), the plain-text comment count on the post screen, the redirect of mixed-case profile URLs, the role names in the mock data list, the six suggested composer tags, and the Navbar in the screen diagram (`Reset` and the `@alex_ai` badge, plus the Not Found screens). |
+| Both specification files exist and match what was built. | PASS | `specs/product.md` and `specs/stage-1.md` exist. During this run the agent compared them with the code and fixed what had drifted: the comment avatar is no longer a link, the profile stats labels (`Post` / `Posts`, `Likes Received`, `Joined`), the plain-text comment count on the post screen, the redirect of mixed-case profile URLs, the role names in the mock data list, the six suggested composer tags, and the Navbar in the screen diagram (`Reset` and the `@alex_ai` badge, plus the Not Found screens). The code review of this branch found more drift in older text, which was then fixed: the container width (800px) and the 640px breakpoint, the `Back to Feed` link, which part of a post card opens the post, the review file naming, the entity diagram (`joinedAt` added, Like linked to User and Post), and features the app does not have (threaded replies, snippets, code highlighting). |
 | Every acceptance criterion was checked and a result was recorded. | PASS | See [Acceptance criteria](#acceptance-criteria) below: AC-1 to AC-9, all PASS. |
 
 ## Screens and navigation
@@ -24,7 +24,7 @@ Each check below was run by the agent with `agent-browser`, which measures the p
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
 | Each screen opens and can be reached through navigation. | PASS | Click chain at 375px: Feed, post text to `/posts/p1`, Back, comment count to `/posts/p1`, comment author to `/profile/elena_dev`, post card to `/posts/p2`, post author to `/profile/elena_dev`, Navbar badge to `/profile/alex_ai`, `Back to Feed` to `/`, author avatar link to `/profile/elena_dev`. Every step showed the right screen and `h1`. |
-| The browser's Back button works. | PASS | 9 x Back retraced the chain in exact reverse order (`/profile/elena_dev`, `/`, `/profile/alex_ai`, `/profile/elena_dev`, `/posts/p2`, `/profile/elena_dev`, `/posts/p1`, `/`), then 9 x Forward replayed it. A marker set on `window` at the start survived every in-app step, so no step reloaded the page. |
+| The browser's Back button works. | PASS | Starting on `/profile/elena_dev`, 7 x Back retraced the chain in exact reverse order (`/`, `/profile/alex_ai`, `/profile/elena_dev`, `/posts/p2`, `/profile/elena_dev`, `/posts/p1`, `/`), then 7 x Forward replayed it back to `/profile/elena_dev`. A marker set on `window` at the start survived every in-app step, so no step reloaded the page. |
 | Refreshing the page on an internal screen displays the same screen. | PASS | Open + reload on `/posts/p1`, `/profile/alex_ai` and `/profile/ALEX_AI` (which becomes `/profile/alex_ai`) shows the same screen and `h1`. The 11 routes in the layout table below were each loaded directly. |
 | There are no errors in the Console tab of Chrome DevTools. | PASS | Console for the whole session (all navigations and interactions): 183 lines, 122 `debug` (Vite connect messages) and 61 `info` (React DevTools banner). 0 warnings, 0 errors. `agent-browser errors`: empty. |
 
@@ -60,7 +60,7 @@ Layout at both widths, measured on every route:
 | **AC-3: Browser Back / Forward** | PASS | See "The browser's Back button works" above: Back and Forward retrace the history with no page reload. |
 | **AC-4: Page Refresh Persistence** | PASS | Reload on `/posts/p1` and `/profile/alex_ai` shows the same screen. |
 | **AC-5: Interactive Post Creation** | PASS | The publish button is disabled while the text is empty or only spaces. After publishing, the new post is first in the feed, the chip changes from `All Pulses (4)` to `All Pulses (5)`, and the post is still there after a reload. `Reset` brings back the original 4 posts. |
-| **AC-6: Interactive Like Toggle** | PASS | Feed, post p1: 14 and grey (`rgb(148, 163, 184)`), click: 15, red (`rgb(239, 68, 68)`), `aria-pressed="true"`; click again: 14 and grey. On `/posts/p1` the like is kept after a reload. |
+| **AC-6: Interactive Like Toggle** | PASS | Feed, post p1: 14 and grey (`rgb(148, 163, 184)`), click: 15, red (`rgb(239, 68, 68)`), `aria-pressed="true"`; click again: 14 and grey (measured after the pointer leaves the button; while hovered, the hover style keeps it red). On `/posts/p1` the like is kept after a reload. |
 | **AC-7: Mobile Responsiveness** | PASS | See the layout table: no side scroll at 375px and 320px, all links and buttons at least 44x44px at 375px. |
 | **AC-8: Edge-Case Handling** | PASS | See "A long name, a long post, and an empty state" above. |
 | **AC-9: Console Hygiene** | PASS | 0 warnings and 0 errors across the whole session. |

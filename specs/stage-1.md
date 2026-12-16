@@ -9,7 +9,7 @@ This document specifies the screens, client-side routing, mock data architecture
 | Screen Name | Path / Route | Key Components | Entry Triggers |
 | :--- | :--- | :--- | :--- |
 | **Feed Screen** | `/` | Navigation Header, Create Post Form, Tag Filter Bar with post count, Post Cards List, Empty State View | App launch, clicking logo or "Feed" in Navbar, or browser back from detail screens. |
-| **Post Detail Screen** | `/posts/:id` | Back Navigation Bar, Full Post View, Like Toggle, Comments Section Header, Comment List, Empty Comments Notice | Clicking a Post Card or clicking the comment icon/count on any post card. |
+| **Post Detail Screen** | `/posts/:id` | Back Navigation Bar, Full Post View, Like Toggle, Comments Section Header, Comment List, Empty Comments Notice | Clicking the post text or the comment icon/count on a post card. |
 | **Profile Screen** | `/profile/:username` | Profile Header (Avatar, Names, Handle, Bio, Role Badge, Metric Counters), Authored Posts Feed, Empty Author Posts Notice | Clicking an author name or avatar on a post card, an author name on a comment, or the `@alex_ai` badge in the Navbar. |
 
 ### 1.1 Screen Hierarchy & Content Order
@@ -31,7 +31,7 @@ This document specifies the screens, client-side routing, mock data architecture
 5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button.
 
 #### Screen 2: Post Detail Screen (`/posts/:id`)
-1. **Back Navigation Header:** `< Back to Feed` button providing direct return to `/`.
+1. **Back Navigation Header:** `< Back to Feed` link providing direct return to `/`.
 2. **Expanded Post View:**
    - Author metadata, publication timestamp, tags, and full text content.
    - Prominent interactive like button with like counter, and the comment count shown as plain text next to it.
@@ -59,8 +59,8 @@ This document specifies the screens, client-side routing, mock data architecture
 ## 2. Responsive Layout Behavior (Desktop vs. Mobile Phone)
 
 ### 2.1 Viewport Breakpoints
-- **Mobile (< 640px):** Single-column layout, compact header, full-width cards, edge-to-edge touch targets (minimum 44x44px for buttons), wrapped metadata headers.
-- **Tablet / Desktop (>= 640px up to 1024px+):** Centered max-width container (`768px` main content container), floating header with generous spacing, side-by-side action buttons.
+- **Mobile (<= 640px):** Single-column layout, compact header, full-width cards, edge-to-edge touch targets (minimum 44x44px for buttons), wrapped metadata headers.
+- **Tablet / Desktop (> 640px up to 1024px+):** Centered max-width container (`800px` main content container), floating header with generous spacing, side-by-side action buttons.
 
 ### 2.2 Mobile Phone Specific Adaptations
 - Navbar switches to a sticky compact bar with high contrast brand typography.
@@ -159,5 +159,5 @@ To thoroughly satisfy verification requirements, the dataset includes:
 1. Specs, `CLAUDE.md`, and the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) are committed to `main` before any frontend code.
 2. The base setup (Vite, types, mock data, context, router, shared components) is committed to `main`.
 3. Each screen is built on its own branch: `feature/feed-screen`, `feature/post-detail-screen`, `feature/profile-screen`.
-4. Before merging, the `code-reviewer` subagent reviews `git diff main...HEAD`, runs the type check, build, and browser checks, and its report is saved to `reviews/<branch>-review.md` on the branch.
+4. Before merging, the `code-reviewer` subagent reviews `git diff main...HEAD`, runs the type check, build, and browser checks, and its report is saved to `reviews/<branch-name-without-prefix>-review.md` on the branch (for example `reviews/feed-screen-review.md`).
 5. A branch is merged with `git merge --no-ff` only after the verdict is `APPROVED` and the user confirms.

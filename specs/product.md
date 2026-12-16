@@ -11,8 +11,8 @@
 - **The Junior Developer / Learner (Liam):** Follows technical discussions, asks clarifying questions in comment threads, and documents daily learning journeys.
 
 ### 1.3 Core User Journeys
-1. **Browse Community Knowledge:** Users land on the central Feed, reading chronologically ordered engineering posts tagged with technical highlights, upvoting helpful posts, and navigating to detailed discussions.
-2. **Deep Dive Discussion:** Users navigate into a dedicated Post View to inspect detailed code context, commentary, and threaded replies.
+1. **Browse Community Knowledge:** Users land on the central Feed, reading chronologically ordered engineering posts tagged with technical highlights, liking helpful posts, and navigating to detailed discussions.
+2. **Deep Dive Discussion:** Users navigate into a dedicated Post View to read the full post and its flat list of replies, and add a reply.
 3. **Creator Profile Inspection:** Users click an author's name or avatar to view their developer profile: avatar, display name, handle, role badge, bio, activity stats, and past publication history.
 4. **Publish Insights (Interactive Demo):** Users compose and publish plain-text technical thoughts (with optional topic tags) and immediately see them rendered in the feed.
 
@@ -21,9 +21,9 @@
 ## 2. Capabilities: Scope Boundaries
 
 ### 2.1 In Scope (Stage 1)
-- **Central Community Feed:** Listing of all posts with author metadata, timestamps, content snippets, like counts, and comment counters.
+- **Central Community Feed:** Listing of all posts with author metadata, timestamps, full post text, tags, like counts, and comment counters.
 - **Single Post Detail View:** Dedicated route showing the parent post alongside all attached comments.
-- **Author Profile Screen:** Profile header with name, handle, biography, technical badge tags, metrics, and a filtered list of all posts authored by that user.
+- **Author Profile Screen:** Profile header with name, handle, biography, role badge, stats (posts, likes received, join date), and a filtered list of all posts authored by that user.
 - **Client-Side Routing:** Direct URL access (`/`, `/posts/:id`, `/profile/:username`), browser back/forward history navigation, and refresh persistence without full-page reloads.
 - **Interactive State (Bonus):** Instant post creation, comment replies, and like toggling. State lives in browser memory (React Context) and is mirrored to `localStorage` so it survives a refresh. No server is involved. A navbar "Reset" button restores the original mock data.
 - **Responsive Viewports:** Fluid mobile-first layout optimized for screens from 320px (mobile) up to 1440px+ (desktop).
@@ -86,29 +86,36 @@ The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown p
 ## 4. Entity Architecture & Data Model
 
 ```text
-+-------------------+          1:N          +-------------------+
-|       User        | --------------------> |       Post        |
-+-------------------+                       +-------------------+
-| id: string        |                       | id: string        |
-| username: string  |                       | authorId: string  |
-| displayName: string                       | content: string   |
-| bio: string       |                       | tags: string[]    |
-| avatarUrl?: string|                       | createdAt: string |
-| role: string      |                       | likesCount: number|
-+-------------------+                       | commentsCount: num|
-          | 1:N                                     +-------------------+
-          |                                                   | 1:N
-          v                                                   v
-+-------------------+          1:N          +-------------------+
-|       Like        | <-------------------- |      Comment      |
-+-------------------+                       +-------------------+
-| id: string        |                       | id: string        |
-| userId: string    |                       | postId: string    |
-| postId: string    |                       | authorId: string  |
-| createdAt: string |                       | content: string   |
-+-------------------+                       | createdAt: string |
-                                            +-------------------+
++---------------------+            +-----------------------+
+|        User         |            |         Post          |
++---------------------+            +-----------------------+
+| id: string          |  1 ---< N  | id: string            |
+| username: string    | (authorId) | authorId: string      |
+| displayName: string |            | content: string       |
+| bio: string         |            | tags: string[]        |
+| avatarUrl?: string  |            | createdAt: string     |
+| role: string        |            | likesCount: number    |
+| joinedAt: string    |            | commentsCount: number |
++---------------------+            +-----------------------+
+
++---------------------+            +-----------------------+
+|       Comment       |            |         Like          |
++---------------------+            +-----------------------+
+| id: string          |            | id: string            |
+| postId: string      |            | userId: string        |
+| authorId: string    |            | postId: string        |
+| content: string     |            | createdAt: string     |
+| createdAt: string   |            +-----------------------+
++---------------------+
 ```
+
+| Relationship | Kind | Linked by |
+| :--- | :--- | :--- |
+| User writes Post | 1:N | `Post.authorId` |
+| User writes Comment | 1:N | `Comment.authorId` |
+| Post has Comment | 1:N | `Comment.postId` |
+| User gives Like | 1:N | `Like.userId` |
+| Post receives Like | 1:N | `Like.postId` |
 
 ### Entity Field Descriptions
 1. **User:** Represents community participants.
@@ -117,16 +124,17 @@ The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown p
    - `displayName`: Human-readable full name.
    - `bio`: Short professional profile description.
    - `avatarUrl`: Optional HTTPS image URL. If omitted, the UI generates an accessible initials-based fallback badge.
-   - `role`: Professional badge (e.g. `AI Researcher`, `Full-Stack Dev`).
+   - `role`: Professional badge (e.g. `AI Research Engineer`, `Junior Frontend Developer`).
+   - `joinedAt`: ISO 8601 date the user joined, shown as `Joined` on the profile.
 
 2. **Post:** Represents standalone engineering updates or discussions.
    - `id`: Unique post identifier (e.g. `p1`, `p2`).
    - `authorId`: Foreign key referencing `User.id`.
-   - `content`: Text content supporting multiple paragraphs and code highlights.
+   - `content`: Plain text with line breaks (multiple paragraphs and numbered lines are kept as typed). No markdown or code highlighting.
    - `tags`: Array of category tags (e.g. `["React", "TypeScript", "AI"]`).
    - `createdAt`: ISO 8601 timestamp string.
    - `likesCount`: Numerical tally of likes.
-   - `commentsCount`: Numerical tally of comments.
+   - `commentsCount`: Number of comments. The screens count the post's comments when they display it, so the number always matches the comment list.
 
 3. **Comment:** Represents responses attached to a post.
    - `id`: Unique comment identifier (e.g. `c1`, `c2`).
