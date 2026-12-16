@@ -166,7 +166,11 @@ for size in "${SIZE_LIST[@]}"; do
   fi
   ab open "$BASE_URL/" >/dev/null
   ab eval "localStorage.clear()" >/dev/null
-  ab reload >/dev/null
+  # Without this reload the page keeps its old in-memory state, so a failure skips the size.
+  if ! ab reload >/dev/null; then
+    fail=$((fail + 1)); echo "FAIL  reset $size: agent-browser reload did not run; skipping this size"
+    continue
+  fi
   sleep "$PAUSE"
   got=$(ab eval "window.innerWidth + 'x' + window.innerHeight")
   got="${got#\"}"; got="${got%\"}"
