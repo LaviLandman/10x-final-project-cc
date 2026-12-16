@@ -131,7 +131,8 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | `docs/github-row-wording` (every push listed in the GitHub row) | [github-row-wording-review.md](../reviews/github-row-wording-review.md) | 1 (text-only review, approved with 2 optional minor findings, not changed) | APPROVED |
 | `docs/reviewer-text-only-mode` (text-only review for branches that change only Markdown files) | [reviewer-text-only-mode-review.md](../reviews/reviewer-text-only-mode-review.md) | 2 (changes requested with 3 blocking and 6 minor findings, all fixed; full review, approved with 4 minor findings, fixed in `docs/reviewer-guard-fixes`) | APPROVED |
 | `docs/reviewer-guard-fixes` (rule change check for every instruction file) | [reviewer-guard-fixes-review.md](../reviews/reviewer-guard-fixes-review.md) | 1 (text-only review, approved with 3 minor findings: 2 fixed in `docs/reviewer-name-guard`, 1 recorded as a known limit in `CLAUDE.md` step 6) | APPROVED |
-| `docs/reviewer-name-guard` (instruction file names in any letter case; a second `code-reviewer` agent is Blocking) | [reviewer-name-guard-review.md](../reviews/reviewer-name-guard-review.md) | see report | see report |
+| `docs/reviewer-name-guard` (instruction file names in any letter case; a second `code-reviewer` agent is Blocking) | [reviewer-name-guard-review.md](../reviews/reviewer-name-guard-review.md) | 2 (text-only reviews: changes requested with 1 blocking and 2 minor findings, all fixed; approved with no findings) | APPROVED |
+| `docs/remove-pi-reviewer` (remove the Pi copy of the reviewer; Claude Code only) | [remove-pi-reviewer-review.md](../reviews/remove-pi-reviewer-review.md) | see report | see report |
 
 ### `git log --oneline --graph` (main at `be1e10d`, before `docs/sync-after-nav-tests` was merged)
 
