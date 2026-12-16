@@ -128,7 +128,8 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | `fix/sara-profile-reachable` (Sara Lin's profile reachable by clicking) | [sara-profile-reachable-review.md](../reviews/sara-profile-reachable-review.md) | 2 (approved with 3 minor findings, all fixed; approved with 2 minor findings, both optional and not changed) | APPROVED |
 | `docs/preview-checks` (production build check above) | [preview-checks-review.md](../reviews/preview-checks-review.md) | 1 (approved with 3 minor findings, fixed in `docs/github-push-sync`) | APPROVED |
 | `docs/github-push-sync` (GitHub row after the push of `6b965f6`) | [github-push-sync-review.md](../reviews/github-push-sync-review.md) | 1 (approved with 2 minor findings, fixed in `docs/github-row-wording`) | APPROVED |
-| `docs/github-row-wording` (every push listed in the GitHub row) | [github-row-wording-review.md](../reviews/github-row-wording-review.md) | see report | see report |
+| `docs/github-row-wording` (every push listed in the GitHub row) | [github-row-wording-review.md](../reviews/github-row-wording-review.md) | 1 (text-only review, approved with 2 optional minor findings, not changed) | APPROVED |
+| `docs/reviewer-text-only-mode` (text-only review for branches that change only Markdown files) | [reviewer-text-only-mode-review.md](../reviews/reviewer-text-only-mode-review.md) | see report | see report |
 
 ### `git log --oneline --graph` (main at `be1e10d`, before `docs/sync-after-nav-tests` was merged)
 
