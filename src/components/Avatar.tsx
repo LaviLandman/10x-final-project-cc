@@ -51,8 +51,7 @@ export const Avatar: React.FC<AvatarProps> = ({
       className={`avatar-fallback ${sizeClass} ${className}`.trim()}
       {...(decorative
         ? { 'aria-hidden': true }
-        : { role: 'img', 'aria-label': `${user.displayName} avatar` })}
-      title={user.displayName}
+        : { role: 'img', 'aria-label': `${user.displayName} avatar`, title: user.displayName })}
     >
       <span aria-hidden="true">{getInitials(user.displayName)}</span>
     </div>
