@@ -44,7 +44,7 @@ export const Navbar: React.FC = () => {
             activeClassName="nav-profile-active"
             aria-label={`View your profile (@${currentUser.username})`}
           >
-            <Avatar user={currentUser} size="sm" />
+            <Avatar user={currentUser} size="sm" decorative loading="eager" />
             <span className="nav-profile-name">@{currentUser.username}</span>
           </Link>
         </nav>

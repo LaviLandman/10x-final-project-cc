@@ -41,7 +41,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
       {/* Post Author Header */}
       <div className="post-header">
         <Link to={`/profile/${post.author.username}`} className="post-author-link">
-          <Avatar user={post.author} size="md" />
+          <Avatar user={post.author} size="md" decorative />
           <div className="post-author-info">
             <div className="post-author-names">
               <span className="post-author-display-name">{post.author.displayName}</span>

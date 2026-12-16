@@ -31,7 +31,7 @@ export const CreatePostForm: React.FC = () => {
   return (
     <div className="card composer-card">
       <div className="composer-header">
-        <Avatar user={currentUser} size="md" />
+        <Avatar user={currentUser} size="md" decorative loading="eager" />
         <div className="composer-author-meta">
           <span className="composer-author-name">{currentUser.displayName}</span>
           <span className="composer-author-handle">Publishing as @{currentUser.username}</span>
