@@ -143,13 +143,13 @@
 
 ## 5. Technology Stack & Technical Rationale
 
-- **Runtime & Bundler: Node.js + Vite:** Vite delivers near-instant Cold Start development server spin-ups via native ES modules, coupled with Rollup for production bundle generation.
+- **Runtime & Bundler: Node.js + Vite:** Vite delivers near-instant Cold Start development server spin-ups via native ES modules, coupled with Rolldown (Vite 8) for production bundle generation. Exact versions: Vite 8.4.4, React 19.3.1, TypeScript 7.0.2.
 - **Language: TypeScript:** Provides static type safety across data models and props, catching schema mismatches before runtime.
-- **UI Framework: React 18:** Component-based architecture enabling clean decomposition of Feed, PostCard, Navbar, and Profile views.
+- **UI Framework: React 19:** Component-based architecture enabling clean decomposition of Feed, PostCard, Navbar, and Profile views.
 - **Router Rationale (Zero-Dependency Custom Router):**
   - While `react-router-dom` is common, implementing a custom router using standard Web APIs (`window.history.pushState`, `window.history.replaceState`, and `window.addEventListener('popstate')`) provides zero bundle bloat and complete transparency.
   - The custom router seamlessly listens to browser popstate events, manages route parameters (`:id`, `:username`), and guarantees consistent Back/Forward behavior.
 - **Styling Rationale (Pure Modern CSS, plain global stylesheets):**
-  - Zero dependencies on CSS preprocessors or utility frameworks. One stylesheet per screen (`src/styles/*.css`) plus shared tokens in `src/index.css`.
+  - Zero dependencies on CSS preprocessors or utility frameworks. Design tokens in `src/index.css`, shared components (navbar, avatars, cards, buttons, empty states) in `src/styles/base.css`, and one stylesheet per screen in `src/styles/`.
   - Uses CSS custom properties for cohesive design tokens (colors, spacing, shadows, borders) and modern Flexbox/Grid for robust responsiveness across mobile and desktop breakpoints.
 - **Database (Stage 2 Target): PostgreSQL:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments, and transactional integrity for like counters.

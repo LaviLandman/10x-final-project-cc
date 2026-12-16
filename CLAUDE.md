@@ -18,7 +18,9 @@ npm run preview   # serve the production build on http://localhost:4173
 
 ## Ground rules for the code
 
-- React 18 + TypeScript + Vite. No other runtime libraries.
+- React 19 + TypeScript 7 + Vite 8, pinned to exact versions in `package.json`. No other runtime libraries.
+- Before adding or upgrading any package: check it on security.snyk.io and the npm registry, search for "<package> <version> malicious", and confirm an approved license (MIT, Apache-2.0, BSD, ISC, MPL-2.0).
+- Never start the dev server with `--host` (or `server.host`). It must stay on localhost only.
 - No UI, CSS, or router libraries (no Tailwind, Bootstrap, MUI, `react-router-dom`). The router lives in `src/router/`.
 - All mock data lives in `src/data/mockData.ts`, typed with the `User`, `Post`, `Comment`, and `Like` entities in `src/types/`. Screens never define their own data.
 - Every screen must work at phone width (375px) and desktop width, with no horizontal scrolling.

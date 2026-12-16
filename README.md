@@ -40,7 +40,9 @@ This repository is **Stage 1: Specification and Frontend** of the 10x course fin
 
 ## Getting Started
 
-Prerequisites: Node.js 18, 20, or 22+ (the range Vite 6 supports; tested on Node 24) and npm.
+Prerequisites: Node.js 20.19+ or 22.12+ (required by Vite 8; tested on Node 24) and npm.
+
+Stack: React 19, TypeScript 7, Vite 8. Exact versions are pinned in `package.json`.
 
 ```bash
 git clone https://github.com/LaviLandman/10x-final-project-cc.git
