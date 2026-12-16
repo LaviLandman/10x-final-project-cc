@@ -35,10 +35,11 @@ export const Avatar: React.FC<AvatarProps> = ({ user, size = 'md', className = '
   return (
     <div
       className={`avatar-fallback ${sizeClass} ${className}`.trim()}
+      role="img"
       aria-label={`${user.displayName} avatar`}
       title={user.displayName}
     >
-      <span>{getInitials(user.displayName)}</span>
+      <span aria-hidden="true">{getInitials(user.displayName)}</span>
     </div>
   );
 };

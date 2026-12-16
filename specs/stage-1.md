@@ -19,7 +19,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - Brand logo (`DevPulse`) with active link to `/`.
    - Navigation links: `Feed`, a `Reset` button that restores the original mock data, and the active user quick-profile badge (`@alex_ai`).
 2. **Post Composer (Interactive):**
-   - Textarea with placeholder: *"Share an engineering milestone, code insight, or question..."*
+   - Textarea with placeholder: *"Share an engineering breakthrough, benchmark result, or architectural insight..."* (max 2000 characters, with a live character counter)
    - Tag input / selection (e.g. `React`, `AI`, `TypeScript`, `Architecture`).
    - "Publish Pulse" action button (disabled when content is whitespace-only).
 3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter.
