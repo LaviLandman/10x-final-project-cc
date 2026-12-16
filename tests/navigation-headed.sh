@@ -9,8 +9,10 @@
 # Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
 # any kind: the page is not wider than the window, an attempt to scroll the page sideways
 # leaves it at 0, and no element on the page scrolls sideways inside itself.
-# Click and Back/Forward steps must also keep a marker set on `window` at the start,
-# which proves the app changed screens without reloading the page.
+# Every step also checks the exact <h1> text expected for that URL (so a wrong screen under
+# the right URL fails). Click and Back/Forward steps must keep a marker set on `window` at
+# the start, which proves the app changed screens without reloading the page; direct-link
+# steps must have lost it, which proves a real reload happened.
 #
 # Needs: `agent-browser` on PATH, and the dev server running (`npm run dev`).
 #
@@ -45,6 +47,18 @@ if [[ ! "$PAUSE" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
   echo "PAUSE must be a number of seconds, got: $PAUSE" >&2
   exit 1
 fi
+# Read SIZES as words without glob expansion, and check every size before opening a browser.
+read -r -a SIZE_LIST <<< "$SIZES"
+if [[ ${#SIZE_LIST[@]} == 0 ]]; then
+  echo "SIZES is empty. Use WIDTHxHEIGHT values, for example: SIZES=\"1280x800 375x667\"" >&2
+  exit 1
+fi
+for size in "${SIZE_LIST[@]}"; do
+  if [[ ! "$size" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]]; then
+    echo "Invalid size '$size': use WIDTHxHEIGHT, for example 375x667." >&2
+    exit 1
+  fi
+done
 if ! command -v agent-browser >/dev/null 2>&1; then
   echo "agent-browser is not on PATH." >&2
   exit 1
@@ -89,18 +103,36 @@ state() {
   echo "${s%\"}"
 }
 
-# check <label> <expected path> <1 = must keep the marker (no reload) | 0 = after a reload>
+# The <h1> each route must show, from the mock data in src/data/mockData.ts.
+h1_for() {
+  case "$1" in
+    /) echo "Community feed" ;;
+    /posts/p1) echo "Post by Alex Rivera" ;;
+    /posts/p2) echo "Post by Elena Rostova" ;;
+    /posts/p3) echo "Post by Dr. Bartholomew Montgomery-Wellington III" ;;
+    /profile/alex_ai) echo "Alex Rivera" ;;
+    /profile/elena_dev) echo "Elena Rostova" ;;
+    /profile/b_montgomery_wellington) echo "Dr. Bartholomew Montgomery-Wellington III" ;;
+    /profile/sara_codes) echo "Sara Lin" ;;
+    /posts/nope) echo "Post Not Found" ;;
+    /profile/nobody) echo "User Not Found" ;;
+    /no-such-page) echo "Page Not Found" ;;
+    *) echo "(no expected h1 for $1)" ;;
+  esac
+}
+
+# check <label> <expected path> <1 = marker kept (no reload) | 0 = marker gone (real reload)>
 check() {
   sleep "$PAUSE"
-  local s ok=1
+  local s ok=1 h1
+  h1=$(h1_for "$2")
   s=$(state)
-  [[ "$s" == "path=$2|h1count=1|"* ]] || ok=0
-  [[ "$s" == *"|noscroll=1|"* ]] || ok=0
-  if [[ "$3" == 1 ]]; then [[ "$s" == *"|marker=1|"* ]] || ok=0; fi
+  [[ "$s" == "path=$2|h1count=1|marker=$3|noscroll=1|"* ]] || ok=0
+  [[ "$s" == *"|h1=$h1" ]] || ok=0
   if [[ $ok == 1 ]]; then
     pass=$((pass + 1)); echo "PASS  $1  ($s)"
   else
-    fail=$((fail + 1)); echo "FAIL  $1  expected path $2  ($s)"
+    fail=$((fail + 1)); echo "FAIL  $1  expected path=$2 marker=$3 h1=$h1  ($s)"
   fi
 }
 
@@ -123,11 +155,7 @@ fi
 ab console --clear >/dev/null
 ab errors --clear >/dev/null
 
-for size in $SIZES; do
-  if [[ ! "$size" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]]; then
-    echo "Skipping size '$size': use WIDTHxHEIGHT, for example 375x667." >&2
-    fail=$((fail + 1)); continue
-  fi
+for size in "${SIZE_LIST[@]}"; do
   ab set viewport "${size%x*}" "${size#*x}" >/dev/null
   ab open "$BASE_URL/" >/dev/null
   ab eval "localStorage.clear()" >/dev/null
@@ -164,9 +192,16 @@ for size in $SIZES; do
 done
 
 echo "== Console =="
-warnings=$(ab console | grep -c -E '^\[(warn|warning|error)\]')
-page_errors=$(ab errors | grep -c -v -E '^\s*$')
-if [[ "$warnings" == 0 && "$page_errors" == 0 ]]; then
+# Read the output first, so a failing agent-browser command fails the check instead of
+# looking like an empty console.
+console_ok=1
+console_out=$(ab console) || console_ok=0
+errors_out=$(ab errors) || console_ok=0
+warnings=$(printf '%s\n' "$console_out" | grep -c -E '^\[(warn|warning|error)\]')
+page_errors=$(printf '%s\n' "$errors_out" | grep -c -v -E '^\s*$')
+if [[ $console_ok == 0 ]]; then
+  fail=$((fail + 1)); echo "FAIL  console: agent-browser console or errors did not run"
+elif [[ "$warnings" == 0 && "$page_errors" == 0 ]]; then
   pass=$((pass + 1)); echo "PASS  console: 0 warnings, 0 errors"
 else
   fail=$((fail + 1)); echo "FAIL  console: $warnings warning/error lines, $page_errors page errors"

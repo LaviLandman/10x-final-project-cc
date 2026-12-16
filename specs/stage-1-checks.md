@@ -35,8 +35,8 @@ The navigation checks above ran in a headless browser (no window). On 2026-12-16
 - **How to run:** start `npm run dev`, then run `tests/navigation-headed.sh` in another terminal. It needs `agent-browser` (npm package `agent-browser`, Apache-2.0) installed globally. `HEADED=0` runs the same test without a window, `SIZES="320x700"` picks other sizes, and `RECORD=<file>.webm` saves a video.
 - **Browser:** `agent-browser` 0.45.1, Chrome for Testing 159. The user agent was `Chrome/159.0.0.0` (no `HeadlessChrome`), which confirms a visible window.
 - **Data:** browser storage is cleared at the start of each size, so each run starts from the mock data.
-- **What every step checks:** the URL and exactly one `h1`. Click and Back/Forward steps also check that a marker set on `window` at the start is still there, which proves the screen changed without a page reload.
-- **No sideways scrolling, of any kind, at every step:** the page is not wider than the window (`scrollWidth <= innerWidth`), `window.scrollTo(200, y)` leaves `scrollX` at 0, and no element with `overflow-x: auto` or `scroll` has content wider than itself. The last check was added because the earlier page-only check missed the Feed's tag filter bar, which scrolled sideways inside the page at every width (14 chips in a box of at most 736px). [`fix/feed-filter-wrap`](../reviews/feed-filter-wrap-review.md) made the chips wrap at every width. Before the run, the check was proven to fail on purpose: with the old filter bar style forced back it reported `feed-filter-bar 1465>768`, and with a 3000px element added it also reported `page 3000>1280` and `page scrollX 200`.
+- **What every step checks:** the URL, exactly one `h1`, and the exact `h1` text expected for that URL (for example `Post Not Found` on `/posts/nope`), so a wrong screen under the right URL fails. Click and Back/Forward steps also check that a marker set on `window` at the start is still there, which proves the screen changed without a page reload. Direct-link steps check that the marker is gone, which proves a real reload happened.
+- **No sideways scrolling, of any kind, at every step:** the page is not wider than the window (`scrollWidth <= innerWidth`), `window.scrollTo(200, y)` leaves `scrollX` at 0, and no element with `overflow-x: auto` or `scroll` has content wider than itself. The last check was added because the earlier page-only check missed the Feed's tag filter bar, which scrolled sideways inside the page at every width (14 chips in a box of at most 768px). [`fix/feed-filter-wrap`](../reviews/feed-filter-wrap-review.md) made the chips wrap at every width. Before the run, the check was proven to fail on purpose: with the old filter bar style forced back it reported `feed-filter-bar 1465>768`, and with a 3000px element added it also reported `page 3000>1280` and `page scrollX 200`.
 
 | Part | Steps | 1280x800 | 768x1024 | 375x667 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -45,7 +45,7 @@ The navigation checks above ran in a headless browser (no window). On 2026-12-16
 | Direct links + refresh | Open and reload `/posts/p1`, `/posts/p3`, `/profile/elena_dev`, `/profile/sara_codes`, and three Not Found cases: `/posts/nope` (`Post Not Found`), `/profile/nobody` (`User Not Found`), `/no-such-page` (`Page Not Found`) | 7 / 7 PASS | 7 / 7 PASS | 7 / 7 PASS |
 | Console | `agent-browser console` and `errors` for the whole run | 0 warnings, 0 errors (PASS) | (same run) | (same run) |
 
-**Result:** 100 passed, 0 failed, exit code 0. Every one of the 99 screen steps found nothing that scrolls sideways. A headless run of the same script at 320x700 also passed (34 passed, 0 failed). The script exits with code 1 on any failure; this was checked with an invalid size and a non-local `BASE_URL`. The video and the full output of the headed run are kept outside the repository (the git-ignored `artifacts/` folder).
+**Result:** 100 passed, 0 failed, exit code 0. Every one of the 99 screen steps found nothing that scrolls sideways. A headless run of the same script at 320x700 also passed (34 passed, 0 failed). The script exits with code 1 on any failure; this was checked with an invalid size and a non-local `BASE_URL`, which are both rejected before a browser opens. The console step also fails if `agent-browser console` or `errors` cannot run. The video and the full output of the headed run are kept outside the repository (the git-ignored `artifacts/` folder).
 
 ## Display
 
@@ -106,7 +106,7 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | `feature/profile-screen` | [profile-screen-review.md](../reviews/profile-screen-review.md) | 1 | APPROVED |
 | `fix/stage-1-polish` | [stage-1-polish-review.md](../reviews/stage-1-polish-review.md) | 1 | APPROVED |
 | `docs/stage-1-checks` (this file) | [stage-1-checks-review.md](../reviews/stage-1-checks-review.md) | 5 (all approved, with 8, 6, 12, 1 and 0 minor findings; each round's findings were fixed) | APPROVED |
-| `docs/stage-1-github-check` (GitHub row above) | [stage-1-github-check-review.md](../reviews/stage-1-github-check-review.md) | see report | see report |
+| `docs/stage-1-github-check` (GitHub row above) | [stage-1-github-check-review.md](../reviews/stage-1-github-check-review.md) | 1 | APPROVED |
 | `fix/feed-filter-wrap` (tag filter bar wraps, no sideways scroll) | [feed-filter-wrap-review.md](../reviews/feed-filter-wrap-review.md) | 2 (approved, approved; the second for the wrap-at-every-width version) | APPROVED |
 | `docs/headed-navigation-test` (headed test above) | [headed-navigation-test-review.md](../reviews/headed-navigation-test-review.md) | see report | see report |
 
