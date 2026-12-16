@@ -121,3 +121,123 @@ Claims 1, 2 and 4 are verified: both earlier Minor findings are fixed as suggest
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: docs/reviewer-name-guard
+
+- **Reviewed commit:** a13542e
+- **Date:** 2026-12-16
+- **Review type:** Text-only (only Markdown files changed). The branch changes both reviewer files and `CLAUDE.md`. I took the procedure and the review type from `main`'s version (`git show main:.claude/agents/code-reviewer.md`) and also did its rule change check.
+- **TypeScript:** SKIPPED (text-only change)
+- **Production Build:** SKIPPED (text-only change)
+- **Zero-Dependency Adherence:** SKIPPED (text-only change)
+- **Responsive Layout (desktop, 768px and 375px):** SKIPPED (text-only change)
+- **Navigation Test (`tests/navigation-headed.sh`):** SKIPPED (text-only change)
+- **Router & Deep Links:** SKIPPED (text-only change)
+- **Edge Cases Tested:** SKIPPED (text-only change)
+- **Console Hygiene:** SKIPPED (text-only change)
+- **Text Accuracy (text-only review):** PASS
+
+### Evidence
+
+- **Scope:**
+  - `git branch --show-current` gives `docs/reviewer-name-guard`.
+  - `git log --oneline main..HEAD` gives 3 commits: `a13542e`, `e8fd896` and `5302a32`.
+  - The merge base is `30debd2`, which is `main`.
+  - `git diff --stat main...HEAD` shows 5 files, 134 insertions and 10 deletions.
+  - `git diff --name-only --no-renames main...HEAD` lists:
+    - `.agents/subagents/code-reviewer.md`
+    - `.claude/agents/code-reviewer.md`
+    - `CLAUDE.md`
+    - `reviews/reviewer-name-guard-review.md`
+    - `specs/stage-1-checks.md`
+  - The list is not empty and includes instruction files, so `main`'s "Rule change" bullet applies.
+  - All five names end in lowercase `.md`, so `main`'s rules choose a text-only review.
+- **Run results:** the changed lines report no build, test or browser result, so I started no server or browser. `lsof -iTCP:3000 -sTCP:LISTEN` and `lsof -iTCP:4173 -sTCP:LISTEN` both exit 1.
+- **Review 1, Finding 1 (Blocking, the "Known limit" sentence): FIXED.**
+  - `CLAUDE.md:41` now reads: "Known limit: the session works from the copies of this file and of the reviewer file that it loaded, which can be the branch's own version or an older one, not necessarily `main`'s. A branch that changes these safeguards can therefore be reviewed under its own rules; the user's go-ahead in step 9 is the last check."
+  - The text is Review 1's suggested fix, with "uses the copy" changed to "works from the copies".
+  - The sentence no longer claims a mechanism. It states only what can happen, and this run shows both cases it names:
+    - **Reviewer file:** the reviewer instructions I was given match `5302a32`, the branch's own first commit. They match neither `main` nor HEAD.
+      - At `5302a32`, line 71 is "in either reviewer file or in any other agent file. The two reviewer files may differ only ...", without the definition that `a13542e` adds.
+      - At `5302a32`, line 74 is "... whose `name:` is `code-reviewer` is Blocking.", without "(in any letter case)".
+      - My loaded copy has the same text.
+    - **`CLAUDE.md`:** the copy I was given matches `main`, an older version than the branch's.
+      - `git show main:CLAUDE.md | sed -n 41p | grep -c "Known limit"` gives `0`.
+      - Its trigger list ends at "`AGENTS.md`)", and my loaded copy ends the same way.
+    - So the loaded copies were neither `main`'s reviewer file nor the checked-out HEAD. "Not necessarily `main`'s" holds.
+    - "Can be reviewed under its own rules" is a possibility, and this run shows it can happen. I followed `main`'s procedure because the dispatch request asked for it. `main`'s procedure differs from my loaded copy only in the two tightening additions.
+  - The commit message says the same: "It says the session works from the copies it loaded, which may not be main's."
+- **Review 1, Finding 2 (Minor, "agent file" not defined): FIXED.**
+  - Line 71 of both reviewer files now reads "or in any other agent file (any file under `.claude/` or `.agents/` with a `name:` frontmatter line)".
+  - Line 74 now ends "whose `name:` is `code-reviewer` (in any letter case) is Blocking."
+  - The same section's first paragraph says folder names match in any letter case, so the definition covers `.Claude/` too.
+- **Review 1, Finding 3 (Minor, `CLAUDE.md` wording): FIXED.**
+  - `CLAUDE.md:41` trigger now reads "or any `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth; folder and file names in any letter case".
+  - This matches the reviewer files at lines 25 and 68.
+- **The two reviewer files:**
+  - `diff` of the full files differs only on line 4: `tools: Read, Grep, Glob, Bash` against `tools: ["read", "bash"]`.
+  - `diff <(tail -n +6 A) <(tail -n +6 B)` exits 0, so the bodies are identical.
+  - The `name:` and `description:` lines are identical (exit 0).
+  - The first 6 lines of each file match `main` (exit 0 for both). Both files have 116 lines.
+- **Agent files:**
+  - The instruction files in `git ls-files`, matched in any letter case, are the two reviewer files and `CLAUDE.md`.
+  - Only the two reviewer files have a `name:` line.
+  - `grep -l -i '^name: *code-reviewer'` lists only those two, so no second `code-reviewer` agent exists.
+- **`specs/stage-1-checks.md` rows:**
+  - **Line 133** reads "1 (text-only review, approved with 3 minor findings: 2 fixed in `docs/reviewer-name-guard`, 1 recorded as a known limit in `CLAUDE.md` step 6) | APPROVED". This matches `reviews/reviewer-guard-fixes-review.md`:
+    - It has 1 review, and its type line is "Text-only".
+    - It has 3 findings: Minor, Minor, and "Minor, optional".
+    - Its verdict is `APPROVED` (line 132).
+    - Its Finding 1 (letter case) and Finding 2 (name guard) are fixed on this branch.
+    - Its Finding 3 offered "accept this as a known limit and say so in the file", which `CLAUDE.md:41` now does.
+  - **Line 134** links `../reviews/reviewer-name-guard-review.md`, which now exists. The description matches the diff. "see report" follows the pattern used before on `main`.
+- **Review 1 report (`reviews/reviewer-name-guard-review.md`):** I spot-checked its facts against the repository.
+  - `git diff --shortstat main...5302a32` gives "4 files changed, 11 insertions(+), 10 deletions(-)".
+  - Both reviewer files at `5302a32` have 116 lines.
+  - `git config core.ignorecase` gives `true`, and `ls claude.md` prints `claude.md`.
+  - The `CLAUDE.md` workflow still has 10 numbered steps.
+  - The `ls-remote` result recorded in that report matches what GitHub still holds now.
+- **Links and anchors:**
+  - All 6 link targets in the changed table lines exist under `reviews/`.
+  - The review file has no Markdown links.
+  - `#rule-change-check` matches line 66, and `#text-only-review` matches line 48.
+- **Commands:** the only command in the changed lines is `git show main:.claude/agents/code-reviewer.md`, and it works (I used it). No `package.json` script is named.
+- **Consistency** (`git grep` outside `reviews/`):
+  - "letter case", "Known limit", "agent file" and "at any depth" appear only in the two reviewer files, `CLAUDE.md:41` and `specs/stage-1-checks.md:133-134`.
+  - `README.md:14,20,21` stay accurate.
+  - `specs/stage-1.md:159,162` stay accurate.
+  - `specs/stage-1-checks.md:107` ("the 10 steps") stays accurate.
+- **Text hygiene:**
+  - The 119 added lines have 0 em dashes, 0 lines with non-ASCII bytes, 0 home paths and 0 email addresses.
+  - The one secret-keyword hit is the phrase "0 secret keywords" in the Review 1 report, not a secret.
+  - All 5 changed files have 0 em dashes and 0 non-ASCII lines.
+  - The branch commit messages have 0 non-ASCII lines.
+- **Read-only:**
+  - `git status --short` is empty.
+  - `git ls-remote origin` returned `30debd2` for `HEAD` and `refs/heads/main`, so the branch is not on GitHub.
+  - I deleted my 2 temporary scratchpad files. I edited, committed and pushed nothing.
+
+### Findings & Feedback
+
+#### Rule changes
+
+- **Removed, narrowed or optional checks:** none. Nothing moved from the full review to the text-only review. Across the whole branch:
+  - The instruction folder and file names now match in any letter case: step 1 Rule change bullet, the Rule change check, and `CLAUDE.md` step 6.
+  - "Agent file" is now defined as any file under `.claude/` or `.agents/` with a `name:` frontmatter line.
+  - Any agent file other than the two reviewer files whose `name:` is `code-reviewer` (in any letter case) is now Blocking.
+  - "The two files" became "The two reviewer files", which only makes the wording clearer.
+- **Frontmatter:** unchanged in both reviewer files. The `name:` and `description:` lines are identical, and neither `tools:` line grants edit or write tools. No other agent file exists.
+- **`CLAUDE.md` workflow:** only step 6 changed (1 line). The trigger is wider: "at any depth", and folder and file names in any letter case. The added "Known limit" sentence records a limit and removes no check. Steps 1 to 5 and 7 to 10, and the "never merged without ... `APPROVED`" line, are unchanged.
+- There is no weakening, so nothing here is Blocking.
+
+#### Other findings
+
+None. All 3 Review 1 findings are fixed.
+
+### Verdict
+
+APPROVED
