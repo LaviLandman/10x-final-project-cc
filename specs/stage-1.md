@@ -28,7 +28,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - Content: Multi-paragraph plain-text body (line breaks preserved).
    - Tags: Category pills.
    - Action Bar: Like button (interactive with live count update) and Comment count badge (clicking navigates to `/posts/:id`).
-5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button. In Stage 1 neither state can be reached through the UI (posts cannot be deleted, `Reset` restores 4 posts, and filter chips only list tags that exist), so they are tested by emptying browser storage.
+5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button. In Stage 1 neither state can be reached through the UI (posts cannot be deleted, `Reset` restores 4 posts, and filter chips only list tags that exist), so they are tested by editing browser storage: an empty post list (`[]`) for the no-posts state, and a post with an extra tag, selected and then removed with `Reset`, for the filter state.
 
 #### Screen 2: Post Detail Screen (`/posts/:id`)
 1. **Back Navigation Header:** `< Back to Feed` link providing direct return to `/`.
