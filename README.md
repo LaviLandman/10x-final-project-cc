@@ -18,7 +18,6 @@ This repository is **Stage 1: Specification and Frontend** of the 10x course fin
 ```text
 ├── CLAUDE.md                     # Product summary, run commands, agent workflow
 ├── .claude/agents/code-reviewer.md   # Code review subagent (Claude Code)
-├── .agents/subagents/code-reviewer.md # Same subagent, Pi agent format
 ├── reviews/                      # Saved subagent review report per branch
 ├── specs/
 │   ├── product.md                # Product, community, entities, tech choices
