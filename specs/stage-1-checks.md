@@ -73,7 +73,7 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | :--- | :--- | :--- |
 | `CLAUDE.md` contains the workflow instructions, and the agent followed them. | PASS | `CLAUDE.md` section "How we work" lists the 10 steps. The specs, `CLAUDE.md` and the `code-reviewer` subagent were committed to `main` before any app code (`0096e03`). Every branch has a saved review report and was merged with `--no-ff` only after an `APPROVED` verdict and the user's go-ahead. One naming exception: the report for `feature/post-detail-screen` is `reviews/post-detail-review.md` (the name used in the course's corrections document) instead of `post-detail-screen-review.md`. It was left as it is because it is already merged and linked. |
 | Every feature or fix was made on a separate branch, reviewed by a code review subagent, and merged. | PASS | See the review table and `git log --oneline --graph` below. |
-| The GitHub repository is up to date. | PENDING | Checked at publish time (plan task 14): the repository is created and pushed only after the user approves the push. |
+| The GitHub repository is up to date. | PASS | Published on 2026-12-16 with the user's approval to https://github.com/LaviLandman/10x-final-project-cc (public, owner `LaviLandman`). After the first push, `git ls-remote origin main` returned `86da4f3`, the same commit as the local `main`. The branch that changed this row (`docs/stage-1-github-check`) was merged and pushed the same way, and the remote `main` was checked again against the local `main`. |
 | The `node_modules` folder is not in the repository. | PASS | `git ls-files \| grep -c node_modules` returns `0`. `.gitignore` lists `node_modules/` and `dist/`. |
 | A fresh download of the repository runs according to the instructions in `CLAUDE.md`. | PASS | `git clone` of `main` (`613e833`) into an empty folder, then `npm ci` (0 vulnerabilities), `npx tsc --noEmit` (no errors), `npm run build` (built), and `npm run dev` (`/` and `/profile/alex_ai` answer HTTP 200 on `http://localhost:3000`). |
 
@@ -86,7 +86,8 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | `feature/post-detail-screen` | [post-detail-review.md](../reviews/post-detail-review.md) | 1 | APPROVED |
 | `feature/profile-screen` | [profile-screen-review.md](../reviews/profile-screen-review.md) | 1 | APPROVED |
 | `fix/stage-1-polish` | [stage-1-polish-review.md](../reviews/stage-1-polish-review.md) | 1 | APPROVED |
-| `docs/stage-1-checks` (this file) | [stage-1-checks-review.md](../reviews/stage-1-checks-review.md) | see report | see report |
+| `docs/stage-1-checks` (this file) | [stage-1-checks-review.md](../reviews/stage-1-checks-review.md) | 5 (all approved, with 8, 6, 12, 1 and 0 minor findings; each round's findings were fixed) | APPROVED |
+| `docs/stage-1-github-check` (GitHub row above) | [stage-1-github-check-review.md](../reviews/stage-1-github-check-review.md) | see report | see report |
 
 ### `git log --oneline --graph` (main at `613e833`)
 
