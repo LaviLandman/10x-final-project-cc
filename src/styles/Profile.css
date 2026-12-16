@@ -106,7 +106,9 @@
 
 .profile-stat-item {
   display: flex;
-  flex-direction: column;
+  /* Label comes first in the markup (dt, dd) for screen readers; the value shows on top */
+  flex-direction: column-reverse;
+  justify-content: flex-end;
   gap: 0.15rem;
 }
 

@@ -20,7 +20,7 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments }) =>
     e.preventDefault();
     if (!commentText.trim()) return;
 
-    addComment(postId, commentText.slice(0, MAX_COMMENT_LENGTH));
+    addComment(postId, commentText.trim().slice(0, MAX_COMMENT_LENGTH));
     setCommentText('');
   };
 

@@ -3,7 +3,8 @@ import { useApp } from '../context/AppContext';
 import { Link } from '../router/Link';
 import { Avatar } from '../components/Avatar';
 import { CommentList } from '../components/CommentList';
-import { ArrowLeftIcon, HeartIcon, CommentIcon } from '../components/Icons';
+import { HeartIcon, CommentIcon } from '../components/Icons';
+import { BackToFeedLink } from '../components/BackToFeedLink';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 interface PostDetailPageProps {
@@ -19,16 +20,11 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
   if (!post) {
     return (
       <div className="post-detail-page">
-        <div className="back-nav-bar">
-          <Link to="/" className="back-btn">
-            <ArrowLeftIcon size={16} />
-            <span>Back to Feed</span>
-          </Link>
-        </div>
+        <BackToFeedLink />
 
         <div className="card empty-state-card">
           <div className="empty-state-icon" aria-hidden="true">⚠️</div>
-          <h2 className="empty-state-title">Post Not Found</h2>
+          <h1 className="empty-state-title">Post Not Found</h1>
           <p className="empty-state-description">
             The requested pulse (ID: <code>{postId}</code>) does not exist or has been removed.
           </p>
@@ -43,12 +39,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
   return (
     <div className="post-detail-page">
       {/* Back to Feed Navigation Bar */}
-      <div className="back-nav-bar">
-        <Link to="/" className="back-btn">
-          <ArrowLeftIcon size={16} />
-          <span>Back to Feed</span>
-        </Link>
-      </div>
+      <BackToFeedLink />
 
       {/* Expanded Single Post */}
       <article className="card expanded-post-card" aria-labelledby="post-detail-heading">
@@ -100,11 +91,11 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
             <span className="action-count">{post.likesCount}</span>
           </button>
 
-          <span className="action-btn comment-btn comment-count-static">
+          <span className="comment-count-static">
             <CommentIcon size={18} />
-            <span className="action-count">{comments.length}</span>
+            <span className="action-count">{post.commentsCount}</span>
             <span className="visually-hidden">
-              {comments.length === 1 ? 'comment' : 'comments'}
+              {post.commentsCount === 1 ? 'comment' : 'comments'}
             </span>
           </span>
         </div>

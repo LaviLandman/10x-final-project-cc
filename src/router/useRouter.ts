@@ -36,7 +36,12 @@ export function matchPath(pattern: string, currentPath: string): RouteMatch {
 
     if (pSegment.startsWith(':')) {
       const paramName = pSegment.slice(1);
-      params[paramName] = decodeURIComponent(aSegment);
+      try {
+        params[paramName] = decodeURIComponent(aSegment);
+      } catch {
+        // Malformed percent-encoding (e.g. "%E0%A4%A"): treat as no match so the 404 screen renders
+        return { matched: false, params: {} };
+      }
     } else if (pSegment.toLowerCase() !== aSegment.toLowerCase()) {
       return { matched: false, params: {} };
     }

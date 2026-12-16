@@ -108,6 +108,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     return {
       ...post,
+      // Counted from the comments themselves, so the feed card and the Post screen always agree
+      commentsCount: comments.filter((c) => c.postId === post.id).length,
       author,
       isLikedByCurrentUser: isPostLikedByCurrentUser(post.id),
     };

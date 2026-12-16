@@ -19,7 +19,10 @@ export const Link: React.FC<LinkProps> = ({
 }) => {
   const { path, navigate } = useRouter();
 
-  const isActive = path === to || (to !== '/' && path.startsWith(to));
+  // Active on an exact match or a sub-path ("/profile/a" is not active on "/profile/ab")
+  const current = path.toLowerCase();
+  const target = to.toLowerCase();
+  const isActive = current === target || (target !== '/' && current.startsWith(`${target}/`));
   const combinedClassName = `${className} ${isActive ? activeClassName : ''}`.trim();
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
