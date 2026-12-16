@@ -315,3 +315,50 @@ No other problems in the changed lines. Nothing outside the diff would make a ch
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 5
+
+### Review Summary: docs/stage-1-checks
+
+- **Reviewed commit:** 6b7346a
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** N/A (out of scope for review 5; this is a docs-only change to one spec sentence, and `src`, `package.json` and `package-lock.json` are unchanged against main)
+- **Router & Deep Links:** N/A (out of scope for review 5; no `src` changes. Skipped all route checks.)
+- **Edge Cases Tested:** PASS (only the two feed empty states named in the changed sentence)
+- **Console Hygiene:** PASS (only for the empty-state session)
+
+### Evidence
+
+- Context: on branch `docs/stage-1-checks`, HEAD `6b7346a`. Working tree was clean before and after the review.
+- `git diff --stat 36a0545..6b7346a`: `specs/stage-1.md | 2 +-` (1 insertion, 1 deletion). Only line 31 changed. The old ending "so they are tested by emptying browser storage." became "so they are tested by editing browser storage: an empty post list (`[]`) for the no-posts state, and a post with an extra tag, selected and then removed with `Reset`, for the filter state."
+- `git diff main...HEAD -- src package.json package-lock.json | wc -l`: `0`. The branch as a whole touches only `reviews/stage-1-checks-review.md`, `specs/product.md`, `specs/stage-1-checks.md` and `specs/stage-1.md`.
+- Checking the sentence against the code:
+  - /Users/lavilandman/_Gits-10x/10x-final-project-cc/src/context/AppContext.tsx:38-39 runs `if (saved) return JSON.parse(saved);`. The string `"[]"` is truthy, so an empty post list in storage loads as 0 posts.
+  - The same file at lines 203-212: `resetToDefaultMockData` restores `INITIAL_POSTS` (4 posts) and nothing else.
+  - /Users/lavilandman/_Gits-10x/10x-final-project-cc/src/pages/FeedPage.tsx:8 holds `selectedTag` in local state. Line 13 builds the chips only from tags that exist in posts. Lines 59-67 show the filter message and the `Clear filter` button when a tag is selected.
+  - The Reset button lives in `Navbar` (src/components/Navbar.tsx:31). Navbar is a sibling of `<main>` in src/App.tsx, so pressing Reset does not remount FeedPage, and `selectedTag` survives. That is why "select, then Reset" reaches the filter empty state.
+  - /Users/lavilandman/_Gits-10x/10x-final-project-cc/src/components/CreatePostForm.tsx:8 has `SUGGESTED_TAGS` = AI, React, TypeScript, Architecture, Quantization, WebStandards. All six already exist in the mock data (src/data/mockData.ts:47-74), and the form has no free-text tag input (its only input is the `<textarea>` at line 42). So the UI cannot add a new tag, and the claim that the filter state cannot be reached through the UI holds.
+  - No post-delete function exists: grep for `deletePost|removePost` in `src` returned nothing.
+- Type check: `npx tsc --noEmit` returned `tsc exit=0` with no output.
+- Production build: `npm run build` returned `build exit=0` ("37 modules transformed", "built in 86ms").
+- Dependencies: no change to `package.json` or `package-lock.json` against main (0 diff lines). Earlier reviews of this branch already checked dependencies.
+- Browser, no-posts state (agent-browser session `code-review`, Vite on port 3000): ran `localStorage.setItem('devpulse_posts_v1','[]')` and reloaded. Result: `"No pulses found | The community feed is currently clear. Be the first to publish a pulse! | clearBtn=false"`.
+- Browser, filter state: after `localStorage.clear()` and a reload, storage held 4 posts. I added the tag `ReviewOnly` to post 0 in storage and reloaded. The `#ReviewOnly` chip appeared. Clicking it showed `"#ReviewOnly posts=1"`. Clicking `Reset mock data` then showed `"No pulses found | No posts currently match the #ReviewOnly topic filter. | clearBtn=true | chips=14 | stored=4"`. Clicking `Clear filter` gave `"after clear: posts=4 empty=false active=All Pulses (4)"`.
+- Console: the `errors` command printed nothing (0 errors), and the `console` command showed 0 warnings. The only entries were the ignored `[debug] [vite] connecting/connected` lines and the `[info]` "Download the React DevTools" banner.
+- Em dashes: `git diff 36a0545..6b7346a | grep -c $'—'` and `sed -n 31p specs/stage-1.md | grep -c $'—'` both returned `0`.
+- Cleanup: `localStorage.clear()` returned `0` (storage back to the default, so the mock data is used). The browser closed ("Browser closed"). I stopped only the Vite process I started, PID 59293 ("stopped"). `lsof` on port 3000 found nothing listening. `git status --short` showed a clean tree. I installed nothing.
+
+### Findings & Feedback
+
+1. Review 4 finding 1 (`specs/stage-1.md:31`) is fixed. The new sentence matches the code and the browser behavior for both empty states. No new findings.
+
+None.
+
+### Verdict
+
+APPROVED
