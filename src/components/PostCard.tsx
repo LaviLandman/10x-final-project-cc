@@ -83,7 +83,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
           type="button"
           onClick={handleLikeClick}
           className={`action-btn like-btn ${post.isLikedByCurrentUser ? 'like-btn-active' : ''}`}
-          aria-label={post.isLikedByCurrentUser ? 'Unlike post' : 'Like post'}
+          aria-label={`Like post by ${post.author.displayName}`}
+          aria-pressed={post.isLikedByCurrentUser}
         >
           <HeartIcon size={18} filled={post.isLikedByCurrentUser} />
           <span className="action-count">{post.likesCount}</span>
@@ -93,7 +94,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
         <Link
           to={`/posts/${post.id}`}
           className="action-btn comment-btn"
-          aria-label={`View discussion with ${post.commentsCount} comments`}
+          aria-label={`View discussion with ${post.commentsCount} ${post.commentsCount === 1 ? 'comment' : 'comments'}`}
         >
           <CommentIcon size={18} />
           <span className="action-count">{post.commentsCount}</span>

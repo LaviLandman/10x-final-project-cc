@@ -288,5 +288,16 @@
     padding: 0.45rem 1rem;
     flex: 1;
     justify-content: center;
+    min-height: 44px;
+  }
+
+  /* Touch targets: at least 44x44px on phones */
+  .filter-chip,
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
   }
 }

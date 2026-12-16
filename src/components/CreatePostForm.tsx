@@ -3,13 +3,14 @@ import { useApp } from '../context/AppContext';
 import { Avatar } from './Avatar';
 import { SendIcon } from './Icons';
 
+const MAX_POST_LENGTH = 2000;
+
 const SUGGESTED_TAGS = ['AI', 'React', 'TypeScript', 'Architecture', 'Quantization', 'WebStandards'];
 
 export const CreatePostForm: React.FC = () => {
   const { currentUser, createPost } = useApp();
   const [content, setContent] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>(['AI']);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
@@ -19,12 +20,10 @@ export const CreatePostForm: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim() || isSubmitting) return;
+    if (!content.trim()) return;
 
-    setIsSubmitting(true);
-    createPost(content, selectedTags);
+    createPost(content.slice(0, MAX_POST_LENGTH), selectedTags);
     setContent('');
-    setIsSubmitting(false);
   };
 
   const isValid = content.trim().length > 0;
@@ -45,6 +44,7 @@ export const CreatePostForm: React.FC = () => {
           onChange={(e) => setContent(e.target.value)}
           placeholder="Share an engineering breakthrough, benchmark result, or architectural insight..."
           rows={3}
+          maxLength={MAX_POST_LENGTH}
           className="composer-textarea"
           aria-label="Post content"
         />
@@ -60,6 +60,7 @@ export const CreatePostForm: React.FC = () => {
                   type="button"
                   key={tag}
                   onClick={() => toggleTag(tag)}
+                  aria-pressed={isSelected}
                   className={`tag-pill ${isSelected ? 'tag-pill-active' : ''}`}
                 >
                   #{tag}
@@ -71,12 +72,13 @@ export const CreatePostForm: React.FC = () => {
 
         {/* Actions bar */}
         <div className="composer-actions">
-          <span className="composer-char-count">{content.length} characters</span>
+          <span className="composer-char-count">
+            {content.length} / {MAX_POST_LENGTH} characters
+          </span>
           <button
             type="submit"
-            disabled={!isValid || isSubmitting}
+            disabled={!isValid}
             className="btn btn-primary"
-            aria-label="Publish post"
           >
             <SendIcon size={14} />
             <span>Publish Pulse</span>

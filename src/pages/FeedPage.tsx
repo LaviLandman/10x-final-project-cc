@@ -25,6 +25,8 @@ export const FeedPage: React.FC = () => {
       <div className="feed-filter-bar">
         <div className="feed-filter-tags">
           <button
+            type="button"
+            aria-pressed={selectedTag === null}
             onClick={() => setSelectedTag(null)}
             className={`filter-chip ${selectedTag === null ? 'filter-chip-active' : ''}`}
           >
@@ -32,7 +34,9 @@ export const FeedPage: React.FC = () => {
           </button>
           {allTags.map((tag) => (
             <button
+              type="button"
               key={tag}
+              aria-pressed={selectedTag === tag}
               onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
               className={`filter-chip ${selectedTag === tag ? 'filter-chip-active' : ''}`}
             >
@@ -48,7 +52,7 @@ export const FeedPage: React.FC = () => {
           filteredPosts.map((post) => <PostCard key={post.id} post={post} />)
         ) : (
           <div className="card empty-state-card">
-            <div className="empty-state-icon">📡</div>
+            <div className="empty-state-icon" aria-hidden="true">📡</div>
             <h3 className="empty-state-title">No pulses found</h3>
             <p className="empty-state-description">
               {selectedTag
@@ -56,7 +60,7 @@ export const FeedPage: React.FC = () => {
                 : 'The community feed is currently clear. Be the first to publish a pulse!'}
             </p>
             {selectedTag && (
-              <button onClick={() => setSelectedTag(null)} className="btn btn-secondary">
+              <button type="button" onClick={() => setSelectedTag(null)} className="btn btn-secondary">
                 Clear filter
               </button>
             )}
