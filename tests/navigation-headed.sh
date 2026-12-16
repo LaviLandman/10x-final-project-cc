@@ -6,7 +6,7 @@
 #      browser window really has that size (window.innerWidth and innerHeight).
 #   1. A 15-step click chain through Feed, Post and Profile screens, every profile included.
 #   2. 7 x browser Back, then 7 x Forward, along the same chain.
-#   3. 7 direct links (4 real screens, 3 Not Found cases), each opened and then refreshed;
+#   3. 8 direct links (5 real screens, 3 Not Found cases), each opened and then refreshed;
 #      a marker is set after the open, so the step proves the refresh really reloaded.
 #   4. Console: 0 warnings and 0 errors for the whole run.
 # Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
@@ -223,7 +223,7 @@ for size in "${SIZE_LIST[@]}"; do
   for i in 0 1 2 3 4 5 6; do ab forward >/dev/null; check "Forward $((i + 1))" "${forward_paths[$i]}" 1; done
 
   echo "== $size: direct links + refresh =="
-  for p in /posts/p1 /posts/p3 /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page; do
+  for p in /posts/p1 /posts/p3 /posts/p4 /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page; do
     ab open "$BASE_URL$p" >/dev/null
     # Set the marker after the open, so only a real refresh can remove it.
     ab eval "window.__navMarker = 1" >/dev/null
