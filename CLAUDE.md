@@ -14,6 +14,7 @@ npm run dev       # start the dev server on http://localhost:3000
 npx tsc --noEmit  # type check only
 npm run build     # type check + production build into dist/
 npm run preview   # serve the production build on http://localhost:4173
+tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser and npm run dev)
 ```
 
 ## Ground rules for the code
@@ -49,4 +50,5 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 - `specs/` - product spec, Stage 1 spec, and checklist results (`stage-1-checks.md`).
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent. `.agents/subagents/code-reviewer.md` is the same reviewer for the Pi agent.
+- `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, console) at desktop and phone size.
 - `src/` - the app: `pages/` (screens), `components/`, `context/` (state), `router/`, `data/`, `types/`, `styles/`.

@@ -24,6 +24,7 @@ This repository is **Stage 1: Specification and Frontend** of the 10x course fin
 │   ├── product.md                # Product, community, entities, tech choices
 │   ├── stage-1.md                # Screens, routes, mock data, acceptance criteria
 │   └── stage-1-checks.md         # Checklist results
+├── tests/navigation-headed.sh    # Click-through navigation test (agent-browser)
 ├── src/
 │   ├── components/               # Reusable UI (Navbar, PostCard, Avatar, ...)
 │   ├── context/                  # App state (posts, comments, likes)
@@ -57,4 +58,11 @@ Other commands:
 npx tsc --noEmit  # type check
 npm run build     # production build into dist/
 npm run preview   # serve the production build (http://localhost:4173)
+```
+
+Navigation test in a visible browser window (needs [`agent-browser`](https://www.npmjs.com/package/agent-browser) installed globally, and `npm run dev` running in another terminal):
+
+```bash
+tests/navigation-headed.sh            # desktop 1280x800 and phone 375x667
+HEADED=0 tests/navigation-headed.sh   # same test without a window
 ```

@@ -4,7 +4,7 @@ Results of the Stage 1 checklist and of every acceptance criterion in [`stage-1.
 
 - **Date:** 2026-12-16
 - **Code checked:** `main` at `613e833` (all three screens and the polish fixes merged), plus the spec corrections on branch `docs/stage-1-checks`.
-- **Tools:** Node 24.15.0, npm 11.14.1, `agent-browser` 0.45.1 (Chrome for Testing 159), dev server `npx vite --port 3000 --strictPort` on localhost only.
+- **Tools:** Node 24.15.0, npm 11.14.1, `agent-browser` 0.45.1 (Chrome for Testing 159), dev server `npx vite --port 3000 --strictPort` on localhost only. These checks ran headless (the browser reported `HeadlessChrome/159.0.0.0`). The navigation checks were later repeated in a visible window; see [Headed navigation test](#headed-navigation-test).
 - **Widths:** desktop 1280x800, phone 375x667, narrow phone 320x700.
 - **Data:** browser storage cleared before the run, so the run started from the mock data in `src/data/mockData.ts`.
 
@@ -23,10 +23,28 @@ Each check below was run by the agent with `agent-browser`, which measures the p
 
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
-| Each screen opens and can be reached through navigation. | PASS | Click chain at 375px: Feed, post text to `/posts/p1`, Back, comment count to `/posts/p1`, comment author to `/profile/elena_dev`, post text on her profile to `/posts/p2`, post author to `/profile/elena_dev`, Navbar badge to `/profile/alex_ai`, `Back to Feed` to `/`, author avatar link to `/profile/elena_dev`. Every step showed the right screen and `h1`. |
+| Each screen opens and can be reached through navigation. | PASS | Click chain at 375px: Feed, post text to `/posts/p1`, Back, comment count to `/posts/p1`, comment author to `/profile/elena_dev`, post text on her profile to `/posts/p2`, post author to `/profile/elena_dev`, Navbar badge to `/profile/alex_ai`, `Back to Feed` to `/`, author avatar link to `/profile/elena_dev`. Every step showed the right screen and `h1`. Repeated in a visible browser window at 1280px and 375px with [`tests/navigation-headed.sh`](../tests/navigation-headed.sh): see [Headed navigation test](#headed-navigation-test). |
 | The browser's Back button works. | PASS | Starting on `/profile/elena_dev`, 7 x Back retraced the chain in exact reverse order (`/`, `/profile/alex_ai`, `/profile/elena_dev`, `/posts/p2`, `/profile/elena_dev`, `/posts/p1`, `/`), then 7 x Forward replayed it back to `/profile/elena_dev`. A marker set on `window` at the start survived every in-app step, so no step reloaded the page. |
 | Refreshing the page on an internal screen displays the same screen. | PASS | Open + reload on `/posts/p1`, `/profile/alex_ai` and `/profile/ALEX_AI` (which becomes `/profile/alex_ai`) shows the same screen and `h1`. The 11 routes in the layout table below were each loaded directly. |
 | There are no errors in the Console tab of Chrome DevTools. | PASS | Console for the whole session (all navigations and interactions): 183 lines, 122 `debug` (Vite connect messages) and 61 `info` (React DevTools banner). 0 warnings, 0 errors. `agent-browser errors`: empty. |
+
+## Headed navigation test
+
+The navigation checks above ran in a headless browser (no window). On 2026-12-16 they were repeated in a visible (headed) Chrome for Testing window with the script [`tests/navigation-headed.sh`](../tests/navigation-headed.sh), so anyone can run the same test again.
+
+- **How to run:** start `npm run dev`, then run `tests/navigation-headed.sh` in another terminal. It needs `agent-browser` (npm package `agent-browser`, Apache-2.0) installed globally. `HEADED=0` runs the same test without a window, `SIZES="320x700"` picks other sizes, and `RECORD=<file>.webm` saves a video.
+- **Browser:** `agent-browser` 0.45.1, Chrome for Testing 159. The user agent was `Chrome/159.0.0.0` (no `HeadlessChrome`), which confirms a visible window.
+- **Data:** browser storage is cleared at the start of each size, so each run starts from the mock data.
+- **What every step checks:** the URL, exactly one `h1`, and no horizontal scroll. Click and Back/Forward steps also check that a marker set on `window` at the start is still there, which proves the screen changed without a page reload.
+
+| Part | Steps | 1280x800 | 375x667 |
+| :--- | :--- | :--- | :--- |
+| Click chain | Feed; post text to `/posts/p1`; browser Back; comment count to `/posts/p1`; comment author to `/profile/elena_dev`; post text to `/posts/p2`; post author to `/profile/elena_dev`; Navbar badge to `/profile/alex_ai`; `Back to Feed`; author link to `/profile/b_montgomery_wellington`; logo to `/`; post text to `/posts/p3` | 12 / 12 PASS | 12 / 12 PASS |
+| Back and Forward | 7 x Back retraces the chain in reverse, then 7 x Forward replays it to `/posts/p3` | 14 / 14 PASS | 14 / 14 PASS |
+| Direct links + refresh | Open and reload `/posts/p1`, `/posts/p3`, `/profile/elena_dev`, `/profile/sara_codes`, and three Not Found cases: `/posts/nope` (`Post Not Found`), `/profile/nobody` (`User Not Found`), `/no-such-page` (`Page Not Found`) | 7 / 7 PASS | 7 / 7 PASS |
+| Console | `agent-browser console` and `errors` for the whole run | 0 warnings, 0 errors (PASS) | (same run) |
+
+**Result:** 67 passed, 0 failed, exit code 0. A headless run of the same script at 320x700 also passed all 33 steps. The script exits with code 1 on any failure; this was checked with an invalid size and a non-local `BASE_URL`. The video and the full output of the headed run are kept outside the repository (the git-ignored `artifacts/` folder).
 
 ## Display
 
