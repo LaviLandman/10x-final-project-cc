@@ -68,10 +68,10 @@ A wrong fact, a broken link or a claim beyond the evidence is a FAIL on **Text A
 Do this, whatever the review type, when the branch changes an instruction file (any file under `.claude/` or `.agents/` (these include `.claude/agents/code-reviewer.md` and `.agents/subagents/code-reviewer.md`), or any file named `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth; match these folder and file names in any letter case). Compare each with `main`'s version (`git diff main...HEAD -- <file>`; a new file counts as new in full). Under a **Rule changes** heading in the Findings, list:
 
 - every check that is removed, narrowed, made optional, or moved from the full review to the text-only review;
-- every frontmatter change (`name`, `description`, `tools`) in either reviewer file or in any other agent file. The two reviewer files may differ only in their `tools:` line, which uses each agent's own format; it must not grant more than reading, searching and running shell commands (no edit or write tools);
+- every frontmatter change (`name`, `description`, `tools`) in either reviewer file or in any other agent file (any file under `.claude/` or `.agents/` with a `name:` frontmatter line). The two reviewer files may differ only in their `tools:` line, which uses each agent's own format; it must not grant more than reading, searching and running shell commands (no edit or write tools);
 - every change to the workflow steps in `CLAUDE.md`.
 
-A weakening that neither the commit message nor `CLAUDE.md` states openly is Blocking. A `tools:` line that grants edit or write tools is Blocking. Any agent file other than the two reviewer files whose `name:` is `code-reviewer` is Blocking.
+A weakening that neither the commit message nor `CLAUDE.md` states openly is Blocking. A `tools:` line that grants edit or write tools is Blocking. Any agent file other than the two reviewer files whose `name:` is `code-reviewer` (in any letter case) is Blocking.
 
 ## Review Checklist
 
