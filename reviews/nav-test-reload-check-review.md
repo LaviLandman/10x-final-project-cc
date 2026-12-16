@@ -163,3 +163,90 @@ APPROVED
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 3
+
+### Review Summary: fix/nav-test-reload-check
+
+- **Reviewed commit:** 3f1efbd
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** PASS
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context:** the branch `fix/nav-test-reload-check` is 5 commits ahead of main. The newest is `3f1efbd fix(nav-test): prove the per-size reset clears storage and reloads`.
+  - `git diff --stat main...HEAD` shows 3 files, +215/-8: `reviews/nav-test-reload-check-review.md` (+165), `specs/stage-1-checks.md` (10 lines) and `tests/navigation-headed.sh` (+48 net).
+  - `git show 3f1efbd` touches only 2 files, +20/-4: `specs/stage-1-checks.md` (2 lines changed) and `tests/navigation-headed.sh` (+18/-2). No commit on the branch changes `src/`.
+  - `bash -n tests/navigation-headed.sh` exit 0, and the file is still executable (`-rwxr-xr-x`). `git status --short` was empty before and after the review.
+- **Review 2 finding 1 is fixed (tests/navigation-headed.sh:168-190):**
+  - After `open /`, the arming eval sets `window.__navMarker = 1` and the key `devpulse_nav_probe`, then must read back `m1p1`.
+  - Then come `localStorage.clear()` and `reload`; the reload's exit status is checked.
+  - After the reload, the eval must return exactly `/ reloaded cleared`. Any failure counts one `FAIL  reset <size>: ...` and skips the size with `continue`.
+  - No PASS is counted for the reset. Nothing else in the script changed in 3f1efbd, apart from removing the old one-line comment.
+- **Why `localStorage.length === 0` cannot be used (the claim is confirmed):** `src/context/AppContext.tsx:67-89` has three `useEffect` hooks with no guard. They write `devpulse_posts_v1`, `devpulse_likes_v1` and `devpulse_comments_v1` on mount.
+  - I ran `localStorage.clear()` + `reload` in my session. Then `localStorage.length` was `3`, with exactly those 3 keys.
+  - A grep of AppContext for `unload|pagehide|visibility` found nothing, so no handler writes the old state back between the clear and the reload. The probe key is gone only if the clear ran, so it is a sound substitute.
+- **Review 2 finding 2 is fixed:** `specs/stage-1-checks.md:38` no longer contains the "if the refresh at the start of a size does not run" clause. Line 37 (Data) now describes the proven reset.
+- **Header comment:** item `0.` now reads "Browser storage is reset to the mock data (proven, not counted as a check), and the browser window really has that size". This matches the code order: reset, then the window size check.
+- **TypeScript:** `npx tsc --noEmit` exit 0, no output.
+- **Production build:** `npm run build` exit 0 (`37 modules transformed`, `built in 64ms`).
+- **Zero-dependency:**
+  - `package.json` dependencies are only `react` and `react-dom` (19.3.1).
+  - devDependencies are only `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` and `vite`.
+  - The grep of `src/` for non-relative imports other than react/react-dom exited 1 (0 matches).
+  - `grep -rniE "react-router|tailwind|bootstrap|@mui" src package.json` exited 1.
+- **Dev server:** started with `npx vite --port 3000 --strictPort` (no `--host`). The log showed `Local: http://localhost:3000/` and `curl` returned `200`.
+- **Normal run, default sizes:** `HEADED=0 PAUSE=0.3 tests/navigation-headed.sh` exit 0, `RESULT: 103 passed, 0 failed`.
+  - 103 `PASS` lines, 0 `FAIL` lines and 0 `reset` lines.
+  - `PASS  viewport` for 1280x800, 768x1024 and 375x667.
+  - 21 `open + refresh` lines had `marker=0`, 78 lines had `marker=1`, and 99 lines had `noscroll=1|sideways=|`.
+- **Normal run at 320x700:** `SIZES="320x700"` exit 0, `RESULT: 35 passed, 0 failed`, 0 `FAIL` lines, `PASS  viewport 320x700  (window is 320x700)`.
+- **Fault proofs:** I used a temporary `agent-browser` wrapper in the session scratchpad (outside the repo), first on `PATH`, one mode per run. Each run used the default sizes. In each mode the console check still passed and 0 screen steps ran.
+  - **(a) `reload` does nothing, exit 0:** exit 1, `RESULT: 1 passed, 3 failed`, e.g. `FAIL  reset 1280x800: expected '/ reloaded cleared', got '/ not-reloaded cleared'; skipping this size`.
+  - **(b) `reload` exits 1:** exit 1, `RESULT: 1 passed, 3 failed`, e.g. `FAIL  reset 768x1024: agent-browser reload did not run; skipping this size`.
+  - **(c) `localStorage.clear()` eval does nothing:** exit 1, `RESULT: 1 passed, 3 failed`, e.g. `FAIL  reset 375x667: expected '/ reloaded cleared', got '/ reloaded not-cleared'; skipping this size`.
+  - **(d) arming eval does nothing:** exit 1, `RESULT: 1 passed, 3 failed`, e.g. `FAIL  reset 1280x800: could not set the marker and probe key (got: ); skipping this size`.
+  - **(e) extra: only the direct-link refreshes do nothing** (a no-op unless the page is at `/`): exit 1, `RESULT: 82 passed, 21 failed`. All 21 FAILs are `open + refresh` lines with `marker=1`, and there were 0 `reset` FAILs. So the direct-link proof still works, and the spec's "21 in total" can still be reproduced (see Finding 2).
+  - **Wrappers removed:** `ls` of both wrapper folders gave "No such file or directory". `command -v agent-browser` printed `/usr/local/bin/agent-browser`.
+- **Spec numbers vs script and review file:**
+  - 103 = 3 x 34 + 1, 35 = 34 + 1, 99 = 3 x 33 and 21 = 3 x 7, all matching my runs. The reset adds no PASS, so the totals are unchanged.
+  - The "Window size" row shows `1 / 1 PASS` per size.
+  - The `fix/nav-test-reload-check` row links `nav-test-reload-check-review.md` with "see report". That file holds Review 1 (4c931d0, APPROVED) and Review 2 (b47ee4c, APPROVED).
+- **Text hygiene (lines added in `git diff main...HEAD`):** 0 em dashes (U+2014) and 0 non-ASCII characters. The grep for absolute home paths, emails and personal names exited 1.
+- **Responsive (session `code-review`, `localStorage.clear()` + `reload` first):** `scrollWidth <= innerWidth` was `true` on all 8 routes at both 1280x800 and 375x667. The routes were `/`, `/posts/p1`, `/posts/p2`, `/posts/p3`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington` and `/profile/sara_codes`. `innerWidth x innerHeight` matched the viewport each time.
+- **Touch targets at 375px (`get box`), all at least 44x44:**
+  - Feed: `.like-btn` 148.5x44, `.comment-btn` 148.5x44, `a.brand-logo` 137.7x44, Navbar badge 44x44, `a.post-author-link` 317x44, `.filter-chip` 110.25x44.
+  - `/posts/p1`: `a.back-btn` 141x44, `.like-btn` 242.4x44, `.comment-submit-btn` 44x44, comment field 209.4x44.
+- **Router:**
+  - Clicks used `snapshot -i` refs. `@e30` (post text) went to `/posts/p1 | h1=Post by Alex Rivera`, and `@e53` (comment author) went to `/profile/elena_dev | h1=Elena Rostova`.
+  - Back, Back gave `/posts/p1`, then `/`. Forward, Forward gave `/posts/p1`, then `/profile/elena_dev`. A window marker stayed `1` throughout, so there was no reload.
+  - Deep link + `reload` rendered `/posts/p3 | h1=Post by Dr. Bartholomew Montgomery-Wellington III`, `/profile/b_montgomery_wellington | h1=Dr. Bartholomew Montgomery-Wellington III` and `/posts/nope | h1=Post Not Found`. The marker was `undefined` each time, which proves a real reload.
+- **Edge cases at 375px:**
+  - Long name: the h1 scrollWidth/clientWidth was `309/309` and `fit=true`.
+  - Missing avatar: `/profile/elena_dev` has `.avatar-fallback` with `img|Elena Rostova avatar|ER`.
+  - 0 posts: `/profile/sara_codes` "No posts yet" `true`. 0 comments: `/posts/p3` "No comments yet" `true`.
+  - Long post: `/posts/p2` `fit=true`. The only elements wider than their box are 2 `.visually-hidden` elements, which is expected.
+  - Empty filter: every chip matches at least one post, so I could not produce one in the UI. I read the empty state in the code instead (`src/pages/FeedPage.tsx:57`, "No pulses found").
+- **Console:** after all navigation, `console` (exit 0) had 0 `[warn|warning|error]` lines, and `errors` (exit 0) had 0 lines. The only lines were `[debug] [vite] connecting... / connected.` and the `[info]` React DevTools download banner, which I ignored as allowed.
+- **Cleanup:**
+  - `agent-browser --session code-review close` printed `Browser closed`, and `session list` printed `No active sessions`. The script's `devpulse-nav` session is closed by its EXIT trap.
+  - I stopped both Vite runs by their saved PIDs: `ps -p` exit 1, and `lsof -iTCP:3000 -sTCP:LISTEN` exit 1.
+  - Temporary files are only in the session scratchpad.
+- **Skipped:** none of the listed routes. The branch changes no screens, so I ran the screen checks as a regression check.
+
+### Findings & Feedback
+
+1. **specs/stage-1-checks.md:37 (Minor, optional):** "it sets a marker and a test key in storage" can be read as both being in storage. The marker is on `window`, and only the probe key is in storage. Suggested wording: "it sets a marker on the page and a test key in storage, clears the storage, refreshes, and checks that both are gone".
+2. **specs/stage-1-checks.md:38 (Minor, optional):** "with refresh turned off on purpose, all 7 direct-link steps failed at every size, 21 in total" describes the script before this commit. With the current script, turning every refresh off stops each size at the reset gate (fault run (a): `1 passed, 3 failed`), and no direct-link step runs. The 21 failures appear only when just the direct-link refreshes are turned off (fault run (e): `82 passed, 21 failed`). Suggested wording: "with only the direct-link refresh turned off on purpose, all 7 direct-link steps failed at every size, 21 in total; with every refresh turned off, each size fails at the reset".
+
+### Verdict
+
+APPROVED
