@@ -14,7 +14,8 @@ npm run dev       # start the dev server on http://localhost:3000
 npx tsc --noEmit  # type check only
 npm run build     # type check + production build into dist/
 npm run preview   # serve the production build on http://localhost:4173
-tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser and npm run dev)
+tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser and npm run dev;
+                            # BASE_URL=http://localhost:4173 tests the production build from npm run preview)
 ```
 
 ## Ground rules for the code
