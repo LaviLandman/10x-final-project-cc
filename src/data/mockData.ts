@@ -74,7 +74,7 @@ export const INITIAL_POSTS: Post[] = [
     tags: ['React', 'Accessibility', 'A11y'],
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 28).toISOString(), // 28 hours ago
     likesCount: 9,
-    commentsCount: 0,
+    commentsCount: 1,
   },
 ];
 
@@ -99,6 +99,13 @@ export const INITIAL_COMMENTS: Comment[] = [
     authorId: 'u1',
     content: 'Completely agree Elena. Web standards have evolved tremendously over the last decade. Native pushState with React state feels incredibly clean and lightweight.',
     createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+  },
+  {
+    id: 'c4',
+    postId: 'p4',
+    authorId: 'u4', // Sara has 0 posts; this comment gives her profile a link (via her name)
+    content: 'Great tip, Alex. I would add one more check: run through every screen with a screen reader at least once before release, and make sure focus outlines stay visible in high-contrast mode.',
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 20).toISOString(),
   },
 ];
 

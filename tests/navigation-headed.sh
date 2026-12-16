@@ -4,9 +4,9 @@
 # What it checks, at each screen size:
 #   0. Browser storage is reset to the mock data (proven, not counted as a check), and the
 #      browser window really has that size (window.innerWidth and innerHeight).
-#   1. A 12-step click chain through Feed, Post and Profile screens.
-#   2. 7 x browser Back, then 7 x Forward, along the same chain.
-#   3. 7 direct links (4 real screens, 3 Not Found cases), each opened and then refreshed;
+#   1. A 15-step click chain through Feed, Post and Profile screens, every profile included.
+#   2. 12 x browser Back, then 12 x Forward, along the whole chain.
+#   3. 8 direct links (5 real screens, 3 Not Found cases), each opened and then refreshed;
 #      a marker is set after the open, so the step proves the refresh really reloaded.
 #   4. Console: 0 warnings and 0 errors for the whole run.
 # Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
@@ -113,6 +113,7 @@ h1_for() {
     /posts/p1) echo "Post by Alex Rivera" ;;
     /posts/p2) echo "Post by Elena Rostova" ;;
     /posts/p3) echo "Post by Dr. Bartholomew Montgomery-Wellington III" ;;
+    /posts/p4) echo "Post by Alex Rivera" ;;
     /profile/alex_ai) echo "Alex Rivera" ;;
     /profile/elena_dev) echo "Elena Rostova" ;;
     /profile/b_montgomery_wellington) echo "Dr. Bartholomew Montgomery-Wellington III" ;;
@@ -200,26 +201,34 @@ for size in "${SIZE_LIST[@]}"; do
 
   echo "== $size: click chain =="
   check "01 Feed loads" "/" 1
-  click 'a.post-body-link[href="/posts/p1"]';                           check "02 post text -> /posts/p1" "/posts/p1" 1
-  ab back >/dev/null;                                                  check "03 browser Back -> Feed" "/" 1
-  click 'a.comment-btn[href="/posts/p1"]';                             check "04 comment count -> /posts/p1" "/posts/p1" 1
-  click 'a.comment-author-link[href="/profile/elena_dev"]';             check "05 comment author -> /profile/elena_dev" "/profile/elena_dev" 1
-  click 'a.post-body-link[href="/posts/p2"]';                           check "06 post on profile -> /posts/p2" "/posts/p2" 1
-  click 'a.post-author-link[href="/profile/elena_dev"]';                check "07 post author -> /profile/elena_dev" "/profile/elena_dev" 1
-  click 'nav a[href="/profile/alex_ai"]';                              check "08 Navbar badge -> /profile/alex_ai" "/profile/alex_ai" 1
-  click 'a.back-btn';                                                  check "09 Back to Feed -> Feed" "/" 1
-  click 'a.post-author-link[href="/profile/b_montgomery_wellington"]';  check "10 author link -> long-name profile" "/profile/b_montgomery_wellington" 1
-  click 'a.brand-logo';                                                check "11 logo -> Feed" "/" 1
-  click 'a.post-body-link[href="/posts/p3"]';                           check "12 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
+  click 'a.post-body-link[href="/posts/p4"]';                           check "02 post text -> /posts/p4" "/posts/p4" 1
+  click 'a.comment-author-link[href="/profile/sara_codes"]';            check "03 comment author -> /profile/sara_codes (0 posts)" "/profile/sara_codes" 1
+  click 'a.back-btn';                                                  check "04 Back to Feed -> Feed" "/" 1
+  click 'a.post-body-link[href="/posts/p1"]';                           check "05 post text -> /posts/p1" "/posts/p1" 1
+  ab back >/dev/null;                                                  check "06 browser Back -> Feed" "/" 1
+  click 'a.comment-btn[href="/posts/p1"]';                             check "07 comment count -> /posts/p1" "/posts/p1" 1
+  click 'a.comment-author-link[href="/profile/elena_dev"]';             check "08 comment author -> /profile/elena_dev" "/profile/elena_dev" 1
+  click 'a.post-body-link[href="/posts/p2"]';                           check "09 post on profile -> /posts/p2" "/posts/p2" 1
+  click 'a.post-author-link[href="/profile/elena_dev"]';                check "10 post author -> /profile/elena_dev" "/profile/elena_dev" 1
+  click 'nav a[href="/profile/alex_ai"]';                              check "11 Navbar badge -> /profile/alex_ai" "/profile/alex_ai" 1
+  click 'a.back-btn';                                                  check "12 Back to Feed -> Feed" "/" 1
+  click 'a.post-author-link[href="/profile/b_montgomery_wellington"]';  check "13 author link -> long-name profile" "/profile/b_montgomery_wellington" 1
+  click 'a.brand-logo';                                                check "14 logo -> Feed" "/" 1
+  click 'a.post-body-link[href="/posts/p3"]';                           check "15 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
 
-  echo "== $size: 7 x Back, then 7 x Forward =="
-  back_paths=(/ /profile/b_montgomery_wellington / /profile/alex_ai /profile/elena_dev /posts/p2 /profile/elena_dev)
-  for i in 0 1 2 3 4 5 6; do ab back >/dev/null; check "Back $((i + 1))" "${back_paths[$i]}" 1; done
-  forward_paths=(/posts/p2 /profile/elena_dev /profile/alex_ai / /profile/b_montgomery_wellington / /posts/p3)
-  for i in 0 1 2 3 4 5 6; do ab forward >/dev/null; check "Forward $((i + 1))" "${forward_paths[$i]}" 1; done
+  echo "== $size: 12 x Back, then 12 x Forward =="
+  # The chain leaves 13 history entries: / p4 sara / p1 elena p2 elena alex / long-name / p3
+  # (step 06's Back and step 07's click replace the first /posts/p1 entry). 12 x Back walks
+  # from p3 to the first Feed, so it covers Back from Sara's profile to /posts/p4.
+  back_paths=(/ /profile/b_montgomery_wellington / /profile/alex_ai /profile/elena_dev /posts/p2 /profile/elena_dev
+              /posts/p1 / /profile/sara_codes /posts/p4 /)
+  for i in {0..11}; do ab back >/dev/null; check "Back $((i + 1))" "${back_paths[$i]}" 1; done
+  forward_paths=(/posts/p4 /profile/sara_codes / /posts/p1 /profile/elena_dev /posts/p2 /profile/elena_dev
+                 /profile/alex_ai / /profile/b_montgomery_wellington / /posts/p3)
+  for i in {0..11}; do ab forward >/dev/null; check "Forward $((i + 1))" "${forward_paths[$i]}" 1; done
 
   echo "== $size: direct links + refresh =="
-  for p in /posts/p1 /posts/p3 /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page; do
+  for p in /posts/p1 /posts/p3 /posts/p4 /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page; do
     ab open "$BASE_URL$p" >/dev/null
     # Set the marker after the open, so only a real refresh can remove it.
     ab eval "window.__navMarker = 1" >/dev/null
