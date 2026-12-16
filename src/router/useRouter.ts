@@ -1,0 +1,87 @@
+import { useState, useEffect, useCallback, createContext, useContext } from 'react';
+
+export interface RouteMatch {
+  matched: boolean;
+  params: Record<string, string>;
+}
+
+export interface RouterContextType {
+  path: string;
+  navigate: (to: string, replace?: boolean) => void;
+  back: () => void;
+}
+
+export const RouterContext = createContext<RouterContextType | undefined>(undefined);
+
+/**
+ * Matches a URL pathname against a route pattern like "/posts/:id" or "/profile/:username".
+ */
+export function matchPath(pattern: string, currentPath: string): RouteMatch {
+  // Normalize trailing slashes (except for root '/')
+  const cleanPattern = pattern !== '/' && pattern.endsWith('/') ? pattern.slice(0, -1) : pattern;
+  const cleanPath = currentPath !== '/' && currentPath.endsWith('/') ? currentPath.slice(0, -1) : currentPath;
+
+  const patternSegments = cleanPattern.split('/').filter(Boolean);
+  const pathSegments = cleanPath.split('/').filter(Boolean);
+
+  if (patternSegments.length !== pathSegments.length) {
+    return { matched: false, params: {} };
+  }
+
+  const params: Record<string, string> = {};
+
+  for (let i = 0; i < patternSegments.length; i++) {
+    const pSegment = patternSegments[i];
+    const aSegment = pathSegments[i];
+
+    if (pSegment.startsWith(':')) {
+      const paramName = pSegment.slice(1);
+      params[paramName] = decodeURIComponent(aSegment);
+    } else if (pSegment.toLowerCase() !== aSegment.toLowerCase()) {
+      return { matched: false, params: {} };
+    }
+  }
+
+  return { matched: true, params };
+}
+
+export const useRouter = (): RouterContextType => {
+  const context = useContext(RouterContext);
+  if (!context) {
+    throw new Error('useRouter must be used within a RouterProvider');
+  }
+  return context;
+};
+
+export const useRouterState = () => {
+  const [path, setPath] = useState<string>(() => window.location.pathname || '/');
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPath(window.location.pathname || '/');
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigate = useCallback((to: string, replace = false) => {
+    if (replace) {
+      window.history.replaceState({}, '', to);
+    } else {
+      window.history.pushState({}, '', to);
+    }
+    setPath(to);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const back = useCallback(() => {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/');
+    }
+  }, [navigate]);
+
+  return { path, navigate, back };
+};
