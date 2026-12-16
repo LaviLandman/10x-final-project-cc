@@ -17,7 +17,8 @@
 # the start, which proves the app changed screens without reloading the page; direct-link
 # steps must have lost it, which proves a real reload happened.
 #
-# Needs: `agent-browser` on PATH, and the dev server running (`npm run dev`).
+# Needs: `agent-browser` on PATH, and the dev server running (`npm run dev`), or the
+# production build served by `npm run preview` (then set BASE_URL=http://localhost:4173).
 #
 # Usage (from any folder):
 #   tests/navigation-headed.sh                        # 1280x800, 768x1024 and 375x667, visible window
@@ -25,6 +26,7 @@
 #   SIZES="320x700" tests/navigation-headed.sh        # other sizes, space separated
 #   RECORD=artifacts/nav.webm tests/navigation-headed.sh   # also save a video
 #   BASE_URL=http://localhost:3000 tests/navigation-headed.sh
+#   BASE_URL=http://localhost:4173 tests/navigation-headed.sh   # production build (npm run preview)
 #
 # Exit code: 0 when every check passes, 1 otherwise.
 
@@ -68,7 +70,7 @@ if ! command -v agent-browser >/dev/null 2>&1; then
 fi
 code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "$BASE_URL/")
 if [[ "$code" != "200" ]]; then
-  echo "The dev server does not answer on $BASE_URL (HTTP $code). Start it with: npm run dev" >&2
+  echo "Nothing answers on $BASE_URL (HTTP $code). Start it with: npm run dev (or npm run preview, with BASE_URL=http://localhost:4173)" >&2
   exit 1
 fi
 

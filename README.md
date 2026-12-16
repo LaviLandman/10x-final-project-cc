@@ -65,4 +65,5 @@ Navigation test in a visible browser window (needs [`agent-browser`](https://www
 ```bash
 tests/navigation-headed.sh            # desktop 1280x800, tablet 768x1024, phone 375x667
 HEADED=0 tests/navigation-headed.sh   # same test without a window
+BASE_URL=http://localhost:4173 tests/navigation-headed.sh   # against the production build (npm run preview)
 ```
