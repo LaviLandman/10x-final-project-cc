@@ -36,10 +36,11 @@ This document specifies the screens, client-side routing, mock data architecture
    - Author metadata, publication timestamp, tags, and full text content.
    - Prominent interactive like button with like counter.
 3. **Discussion Section:**
-   - Section header showing total comments (e.g. `Comments (3)`).
+   - Section header showing total comments (e.g. `Discussion (3)`).
    - Chronological list of comment cards: Author avatar/fallback, Display Name, `@username`, relative timestamp, and comment body.
    - Empty comments state when a post has 0 comments.
-   - Reply composer: textarea (`Write a constructive reply...`) that adds a comment as the active user (Bonus).
+   - Reply composer: single-line input (`Write a constructive reply...`, max 1000 characters) with a send button that adds a comment as the active user (Bonus).
+   - Unknown post id (e.g. `/posts/nope`): a "Post Not Found" message with a link back to the feed.
 
 #### Screen 3: Profile Screen (`/profile/:username`)
 1. **Profile Hero Banner & Card:**

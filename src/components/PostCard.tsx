@@ -4,27 +4,10 @@ import { Link } from '../router/Link';
 import { useApp } from '../context/AppContext';
 import { Avatar } from './Avatar';
 import { HeartIcon, CommentIcon } from './Icons';
+import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 interface PostCardProps {
   post: EnrichedPost;
-}
-
-function formatRelativeTime(isoDate: string): string {
-  try {
-    const diffMs = Date.now() - new Date(isoDate).getTime();
-    const diffSec = Math.floor(diffMs / 1000);
-    const diffMin = Math.floor(diffSec / 60);
-    const diffHours = Math.floor(diffMin / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffMin < 1) return 'Just now';
-    if (diffMin < 60) return `${diffMin}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return new Date(isoDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  } catch {
-    return 'Recently';
-  }
 }
 
 export const PostCard: React.FC<PostCardProps> = ({ post }) => {

@@ -5,9 +5,11 @@ import { useRouter, matchPath } from './router/useRouter';
 import { Link } from './router/Link';
 import { Navbar } from './components/Navbar';
 import { FeedPage } from './pages/FeedPage';
+import { PostDetailPage } from './pages/PostDetailPage';
 import './index.css';
 import './styles/base.css';
 import './styles/Feed.css';
+import './styles/PostDetail.css';
 
 /**
  * Temporary placeholder for screens that are built on their own feature branch.
@@ -33,7 +35,7 @@ const AppRoutes: React.FC = () => {
   // Route: Post Detail (/posts/:id)
   const postMatch = matchPath('/posts/:id', path);
   if (postMatch.matched && postMatch.params.id) {
-    return <ScreenPlaceholder title="Post" route="/posts/:id" />;
+    return <PostDetailPage postId={postMatch.params.id} />;
   }
 
   // Route: User Profile (/profile/:username)

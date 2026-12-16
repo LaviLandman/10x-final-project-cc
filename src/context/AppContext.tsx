@@ -130,6 +130,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const getPostComments = (postId: string): EnrichedComment[] => {
     return comments
       .filter((c) => c.postId === postId)
+      // Oldest first, as specified in specs/stage-1.md (chronological discussion)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
       .map((c) => {
         const author = getUser(c.authorId) || {
           id: c.authorId,
