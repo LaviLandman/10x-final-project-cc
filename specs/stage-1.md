@@ -148,7 +148,7 @@ To thoroughly satisfy verification requirements, the dataset includes:
 | **AC-4: Page Refresh Persistence** | Refresh the browser on `/posts/p1` and `/profile/alex_ai`. | Screen cleanly reloads and maintains exact post/profile view. |
 | **AC-5: Interactive Post Creation** | Submit content via the feed post composer. | New post instantly appears at the top of the feed and persists in browser memory. |
 | **AC-6: Interactive Like Toggle** | Click the Like button on any post. | Like count increments/decrements with active color state change. |
-| **AC-7: Mobile Responsiveness** | Open Chrome DevTools device mode (375px width, iPhone SE). | No horizontal scroll bar; all buttons easily tappable; text wrapped cleanly. |
+| **AC-7: Mobile Responsiveness** | Open Chrome DevTools device mode at 375px (iPhone SE) and at 768px (tablet). | Nothing scrolls sideways, neither the page nor anything inside it; at 375px all buttons easily tappable (at least 44x44px); text wrapped cleanly. |
 | **AC-8: Edge-Case Handling** | Inspect Dr. Bartholomew's profile and Elena's missing avatar. | Name wraps without breaking containers; initials badge displays properly. |
 | **AC-9: Console Hygiene** | Audit Chrome DevTools Console during all navigations. | Zero errors, zero warnings. |
 

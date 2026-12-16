@@ -24,7 +24,7 @@ tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-
 - Never start the dev server with `--host` (or `server.host`). It must stay on localhost only.
 - No UI, CSS, or router libraries (no Tailwind, Bootstrap, MUI, `react-router-dom`). The router lives in `src/router/`.
 - All mock data lives in `src/data/mockData.ts`, typed with the `User`, `Post`, `Comment`, and `Like` entities in `src/types/`. Screens never define their own data.
-- Every screen must work at phone width (375px) and desktop width, with no horizontal scrolling.
+- Every screen must work at phone (375px), tablet (768px) and desktop width. Nothing may scroll sideways at any width: neither the page nor anything inside it (no rows that swipe sideways).
 - Handle the edge cases: empty lists, long names, long posts, users without an avatar.
 - No secrets or personal details in code. No em dashes in text; use a normal hyphen.
 

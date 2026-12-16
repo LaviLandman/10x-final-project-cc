@@ -34,8 +34,8 @@ The navigation checks above ran in a headless browser (no window). On 2026-12-16
 
 - **How to run:** start `npm run dev`, then run `tests/navigation-headed.sh` in another terminal. It needs `agent-browser` (npm package `agent-browser`, Apache-2.0) installed globally. `HEADED=0` runs the same test without a window, `SIZES="320x700"` picks other sizes, and `RECORD=<file>.webm` saves a video.
 - **Browser:** `agent-browser` 0.45.1, Chrome for Testing 159. The user agent was `Chrome/159.0.0.0` (no `HeadlessChrome`), which confirms a visible window.
-- **Data:** browser storage is cleared and the page refreshed at the start of each size, so each run starts from the mock data. The script proves this reset: it sets a marker and a test key in storage, clears the storage, refreshes, and checks that both are gone. If they are not, the size fails and its steps are not run.
-- **What every step checks:** the URL, exactly one `h1`, and the exact `h1` text expected for that URL (for example `Post Not Found` on `/posts/nope`), so a wrong screen under the right URL fails. Click and Back/Forward steps also check that a marker set on `window` at the start is still there, which proves the screen changed without a page reload. Direct-link steps open the URL, set the marker again, refresh, and check that the marker is gone, which proves the refresh really reloaded the page (with refresh turned off on purpose, all 7 direct-link steps failed at every size, 21 in total). Before the steps at each size, the script checks that the window really has that size (`window.innerWidth` and `innerHeight`); when the resize was skipped on purpose, the size failed and its steps were not run.
+- **Data:** browser storage is cleared and the page refreshed at the start of each size, so each run starts from the mock data. The script proves this reset: it sets a marker on the page and a test key in storage, clears the storage, refreshes, and checks that both are gone. If they are not, the size fails and its steps are not run.
+- **What every step checks:** the URL, exactly one `h1`, and the exact `h1` text expected for that URL (for example `Post Not Found` on `/posts/nope`), so a wrong screen under the right URL fails. Click and Back/Forward steps also check that a marker set on `window` at the start is still there, which proves the screen changed without a page reload. Direct-link steps open the URL, set the marker again, refresh, and check that the marker is gone, which proves the refresh really reloaded the page (with only the direct-link refresh turned off on purpose, all 7 direct-link steps failed at every size, 21 in total; with every refresh turned off, each size fails at the reset). Before the steps at each size, the script checks that the window really has that size (`window.innerWidth` and `innerHeight`); when the resize was skipped on purpose, the size failed and its steps were not run.
 - **No sideways scrolling, of any kind, at every step:** the page is not wider than the window (`scrollWidth <= innerWidth`), `window.scrollTo(200, y)` leaves `scrollX` at 0, and no element with `overflow-x: auto` or `scroll` has content wider than itself. The last check was added because the earlier page-only check missed the Feed's tag filter bar, which scrolled sideways inside the page at every width (14 chips in a box of at most 768px). [`fix/feed-filter-wrap`](../reviews/feed-filter-wrap-review.md) made the chips wrap at every width. Before the run, the check was proven to fail on purpose: with the old filter bar style forced back it reported `feed-filter-bar 1465>768`, and with a 3000px element added it also reported `page 3000>1280` and `page scrollX 200`.
 
 | Part | Steps | 1280x800 | 768x1024 | 375x667 |
@@ -66,9 +66,11 @@ Layout at both widths, measured on every route:
 | `/profile/nobody` | User Not Found | PASS | PASS | none |
 | `/nope` | Page Not Found | PASS | PASS | none |
 
+**Note:** the side scroll columns above measured the page only (`scrollWidth <= innerWidth`). At the time, the Feed's tag filter bar did scroll sideways inside the page at every width, which that check could not see. [`fix/feed-filter-wrap`](../reviews/feed-filter-wrap-review.md) made the chips wrap. The stronger check in the [Headed navigation test](#headed-navigation-test) (the page, its scroll position, and every element inside it) then found nothing that scrolls sideways at 1280px, 768px, 375px and 320px.
+
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
-| Screens are readable at desktop and phone widths. | PASS | Table above: 22 of 22 route and width checks have no side scroll, every route has exactly one `h1`, and no link or button is smaller than 44x44px at 375px. |
+| Screens are readable at desktop and phone widths. | PASS | Table above: 22 of 22 route and width checks have no side scroll (page only; see the note under the table), every route has exactly one `h1`, and no link or button is smaller than 44x44px at 375px. |
 | A long name, a long post, and an empty state display properly. | PASS | **Long name:** on `/profile/b_montgomery_wellington` the name wraps to two lines (46px high) inside the card at 375px and at 320px. **Long post:** `/posts/p2` (695 characters, 4 numbered lines) keeps its line breaks, and no paragraph is wider than its box at 375px or 320px. **No image:** `/profile/elena_dev` shows the `ER` initials badge, labelled "Elena Rostova avatar". **Empty states:** `/profile/sara_codes` shows "No posts yet"; `/posts/p3` shows "Discussion (0)" and "No comments yet. Start the conversation!"; with no posts in storage the feed shows "No pulses found". |
 
 ## Acceptance criteria
@@ -81,7 +83,7 @@ Layout at both widths, measured on every route:
 | **AC-4: Page Refresh Persistence** | PASS | Reload on `/posts/p1` and `/profile/alex_ai` shows the same screen. |
 | **AC-5: Interactive Post Creation** | PASS | The publish button is disabled while the text is empty or only spaces. After publishing, the new post is first in the feed, the chip changes from `All Pulses (4)` to `All Pulses (5)`, and the post is still there after a reload. `Reset` brings back the original 4 posts. |
 | **AC-6: Interactive Like Toggle** | PASS | Feed, post p1: 14 and grey (`rgb(148, 163, 184)`), click: 15, red (`rgb(239, 68, 68)`), `aria-pressed="true"`; click again: 14 and grey (measured after the pointer leaves the button; while hovered, the hover style keeps it red). On `/posts/p1` the like is kept after a reload. |
-| **AC-7: Mobile Responsiveness** | PASS | See the layout table: no side scroll at 375px and 320px, all links and buttons at least 44x44px at 375px. |
+| **AC-7: Mobile Responsiveness** | PASS | See the layout table: no side scroll at 375px and 320px, all links and buttons at least 44x44px at 375px. That table measured the page only (see the note under it); the [Headed navigation test](#headed-navigation-test) found nothing that scrolls sideways, the page or anything inside it, at 768px, 375px and 320px. |
 | **AC-8: Edge-Case Handling** | PASS | See "A long name, a long post, and an empty state" above. |
 | **AC-9: Console Hygiene** | PASS | 0 warnings and 0 errors across the whole session. |
 
@@ -95,7 +97,7 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | Every feature or fix was made on a separate branch, reviewed by a code review subagent, and merged. | PASS | See the review table and `git log --oneline --graph` below. |
 | The GitHub repository is up to date. | PASS | Published on 2026-12-16 with the user's approval to https://github.com/LaviLandman/10x-final-project-cc (public, owner `LaviLandman`). After the first push, `git ls-remote origin main` returned `86da4f3`, the same commit as the local `main`. The branch that changed this row (`docs/stage-1-github-check`) was merged and pushed the same way, and the remote `main` was checked again against the local `main`. |
 | The `node_modules` folder is not in the repository. | PASS | `git ls-files \| grep -c node_modules` returns `0`. `.gitignore` lists `node_modules/` and `dist/`. |
-| A fresh download of the repository runs according to the instructions in `CLAUDE.md`. | PASS | `git clone` of `main` (`613e833`) into an empty folder, then `npm ci` (0 vulnerabilities), `npx tsc --noEmit` (no errors), `npm run build` (built), and `npm run dev` (`/` and `/profile/alex_ai` answer HTTP 200 on `http://localhost:3000`). |
+| A fresh download of the repository runs according to the instructions in `CLAUDE.md`. | PASS | `git clone` of `main` (`be1e10d`, 2026-12-16, after the filter bar fix and the navigation test branches) into an empty folder, then `npm ci` (0 vulnerabilities), `npx tsc --noEmit` (no errors), `npm run build` (built), and the dev server on port 3000 (`/` and `/profile/alex_ai` answer HTTP 200 on `http://localhost:3000`). First run on `613e833`, with the same result. |
 
 ### Review reports
 
@@ -110,11 +112,54 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | `docs/stage-1-github-check` (GitHub row above) | [stage-1-github-check-review.md](../reviews/stage-1-github-check-review.md) | 1 | APPROVED |
 | `fix/feed-filter-wrap` (tag filter bar wraps, no sideways scroll) | [feed-filter-wrap-review.md](../reviews/feed-filter-wrap-review.md) | 2 (approved, approved; the second for the wrap-at-every-width version) | APPROVED |
 | `docs/headed-navigation-test` (headed test above) | [headed-navigation-test-review.md](../reviews/headed-navigation-test-review.md) | 2 (approved with 5 minor findings, fixed; approved with 2 minor findings, fixed in `fix/nav-test-reload-check`) | APPROVED |
-| `fix/nav-test-reload-check` (refresh proof and window size check) | [nav-test-reload-check-review.md](../reviews/nav-test-reload-check-review.md) | see report | see report |
+| `fix/nav-test-reload-check` (refresh proof and window size check) | [nav-test-reload-check-review.md](../reviews/nav-test-reload-check-review.md) | 3 (all approved; the minor findings of reviews 1 and 2 were fixed, those of review 3 in `docs/sync-after-nav-tests`) | APPROVED |
+| `docs/sync-after-nav-tests` (reviewer instructions, wording, snapshots) | [sync-after-nav-tests-review.md](../reviews/sync-after-nav-tests-review.md) | see report | see report |
 
-### `git log --oneline --graph` (main at `613e833`)
+### `git log --oneline --graph` (main at `be1e10d`, before `docs/sync-after-nav-tests` was merged)
 
 ```text
+*   be1e10d Merge branch 'fix/nav-test-reload-check' into main
+|\
+| * 028d5a7 docs(review): add code-reviewer report 3 for nav test reload check (approved)
+| * 3f1efbd fix(nav-test): prove the per-size reset clears storage and reloads
+| * 4aab87e docs(review): add code-reviewer report 2 for nav test reload check (approved)
+| * b47ee4c fix(nav-test): fail the size when the setup refresh does not run; clarify spec wording
+| * 0f744c2 docs(review): add code-reviewer report 1 for nav test reload check (approved)
+| * 4c931d0 fix(nav-test): prove the refresh reloads, check the window size
+|/
+*   6229221 Merge branch 'docs/headed-navigation-test' into main
+|\
+| * 757c6a9 docs(review): add code-reviewer report 2 for headed navigation test (approved)
+| * 8afbd09 test(nav): check h1 text, reload proof, console failures, sizes up front
+| * b60f796 docs(review): add code-reviewer report 1 for headed navigation test (approved)
+| * 44ea6cd test(nav): fail on any sideways scrolling, add tablet size
+| * ca2d895 docs(checks): add headed navigation test script and results
+|/
+*   22d0497 Merge branch 'fix/feed-filter-wrap' into main
+|\
+| * 7fb77d8 docs(review): add code-reviewer report 2 for feed filter wrap (approved)
+| * 8f1ffe7 fix(feed): wrap filter chips on phones too, no sideways scroll anywhere
+| * c9cdf02 docs(review): add code-reviewer report 1 for feed filter wrap (approved)
+| * 9639a21 fix(feed): wrap filter chips on tablet and desktop
+|/
+*   941f9b2 Merge branch 'docs/stage-1-github-check' into main
+|\
+| * 6a6b562 docs(review): add code-reviewer report 1 for stage-1 github check (approved)
+| * 432ccbe docs(checks): mark the GitHub item as passed after publishing
+|/
+*   86da4f3 Merge branch 'docs/stage-1-checks' into main
+|\
+| * ebd8645 docs(review): add code-reviewer report 5 for stage-1 checks (approved)
+| * 6b7346a docs(specs): describe how the feed empty states are tested (review 4 finding 1)
+| * 36a0545 docs(review): add code-reviewer report 4 for stage-1 checks (approved, 1 minor)
+| * 211e010 docs(specs): fix the 12 findings from stage-1 checks review 3
+| * 12fce37 docs(review): add code-reviewer report 3 for stage-1 checks (approved, 12 minor)
+| * 2e485a7 docs(specs): fix review 2 findings and remaining spec drift found in a full read
+| * cf80d85 docs(review): add code-reviewer report 2 for stage-1 checks (approved, 6 minor)
+| * aa9ffff docs(specs): fix the 8 minor findings from stage-1 checks review 1
+| * 306d51d docs(review): add code-reviewer report 1 for stage-1 checks (approved, 8 minor)
+| * 79c4cf1 docs(specs): record stage 1 check results and align specs with the built screens
+|/
 *   613e833 Merge branch 'fix/stage-1-polish' into main
 |\
 | * 8f0c055 docs(review): add code-reviewer report 1 for stage-1 polish (approved)
