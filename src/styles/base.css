@@ -249,6 +249,32 @@
   line-height: 1.5;
 }
 
+/* Back link (Post and Profile screens) */
+.back-nav-bar {
+  display: flex;
+  align-items: center;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+  background-color: var(--bg-surface-hover);
+}
+
 /* Mobile Viewport Adaptations (shared) */
 @media (max-width: 640px) {
   .nav-btn-text {
@@ -275,6 +301,10 @@
     min-height: 44px;
     min-width: 44px;
     justify-content: center;
+  }
+
+  .back-btn {
+    min-height: 44px;
   }
 
   .nav-link {

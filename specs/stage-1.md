@@ -52,6 +52,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - Section title: `Activity & Posts`.
    - Filtered stream of all posts authored by this specific user.
    - Empty state message if the user has not authored any posts yet.
+3. **Unknown username** (e.g. `/profile/nobody`): a "User Not Found" message with a link back to the feed. Profiles are addressed by username only (case-insensitive), so each profile has exactly one URL.
 
 ---
 
