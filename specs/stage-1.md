@@ -8,15 +8,15 @@ This document specifies the screens, client-side routing, mock data architecture
 
 | Screen Name | Path / Route | Key Components | Entry Triggers |
 | :--- | :--- | :--- | :--- |
-| **Feed Screen** | `/` | Navigation Header, Create Post Form, Tag Filter Bar with post count, Post Cards List, Empty State View | App launch, clicking logo or "Feed" in Navbar, or browser back from detail screens. |
-| **Post Detail Screen** | `/posts/:id` | Back Navigation Bar, Full Post View, Like Toggle, Comments Section Header, Comment List, Empty Comments Notice | Clicking the post text or the comment icon/count on a post card. |
+| **Feed Screen** | `/` | Navigation Header, Create Post Form, Tag Filter Bar with post count, Post Cards List, Empty State View | App launch, clicking the logo or "Feed" in the Navbar, the `Back to Feed` link (post and profile screens), the `Return to Feed` link (Not Found screens), or browser Back from detail screens. |
+| **Post Detail Screen** | `/posts/:id` | Back Navigation Bar, Full Post View, Like Toggle, Comments Section Header, Reply Composer, Comment List, Empty Comments Notice | Clicking the post text or the comment icon/count on a post card. |
 | **Profile Screen** | `/profile/:username` | Profile Header (Avatar, Names, Handle, Bio, Role Badge, Metric Counters), Authored Posts Feed, Empty Author Posts Notice | Clicking an author name or avatar on a post card or the post screen, an author name on a comment, or the `@alex_ai` badge in the Navbar. |
 
 ### 1.1 Screen Hierarchy & Content Order
 
 #### Screen 1: Feed Screen (`/`)
 1. **Global Navbar:**
-   - Brand logo (`DevPulse`) with active link to `/`.
+   - Brand logo (`DevPulse`) with a link to `/`.
    - Navigation links: `Feed`, a `Reset` button that restores the original mock data, and the active user quick-profile badge (`@alex_ai`).
 2. **Post Composer (Interactive):**
    - Textarea with placeholder: *"Share an engineering breakthrough, benchmark result, or architectural insight..."* (max 2000 characters, with a live character counter)
@@ -28,7 +28,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - Content: Multi-paragraph plain-text body (line breaks preserved).
    - Tags: Category pills.
    - Action Bar: Like button (interactive with live count update) and Comment count badge (clicking navigates to `/posts/:id`).
-5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button.
+5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button. In Stage 1 neither state can be reached through the UI (posts cannot be deleted, `Reset` restores 4 posts, and filter chips only list tags that exist), so they are tested by emptying browser storage.
 
 #### Screen 2: Post Detail Screen (`/posts/:id`)
 1. **Back Navigation Header:** `< Back to Feed` link providing direct return to `/`.
@@ -37,14 +37,14 @@ This document specifies the screens, client-side routing, mock data architecture
    - Prominent interactive like button with like counter, and the comment count shown as plain text next to it.
 3. **Discussion Section:**
    - Section header showing total comments (e.g. `Discussion (3)`).
-   - Chronological list of comment cards: Author avatar/fallback, Display Name, `@username`, relative timestamp, and comment body. The author name links to the profile; the comment avatar is not a separate link.
-   - Empty comments state when a post has 0 comments.
    - Reply composer: single-line input (`Write a constructive reply...`, max 1000 characters) with a send button that adds a comment as the active user (Bonus).
+   - Chronological list of comment cards (oldest first): Author avatar/fallback, Display Name, `@username`, relative timestamp, and comment body. The author name links to the profile; the comment avatar is not a separate link.
+   - Empty comments state, in place of the list, when a post has 0 comments.
    - Unknown post id (e.g. `/posts/nope`): a "Post Not Found" message with a link back to the feed.
 
 #### Screen 3: Profile Screen (`/profile/:username`)
 1. **Profile Hero Banner & Card:**
-   - Large avatar display (or high-contrast initials badge if `avatarUrl` is undefined).
+   - Large avatar display (or high-contrast initials badge if `avatarUrl` is undefined or the image fails to load).
    - Display name, `@username`, and professional role badge.
    - Biography text.
    - Stats summary bar: post count (`Post` / `Posts`), `Likes Received`, and `Joined` date. Each value is shown above its label.
@@ -64,7 +64,7 @@ This document specifies the screens, client-side routing, mock data architecture
 
 ### 2.2 Mobile Phone Specific Adaptations
 - The Navbar stays sticky at the top at every width; on phones the `Reset` and `@alex_ai` text labels hide, leaving 44px icon buttons.
-- Post metadata headers (name, username, timestamp) wrap gracefully on narrow viewports (down to 320px width) without truncation or horizontal overflow.
+- Post metadata headers (name, username, role badge, timestamp) wrap gracefully on narrow viewports (down to 320px width) without truncation or horizontal overflow.
 - Like and comment buttons are at least 44px tall; the Like button shows a red pressed state.
 - Long text and unspaced strings use `overflow-wrap: break-word` to guarantee zero horizontal scroll.
 
@@ -158,6 +158,6 @@ To thoroughly satisfy verification requirements, the dataset includes:
 
 1. Specs, `CLAUDE.md`, and the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) are committed to `main` before any frontend code.
 2. The base setup (Vite, types, mock data, context, router, shared components) is committed to `main`.
-3. Each screen is built on its own branch: `feature/feed-screen`, `feature/post-detail-screen`, `feature/profile-screen`. Each fix goes on its own `fix/...` branch (for example `fix/avatar-loading-placeholder`, `fix/stage-1-polish`) and follows the same review steps.
+3. Each screen is built on its own branch: `feature/feed-screen`, `feature/post-detail-screen`, `feature/profile-screen`. Each fix goes on its own `fix/...` branch (for example `fix/avatar-loading-placeholder`, `fix/stage-1-polish`) and follows the same review steps. Docs-only changes go on a `docs/...` branch (for example `docs/stage-1-checks`) with the same review steps.
 4. Before merging, the `code-reviewer` subagent reviews `git diff main...HEAD`, runs the type check, build, and browser checks, and its report is saved to `reviews/<branch-name-without-prefix>-review.md` on the branch (for example `reviews/feed-screen-review.md`).
 5. A branch is merged with `git merge --no-ff` only after the verdict is `APPROVED` and the user confirms.

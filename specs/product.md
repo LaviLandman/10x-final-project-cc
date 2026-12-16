@@ -26,7 +26,7 @@
 - **Author Profile Screen:** Profile header with name, handle, biography, role badge, stats (posts, likes received, join date), and a filtered list of all posts authored by that user.
 - **Client-Side Routing:** Direct URL access (`/`, `/posts/:id`, `/profile/:username`), browser back/forward history navigation without full-page reloads, and a refresh keeps the current screen.
 - **Interactive State (Bonus):** Instant post creation, comment replies, and like toggling. State lives in browser memory (React Context) and is mirrored to `localStorage` so it survives a refresh. No server is involved. A navbar "Reset" button restores the original mock data.
-- **Responsive Viewports:** Fluid mobile-first layout optimized for screens from 320px (mobile) up to 1440px+ (desktop).
+- **Responsive Viewports:** Fluid responsive layout with one breakpoint at 640px, for screens from 320px (mobile) up to 1440px+ (desktop).
 - **Edge Case Resilience:** Graceful display of long display names, lengthy paragraphs, missing avatar fallbacks, and zero-content empty states.
 
 ### 2.2 Future Scope (Stages 2 and Beyond)
@@ -42,39 +42,32 @@
 ## 3. Screen Flow & Transitions Diagram
 
 ```text
-+-----------------------------------------------------------------------+
-|                              NAVIGATION                               |
-|        [ DevPulse ]   [ Feed ]   [ Reset ]   [ @alex_ai badge ]       |
-+-----------------------------------------------------------------------+
-                                   |
-                                   v
-             +-------------------------------------------+
-             |                 FEED PAGE                 |
-             |                   ( / )                   |
-             | - Create Post Form (Interactive)          |
-             | - Posts Feed List                         |
-             +-------------------------------------------+
-                     |                           |
-   Click Post Text   |                           | Click Author
-   or Comment Count  |                           | or Avatar
-                     v                           v
-+-----------------------------+     +-----------------------------+
-|      POST DETAIL PAGE       |     |        PROFILE PAGE         |
-|      ( /posts/:id )         |     |    ( /profile/:username )   |
-| - Full Post Content         |     | - Avatar & Bio Details      |
-| - Like Button & Counters    |     | - Author Metrics            |
-| - Chronological Comments    |     | - Author's Authored Posts   |
-+-----------------------------+     +-----------------------------+
-           |                                       |
-           | Click Author                          | Click Post Text
-           +-------------------+-------------------+
-                               |
-                               v
-                     [ Seamless History ]
-                  (Browser Back / Forward)
++-------------------------------------------------------------------------------+
+|                                   NAVIGATION                                  |
+|            [ DevPulse ]   [ Feed ]   [ Reset ]   [ @alex_ai badge ]           |
++-------------------------------------------------------------------------------+
+                                        |
+                                        v
+          +-----------------------------------------------------------+
+          |                         FEED PAGE                         |
+          |                           ( / )                           |
+          | - Create Post Form (Interactive)                          |
+          | - Tag Filter Bar + Post Cards                             |
+          +-----------------------------------------------------------+
+               |                                                 |
+               | Click Post Text                                 | Click Author
+               | or Comment Count                                | or Avatar
+               v                                                 v
++-----------------------------+                   +-----------------------------+
+|       POST DETAIL PAGE      |   Click Author    |         PROFILE PAGE        |
+|        ( /posts/:id )       | ----------------> |    ( /profile/:username )   |
+| - Full Post Content         |                   | - Avatar & Bio Details      |
+| - Like Button & Counters    | <---------------- | - Author Stats              |
+| - Reply Box + Comments      |  Click Post Text  | - Author's Posts            |
++-----------------------------+                   +-----------------------------+
 ```
 
-The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a link back to the feed (`Back to Feed` on the post and profile screens, `Return to Feed` on all three).
+"Click Author" from the post screen covers the post author and every comment author name. On every screen the browser Back and Forward buttons move through this history without a page reload. The `@alex_ai` badge in the Navbar opens the active user's profile, and the `Back to Feed` / `Return to Feed` links return to the feed. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a link back to the feed (`Back to Feed` on the post and profile screens, `Return to Feed` on all three).
 
 ### Future Planned Screens (Stages 2 & 3)
 - `/auth/login` and `/auth/register`: Authentication and onboarding.
@@ -123,7 +116,7 @@ The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown p
    - `username`: Unique handle used in profile routing (e.g. `alex_ai`).
    - `displayName`: Human-readable full name.
    - `bio`: Short professional profile description.
-   - `avatarUrl`: Optional HTTPS image URL. If omitted, the UI generates an accessible initials-based fallback badge.
+   - `avatarUrl`: Optional HTTPS image URL. If omitted, or if the image fails to load, the UI shows an accessible initials-based fallback badge.
    - `role`: Professional badge (e.g. `AI Research Engineer`, `Junior Frontend Developer`).
    - `joinedAt`: Month and year the user joined, stored as display text (e.g. `March 2026`) and shown as `Joined` on the profile.
 
@@ -161,5 +154,5 @@ The `@alex_ai` badge in the Navbar opens the active user's profile. An unknown p
   - The custom router seamlessly listens to browser popstate events, manages route parameters (`:id`, `:username`), and guarantees consistent Back/Forward behavior.
 - **Styling Rationale (Pure Modern CSS, plain global stylesheets):**
   - Zero dependencies on CSS preprocessors or utility frameworks. Design tokens in `src/index.css`, shared components (navbar, avatars, cards, buttons, empty states) in `src/styles/base.css`, and one stylesheet per screen in `src/styles/`.
-  - Uses CSS custom properties for cohesive design tokens (colors, spacing, shadows, borders) and modern Flexbox/Grid for robust responsiveness across mobile and desktop breakpoints.
+  - Uses CSS custom properties for cohesive design tokens (colors, spacing, shadows, borders) and Flexbox layouts, with `@media (max-width: 640px)` overrides for phones.
 - **Database (Stage 2 Target): PostgreSQL:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments, and transactional integrity for like counters.
