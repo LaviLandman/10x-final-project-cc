@@ -2,7 +2,8 @@
 # Navigation test for DevPulse in a visible (headed) Chrome for Testing window.
 #
 # What it checks, at each screen size:
-#   0. The browser window really has that size (window.innerWidth and innerHeight).
+#   0. Browser storage is reset to the mock data (proven, not counted as a check), and the
+#      browser window really has that size (window.innerWidth and innerHeight).
 #   1. A 12-step click chain through Feed, Post and Profile screens.
 #   2. 7 x browser Back, then 7 x Forward, along the same chain.
 #   3. 7 direct links (4 real screens, 3 Not Found cases), each opened and then refreshed;
@@ -164,14 +165,29 @@ for size in "${SIZE_LIST[@]}"; do
     fail=$((fail + 1)); echo "FAIL  viewport $size: agent-browser set viewport did not run; skipping this size"
     continue
   fi
+  # Reset to the mock data. Set a marker and a probe key and read them back, clear the
+  # storage, refresh, then check both are gone: that proves the storage was cleared and the
+  # page really reloaded (the app saves its data again on load, so the storage is not empty).
+  # Any failure skips the size.
   ab open "$BASE_URL/" >/dev/null
+  armed=$(ab eval "window.__navMarker = 1; localStorage.setItem('devpulse_nav_probe', '1'); 'm' + window.__navMarker + 'p' + localStorage.getItem('devpulse_nav_probe')")
+  armed="${armed#\"}"; armed="${armed%\"}"
+  if [[ "$armed" != "m1p1" ]]; then
+    fail=$((fail + 1)); echo "FAIL  reset $size: could not set the marker and probe key (got: $armed); skipping this size"
+    continue
+  fi
   ab eval "localStorage.clear()" >/dev/null
-  # Without this reload the page keeps its old in-memory state, so a failure skips the size.
   if ! ab reload >/dev/null; then
     fail=$((fail + 1)); echo "FAIL  reset $size: agent-browser reload did not run; skipping this size"
     continue
   fi
   sleep "$PAUSE"
+  reset=$(ab eval "[location.pathname, window.__navMarker === undefined ? 'reloaded' : 'not-reloaded', localStorage.getItem('devpulse_nav_probe') === null ? 'cleared' : 'not-cleared'].join(' ')")
+  reset="${reset#\"}"; reset="${reset%\"}"
+  if [[ "$reset" != "/ reloaded cleared" ]]; then
+    fail=$((fail + 1)); echo "FAIL  reset $size: expected '/ reloaded cleared', got '$reset'; skipping this size"
+    continue
+  fi
   got=$(ab eval "window.innerWidth + 'x' + window.innerHeight")
   got="${got#\"}"; got="${got%\"}"
   if [[ "$got" == "$size" ]]; then
