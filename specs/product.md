@@ -1,0 +1,155 @@
+# Product Specification - DevPulse
+
+## 1. Product & Community Definition
+
+### 1.1 Community Mission
+**DevPulse** is a specialized social network engineered for AI practitioners, software developers, and technical indie hackers. Modern developer communities are often fragmented across generic social feeds with high noise-to-signal ratios. DevPulse provides a focused space where engineers can share reproducible insights, project milestones, code architecture dilemmas, benchmark findings, and technical commentary.
+
+### 1.2 Target User Personas
+- **The AI / ML Engineer (Alex):** Explores LLMs, runs local inference benchmarks, and shares prompt engineering techniques and fine-tuning results.
+- **The Full-Stack Builder (Maya):** Ships SaaS micro-products, shares front-end performance tricks, architecture diagrams, and release changelogs.
+- **The Junior Developer / Learner (Liam):** Follows technical discussions, asks clarifying questions in comment threads, and documents daily learning journeys.
+
+### 1.3 Core User Journeys
+1. **Browse Community Knowledge:** Users land on the central Feed, reading chronologically ordered engineering posts tagged with technical highlights, upvoting helpful posts, and navigating to detailed discussions.
+2. **Deep Dive Discussion:** Users navigate into a dedicated Post View to inspect detailed code context, commentary, and threaded replies.
+3. **Creator Profile Inspection:** Users click an author's name or avatar to view their developer profile: avatar, display name, handle, role badge, bio, activity stats, and past publication history.
+4. **Publish Insights (Interactive Demo):** Users compose and publish plain-text technical thoughts (with optional topic tags) and immediately see them rendered in the feed.
+
+---
+
+## 2. Capabilities: Scope Boundaries
+
+### 2.1 In Scope (Stage 1)
+- **Central Community Feed:** Listing of all posts with author metadata, timestamps, content snippets, like counts, and comment counters.
+- **Single Post Detail View:** Dedicated route showing the parent post alongside all attached comments.
+- **Author Profile Screen:** Profile header with name, handle, biography, technical badge tags, metrics, and a filtered list of all posts authored by that user.
+- **Client-Side Routing:** Direct URL access (`/`, `/posts/:id`, `/profile/:username`), browser back/forward history navigation, and refresh persistence without full-page reloads.
+- **Interactive State (Bonus):** Instant post creation, comment replies, and like toggling. State lives in browser memory (React Context) and is mirrored to `localStorage` so it survives a refresh. No server is involved. A navbar "Reset" button restores the original mock data.
+- **Responsive Viewports:** Fluid mobile-first layout optimized for screens from 320px (mobile) up to 1440px+ (desktop).
+- **Edge Case Resilience:** Graceful display of long titles, lengthy paragraphs, missing avatar fallbacks, and zero-content empty states.
+
+### 2.2 Future Scope (Stages 2 and Beyond)
+- Server-side REST / GraphQL API endpoints.
+- Persistent relational database storage (PostgreSQL).
+- User authentication and session management (JWT / OAuth2).
+- Image and file asset uploads to S3.
+- Real-time notification streams via WebSockets.
+- Direct messaging and threaded comment hierarchies.
+
+---
+
+## 3. Screen Flow & Transitions Diagram
+
+```text
++-----------------------------------------------------------------------+
+|                              NAVIGATION                               |
+|                     [ DevPulse ]       [ Feed ]                       |
++-----------------------------------------------------------------------+
+                                   |
+                                   v
+             +-------------------------------------------+
+             |                 FEED PAGE                 |
+             |                   ( / )                   |
+             | - Create Post Form (Interactive)          |
+             | - Posts Feed List                         |
+             +-------------------------------------------+
+                     |                           |
+        Click Post   |                           | Click Author
+        or Comments  |                           | or Avatar
+                     v                           v
++-----------------------------+     +-----------------------------+
+|      POST DETAIL PAGE       |     |        PROFILE PAGE         |
+|      ( /posts/:id )         |     |    ( /profile/:username )   |
+| - Full Post Content         |     | - Avatar & Bio Details      |
+| - Like Button & Counters    |     | - Author Metrics            |
+| - Chronological Comments    |     | - Author's Authored Posts   |
++-----------------------------+     +-----------------------------+
+           |                                       |
+           | Click Author                          | Click Post Card
+           +-------------------+-------------------+
+                               |
+                               v
+                     [ Seamless History ]
+                  (Browser Back / Forward)
+```
+
+### Future Planned Screens (Stages 2 & 3)
+- `/auth/login` and `/auth/register`: Authentication and onboarding.
+- `/settings`: Profile management and notification preferences.
+- `/notifications`: Mentions, comment alerts, and like activity.
+
+---
+
+## 4. Entity Architecture & Data Model
+
+```text
++-------------------+          1:N          +-------------------+
+|       User        | --------------------> |       Post        |
++-------------------+                       +-------------------+
+| id: string        |                       | id: string        |
+| username: string  |                       | authorId: string  |
+| displayName: string                       | content: string   |
+| bio: string       |                       | tags: string[]    |
+| avatarUrl?: string|                       | createdAt: string |
+| role: string      |                       | likesCount: number|
++-------------------+                       | commentsCount: num|
+          | 1:N                                     +-------------------+
+          |                                                   | 1:N
+          v                                                   v
++-------------------+          1:N          +-------------------+
+|       Like        | <-------------------- |      Comment      |
++-------------------+                       +-------------------+
+| id: string        |                       | id: string        |
+| userId: string    |                       | postId: string    |
+| postId: string    |                       | authorId: string  |
+| createdAt: string |                       | content: string   |
++-------------------+                       | createdAt: string |
+                                            +-------------------+
+```
+
+### Entity Field Descriptions
+1. **User:** Represents community participants.
+   - `id`: Unique identifier (e.g. `u1`, `u2`).
+   - `username`: Unique handle used in profile routing (e.g. `alex_ai`).
+   - `displayName`: Human-readable full name.
+   - `bio`: Short professional profile description.
+   - `avatarUrl`: Optional HTTPS image URL. If omitted, the UI generates an accessible initials-based fallback badge.
+   - `role`: Professional badge (e.g. `AI Researcher`, `Full-Stack Dev`).
+
+2. **Post:** Represents standalone engineering updates or discussions.
+   - `id`: Unique post identifier (e.g. `p1`, `p2`).
+   - `authorId`: Foreign key referencing `User.id`.
+   - `content`: Text content supporting multiple paragraphs and code highlights.
+   - `tags`: Array of category tags (e.g. `["React", "TypeScript", "AI"]`).
+   - `createdAt`: ISO 8601 timestamp string.
+   - `likesCount`: Numerical tally of likes.
+   - `commentsCount`: Numerical tally of comments.
+
+3. **Comment:** Represents responses attached to a post.
+   - `id`: Unique comment identifier (e.g. `c1`, `c2`).
+   - `postId`: Foreign key referencing `Post.id`.
+   - `authorId`: Foreign key referencing `User.id`.
+   - `content`: Text body of the reply.
+   - `createdAt`: ISO 8601 timestamp string.
+
+4. **Like:** Records an endorsement relationship between a User and a Post.
+   - `id`: Unique record identifier (e.g. `l1`).
+   - `userId`: Identifier of the liking user.
+   - `postId`: Identifier of the target post.
+   - `createdAt`: ISO 8601 timestamp string.
+
+---
+
+## 5. Technology Stack & Technical Rationale
+
+- **Runtime & Bundler: Node.js + Vite:** Vite delivers near-instant Cold Start development server spin-ups via native ES modules, coupled with Rollup for production bundle generation.
+- **Language: TypeScript:** Provides static type safety across data models and props, catching schema mismatches before runtime.
+- **UI Framework: React 18:** Component-based architecture enabling clean decomposition of Feed, PostCard, Navbar, and Profile views.
+- **Router Rationale (Zero-Dependency Custom Router):**
+  - While `react-router-dom` is common, implementing a custom router using standard Web APIs (`window.history.pushState`, `window.history.replaceState`, and `window.addEventListener('popstate')`) provides zero bundle bloat and complete transparency.
+  - The custom router seamlessly listens to browser popstate events, manages route parameters (`:id`, `:username`), and guarantees consistent Back/Forward behavior.
+- **Styling Rationale (Pure Modern CSS, plain global stylesheets):**
+  - Zero dependencies on CSS preprocessors or utility frameworks. One stylesheet per screen (`src/styles/*.css`) plus shared tokens in `src/index.css`.
+  - Uses CSS custom properties for cohesive design tokens (colors, spacing, shadows, borders) and modern Flexbox/Grid for robust responsiveness across mobile and desktop breakpoints.
+- **Database (Stage 2 Target): PostgreSQL:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments, and transactional integrity for like counters.

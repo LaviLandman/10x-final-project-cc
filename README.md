@@ -1,0 +1,58 @@
+# DevPulse - Social Network for AI & Software Builders
+
+DevPulse is a focused social network for AI practitioners, software engineers, and indie builders. Members share project milestones, benchmark findings, and architecture discussions, and react through likes and comments.
+
+This repository is **Stage 1: Specification and Frontend** of the 10x course final project. It has three screens (Feed, Post, Profile) running on mock data, with no server or database.
+
+## Highlights
+
+- **React + TypeScript + Vite**, with no third-party UI, CSS, or router libraries.
+- **Custom client-side router** on the browser History API (`pushState`, `popstate`): a separate URL per screen, working Back/Forward, and deep-link refresh.
+- **Pure CSS**, responsive from 320px phones to wide desktops, with no horizontal scrolling.
+- **Bonus interactivity:** write a post, reply to a post, and toggle likes. State is kept in the browser only.
+- **Edge cases covered in the mock data:** a long display name, a long post, a user without an avatar, a user with no posts, and a post with no comments.
+- **Reviewed workflow:** every screen was built on its own branch, reviewed by the `code-reviewer` subagent (report in `reviews/`), and merged with `--no-ff`.
+
+## Project Structure
+
+```text
+├── CLAUDE.md                     # Product summary, run commands, agent workflow
+├── .claude/agents/code-reviewer.md   # Code review subagent (Claude Code)
+├── .agents/subagents/code-reviewer.md # Same subagent, Pi agent format
+├── reviews/                      # Saved subagent review report per branch
+├── specs/
+│   ├── product.md                # Product, community, entities, tech choices
+│   ├── stage-1.md                # Screens, routes, mock data, acceptance criteria
+│   └── stage-1-checks.md         # Checklist results
+├── src/
+│   ├── components/               # Reusable UI (Navbar, PostCard, Avatar, ...)
+│   ├── context/                  # App state (posts, comments, likes)
+│   ├── data/mockData.ts          # All mock data, in one place
+│   ├── pages/                    # Feed, Post Detail, Profile screens
+│   ├── router/                   # Zero-dependency router and Link
+│   ├── styles/                   # Per-screen CSS
+│   └── types/                    # User, Post, Comment, Like
+├── index.html
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
+```
+
+## Getting Started
+
+Prerequisites: Node.js 18, 20, or 22+ (the range Vite 6 supports; tested on Node 24) and npm.
+
+```bash
+git clone https://github.com/LaviLandman/10x-final-project-cc.git
+cd 10x-final-project-cc
+npm ci            # install the exact locked dependencies
+npm run dev       # http://localhost:3000
+```
+
+Other commands:
+
+```bash
+npx tsc --noEmit  # type check
+npm run build     # production build into dist/
+npm run preview   # serve the production build (http://localhost:4173)
+```

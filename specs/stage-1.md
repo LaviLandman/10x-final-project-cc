@@ -1,0 +1,161 @@
+# Stage 1 Specification - DevPulse
+
+This document specifies the screens, client-side routing, mock data architecture, responsive layouts, and acceptance criteria for Stage 1 of DevPulse.
+
+---
+
+## 1. Screens & Navigation Matrix
+
+| Screen Name | Path / Route | Key Components | Entry Triggers |
+| :--- | :--- | :--- | :--- |
+| **Feed Screen** | `/` | Navigation Header, Create Post Form, Tag Filter Bar with post count, Post Cards List, Empty State View | App launch, clicking logo or "Feed" in Navbar, or browser back from detail screens. |
+| **Post Detail Screen** | `/posts/:id` | Back Navigation Bar, Full Post View, Like Toggle, Comments Section Header, Comment List, Empty Comments Notice | Clicking a Post Card or clicking the comment icon/count on any post card. |
+| **Profile Screen** | `/profile/:username` | Profile Header (Avatar, Names, Handle, Bio, Role Badge, Metric Counters), Authored Posts Feed, Empty Author Posts Notice | Clicking an author name or avatar on any post or comment card. |
+
+### 1.1 Screen Hierarchy & Content Order
+
+#### Screen 1: Feed Screen (`/`)
+1. **Global Navbar:**
+   - Brand logo (`DevPulse`) with active link to `/`.
+   - Navigation links: `Feed`, a `Reset` button that restores the original mock data, and the active user quick-profile badge (`@alex_ai`).
+2. **Post Composer (Interactive):**
+   - Textarea with placeholder: *"Share an engineering milestone, code insight, or question..."*
+   - Tag input / selection (e.g. `React`, `AI`, `TypeScript`, `Architecture`).
+   - "Publish Pulse" action button (disabled when content is whitespace-only).
+3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter.
+4. **Post List:** Vertically stacked post cards. Each card displays:
+   - Header: Author avatar (or initials fallback badge), Display Name, `@username`, time ago (e.g. `2h ago`).
+   - Content: Multi-paragraph plain-text body (line breaks preserved).
+   - Tags: Category pills.
+   - Action Bar: Like button (interactive with live count update) and Comment count badge (clicking navigates to `/posts/:id`).
+5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button.
+
+#### Screen 2: Post Detail Screen (`/posts/:id`)
+1. **Back Navigation Header:** `< Back to Feed` button providing direct return to `/`.
+2. **Expanded Post View:**
+   - Author metadata, publication timestamp, tags, and full text content.
+   - Prominent interactive like button with like counter.
+3. **Discussion Section:**
+   - Section header showing total comments (e.g. `Comments (3)`).
+   - Chronological list of comment cards: Author avatar/fallback, Display Name, `@username`, relative timestamp, and comment body.
+   - Empty comments state when a post has 0 comments.
+   - Reply composer: textarea (`Write a constructive reply...`) that adds a comment as the active user (Bonus).
+
+#### Screen 3: Profile Screen (`/profile/:username`)
+1. **Profile Hero Banner & Card:**
+   - Large avatar display (or high-contrast initials badge if `avatarUrl` is undefined).
+   - Display name, `@username`, and professional role badge.
+   - Biography text.
+   - Stats summary bar: Total Posts count, Total Likes received count, and Join date.
+2. **Authored Posts Feed:**
+   - Section title: `Activity & Posts`.
+   - Filtered stream of all posts authored by this specific user.
+   - Empty state message if the user has not authored any posts yet.
+
+---
+
+## 2. Responsive Layout Behavior (Desktop vs. Mobile Phone)
+
+### 2.1 Viewport Breakpoints
+- **Mobile (< 640px):** Single-column layout, compact header, full-width cards, edge-to-edge touch targets (minimum 44x44px for buttons), wrapped metadata headers.
+- **Tablet / Desktop (>= 640px up to 1024px+):** Centered max-width container (`768px` main content container), floating header with generous spacing, side-by-side action buttons.
+
+### 2.2 Mobile Phone Specific Adaptations
+- Navbar switches to a sticky compact bar with high contrast brand typography.
+- Post metadata headers (name, username, timestamp) wrap gracefully on narrow viewports (down to 320px width) without truncation or horizontal overflow.
+- Like and comment buttons span an easy-to-tap interactive bar with clear feedback states.
+- Long text and unspaced strings use `overflow-wrap: break-word` to guarantee zero horizontal scroll.
+
+---
+
+## 3. Mock Data Architecture & Edge Cases
+
+The application mock database resides centrally in `src/data/mockData.ts`.
+
+### 3.1 Data Schema
+
+```typescript
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  avatarUrl?: string; // Optional: tests fallback avatar
+  role: string;
+  joinedAt: string;
+}
+
+export interface Post {
+  id: string;
+  authorId: string;
+  content: string;
+  tags: string[];
+  createdAt: string;
+  likesCount: number;
+  commentsCount: number;
+}
+
+export interface Comment {
+  id: string;
+  postId: string;
+  authorId: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface Like {
+  id: string;
+  userId: string;
+  postId: string;
+  createdAt: string;
+}
+```
+
+### 3.2 Standard Dataset & Edge Cases
+To thoroughly satisfy verification requirements, the dataset includes:
+
+1. **User 1 (Standard):** `Alex Rivera` (`@alex_ai`), AI Researcher, complete avatar and multi-post history.
+2. **User 2 (Missing Avatar Edge Case):** `Elena Rostova` (`@elena_dev`), Senior Architect. Has no `avatarUrl` to verify that the UI gracefully renders a stylized initials fallback badge (`ER`).
+3. **User 3 (Extreme Long Name Edge Case):** `Dr. Bartholomew Montgomery-Wellington III` (`@b_montgomery_wellington`), Cloud Infrastructure Fellow. Tests viewport wrapping and layout stability on phone screens.
+4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), New community member with 0 authored posts to verify profile empty state.
+5. **Post 1 (Standard Post):** Architectural post with multiple tags and comments.
+6. **Post 2 (Extreme Long Content Post):** Multi-paragraph architecture deep dive with a numbered list, testing card expansion and overflow wrapping.
+7. **Post 3 (Zero Comments Post):** Standalone post with 0 comments to test the Post Detail empty comments state.
+8. **Post 4 (Second post by Alex):** Gives Alex's profile more than one authored post.
+9. **Interactive User (`@alex_ai`):** The default active author for client-side post creation and like tracking.
+
+### 3.3 Dataset Size
+
+| Entity | Count | Why this many |
+| :--- | :--- | :--- |
+| User | 4 | One standard user, plus one each for the missing-avatar, long-name, and zero-posts edge cases. |
+| Post | 4 | One standard post, one long post, one with 0 comments, and a second post by Alex to fill a profile list. |
+| Comment | 3 | Two on Post 1 (a list), one on Post 2, none on Posts 3 and 4 (empty state). |
+| Like | 1 | One seed like by Alex on Post 2, so the "liked" state is visible on first load. |
+
+
+---
+
+## 4. Acceptance Criteria & Test Verification
+
+| Acceptance Criterion | Verification Action | Expected Outcome |
+| :--- | :--- | :--- |
+| **AC-1: Route Navigation** | Click Post Card or Comment count from `/`. | URL changes to `/posts/:id` and corresponding post and comments render. |
+| **AC-2: Profile Navigation** | Click author name or avatar from any post. | URL changes to `/profile/:username` and user profile with authored posts renders. |
+| **AC-3: Browser Back / Forward** | Click browser Back button after navigating to a post or profile. | Returns to `/` feed without page reload or broken state. |
+| **AC-4: Page Refresh Persistence** | Refresh the browser on `/posts/p1` and `/profile/alex_ai`. | Screen cleanly reloads and maintains exact post/profile view. |
+| **AC-5: Interactive Post Creation** | Submit content via the feed post composer. | New post instantly appears at the top of the feed and persists in browser memory. |
+| **AC-6: Interactive Like Toggle** | Click the Like button on any post. | Like count increments/decrements with active color state change. |
+| **AC-7: Mobile Responsiveness** | Open Chrome DevTools device mode (375px width, iPhone SE). | No horizontal scroll bar; all buttons easily tappable; text wrapped cleanly. |
+| **AC-8: Edge-Case Handling** | Inspect Dr. Bartholomew's profile and Elena's missing avatar. | Name wraps without breaking containers; initials badge displays properly. |
+| **AC-9: Console Hygiene** | Audit Chrome DevTools Console during all navigations. | Zero errors, zero warnings. |
+
+---
+
+## 5. Development Workflow for This Stage
+
+1. Specs, `CLAUDE.md`, and the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) are committed to `main` before any frontend code.
+2. The base setup (Vite, types, mock data, context, router, shared components) is committed to `main`.
+3. Each screen is built on its own branch: `feature/feed-screen`, `feature/post-detail-screen`, `feature/profile-screen`.
+4. Before merging, the `code-reviewer` subagent reviews `git diff main...HEAD`, runs the type check, build, and browser checks, and its report is saved to `reviews/<branch>-review.md` on the branch.
+5. A branch is merged with `git merge --no-ff` only after the verdict is `APPROVED` and the user confirms.
