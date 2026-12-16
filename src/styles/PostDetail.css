@@ -5,31 +5,6 @@
   gap: 1.25rem;
 }
 
-.back-nav-bar {
-  display: flex;
-  align-items: center;
-}
-
-.back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  padding: 0.4rem 0.8rem;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  transition: all 0.2s ease;
-}
-
-.back-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--text-muted);
-  background-color: var(--bg-surface-hover);
-}
-
 /* Expanded Post Card */
 .expanded-post-card {
   padding: 1.5rem;
@@ -228,9 +203,6 @@
   }
 
   /* Touch targets: at least 44x44px on phones */
-  .back-btn {
-    min-height: 44px;
-  }
 
   .comment-author-link {
     min-height: 44px;
