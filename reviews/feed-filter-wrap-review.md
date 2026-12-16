@@ -1,3 +1,11 @@
+# Code Review: fix/feed-filter-wrap
+
+Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), saved word for word. Newest review last.
+
+---
+
+## Review 1
+
 ### Review Summary: fix/feed-filter-wrap
 
 - **Reviewed commit:** 9639a21
@@ -67,6 +75,126 @@
 
 1. `src/styles/Feed.css:114-124` (`.filter-chip`): Minor. Above 640px the bar no longer has `overflow-x: auto`, but chips still use `flex-shrink: 0` and `white-space: nowrap`. A single chip wider than the bar (609px at 641) would now push past the bar and could cause page-level horizontal scroll. Today this cannot happen: the widest chip is "#Accessibility" at about 110px, and the composer only offers six fixed tags. Suggested fix if free-form tags are added later: add `max-width: 100%` to `.filter-chip` and either `overflow: hidden; text-overflow: ellipsis` or `white-space: normal`.
 2. `src/styles/Feed.css:101-105` (`.feed-filter-bar`): Minor. `padding-bottom: 0.25rem` was there to leave room for the scrollbar. Above 640px there is no scrollbar now, so this padding could move into the 640px media block. This is cosmetic only.
+
+### Verdict
+
+APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: fix/feed-filter-wrap
+
+- **Reviewed commit:** 8f1ffe7
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** PASS
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context:**
+  - The branch is `fix/feed-filter-wrap`, 3 commits ahead of `main`: `8f1ffe7`, `c9cdf02` (review 1 report) and `9639a21`.
+  - `git diff --stat main...HEAD` shows 3 files: `reviews/feed-filter-wrap-review.md` (+73), `specs/stage-1.md` (1 line) and `src/styles/Feed.css` (+7/-4).
+  - The net CSS change against `main`:
+    - `.feed-filter-bar` lost `overflow-x: auto` and `padding-bottom: 0.25rem`.
+    - `.feed-filter-tags` gained `flex-wrap: wrap`.
+    - `.filter-chip` gained `max-width: 100%`, `overflow: hidden` and `text-overflow: ellipsis`.
+  - The 640px overrides from review 1 (`overflow-x: auto` and `nowrap`) are gone. There are no TSX changes.
+- **TypeScript:** `npx tsc --noEmit` exited 0 with no output.
+- **Build:**
+  - `npm run build` exited 0 (37 modules transformed, built in 65ms).
+  - `git status --porcelain` showed 0 changes afterwards.
+- **Dependencies:**
+  - `package.json` dependencies are only `react` 19.3.1 and `react-dom` 19.3.1.
+  - devDependencies are only `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` and `vite`.
+  - A grep for non-relative imports in `src/` found only `'react'` (17) and `'react-dom/client'` (1).
+  - A grep for `dangerouslySetInnerHTML` in `src/` returned 0.
+- **`@media` count:**
+  - `grep -rn "@media" src | wc -l` gives 5 on the branch and 5 on `main` (`git grep`).
+  - All 5 are `max-width: 640px`: PostDetail.css:206, base.css:279, Feed.css:286, index.css:88 and Profile.css:154.
+- **Em dashes:** a byte-level grep for U+2014 in `git diff main...HEAD` returned 0.
+- **Feed `/` at 11 widths (scripted check of every element, a page check and a chip-inside-bar check):**
+
+| Width | Page scrollWidth (ok) | Elements with overflow-x auto/scroll that scroll | Bar overflow-x / wrap | Bar scrollW/clientW | Chips | Lines | Bar height | Chips outside bar |
+|---|---|---|---|---|---|---|---|---|
+| 320 | 320 (true) | 0 | visible / wrap | 296/296 | 14 | 6 | 304px | 0 |
+| 360 | 360 (true) | 0 | visible / wrap | 336/336 | 14 | 6 | 304px | 0 |
+| 375 | 375 (true) | 0 | visible / wrap | 351/351 | 14 | 5 | 252px | 0 |
+| 414 | 414 (true) | 0 | visible / wrap | 390/390 | 14 | 5 | 252px | 0 |
+| 640 | 640 (true) | 0 | visible / wrap | 616/616 | 14 | 3 | 148px | 0 |
+| 641 | 641 (true) | 0 | visible / wrap | 609/609 | 14 | 3 | 100.6px | 0 |
+| 768 | 768 (true) | 0 | visible / wrap | 736/736 | 14 | 3 | 100.6px | 0 |
+| 820 | 820 (true) | 0 | visible / wrap | 768/768 | 14 | 3 | 100.6px | 0 |
+| 1024 | 1024 (true) | 0 | visible / wrap | 768/768 | 14 | 3 | 100.6px | 0 |
+| 1280 | 1280 (true) | 0 | visible / wrap | 768/768 | 14 | 3 | 100.6px | 0 |
+| 1920 | 1920 (true) | 0 | visible / wrap | 768/768 | 14 | 3 | 100.6px | 0 |
+
+  - No chip clips its own text at any width: `scrollWidth > clientWidth` was true for 0 chips.
+  - The only `overflow: hidden` element that clips content is the screen-reader-only `.visually-hidden` (246/1). This is expected.
+- **Chip touch targets:**
+  - At both 375 and 320, all 14 chips are 44px tall. The smallest is "#AI" at 49.8 x 44.
+  - `get box` at 375: first chip "All Pulses (4)" 110.25 x 44, last chip "#A11y" 65 x 44.
+  - `get box` at 320: "All Pulses (4)" 110.25 x 44, "#A11y" 65 x 44.
+- **Spec check (Tag Filter Bar):** the spec says "5 lines at 375px and 6 lines at 320px (about 250 to 300px)". Measured: 5 lines and 252px at 375, 6 lines and 304px at 320. This matches. At 360 the bar also has 6 lines (304px).
+- **Last-line chip filtering:**
+  - At 375 the last line is "#Edge", "#React", "#Accessibility" and "#A11y".
+    - Clicking "#A11y" took posts from 4 to 1 with `aria-pressed` on "#A11y". Clicking it again gave 4 posts with "All Pulses (4)" pressed.
+    - "#Accessibility" gave the same result: 4 to 1, then back to 4.
+    - `window.scrollX` stayed 0 and the page check stayed `true`.
+  - At 1280 the last line is "#A11y" alone. Clicking it took posts from 4 to 1, and clicking again restored 4 with "All Pulses (4)" pressed.
+- **Other routes at 375 and 1280:**
+  - The page `scrollWidth` equalled `innerWidth` (true), with 0 elements that scroll sideways, on all of these: `/`, `/posts/p1`, `/posts/p2`, `/posts/p3`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington`, `/profile/sara_codes`, `/posts/nope` ("Post Not Found"), `/profile/nobody` ("User Not Found") and `/does-not-exist` ("Page Not Found").
+  - Each route was opened directly with `open`, so this also covers deep links.
+- **Touch targets at 375 (other controls):**
+  - Feed: like 148.5x44, comment 148.5x44, nav link 58x44, nav action 44x44, profile pill 44x44.
+  - `/posts/p3`: back 141x44, comment submit 44x44, like 241.8x44.
+- **Router:**
+  - At 1280, clicking "View discussion" opened `/posts/p1` ("Post by Alex Rivera"). `back` returned to `/` ("Community feed").
+  - Clicking the "Elena Rostova" link opened `/profile/elena_dev`. `back` returned to `/` and `forward` went to `/profile/elena_dev`.
+  - Deep link `/posts/p1` showed the same h1 after `reload`. Deep link `/profile/b_montgomery_wellington` followed by `reload` rendered "Dr. Bartholomew Montgomery-Wellington III".
+- **Edge cases at 375:**
+  - The long-name h1 on the profile is 309px wide with its right edge at 342 of 375, so it stays inside the screen.
+  - The missing avatar on `/profile/elena_dev` renders `role="img"` with `aria-label="Elena Rostova avatar"` and the text "ER".
+  - `/posts/p3` shows "No comments yet. Start the conversation!".
+  - `/profile/sara_codes` shows "No posts yet".
+  - Long posts (`/posts/p1`, `/posts/p2`) have 0 sideways scroll.
+  - The empty-filter state cannot be reached in the browser, because chips are built from existing post tags. This is unchanged from review 1.
+- **Overlong chip stress test (browser DOM only, page reloaded afterwards):**
+  - I replaced one chip's text with a very long label.
+  - At 320 the chip was 296px wide in a 296px bar, inside the bar, and the page check was `true`.
+  - At 1280 the chip was capped inside the 768px bar and the page check was `true`.
+  - Screenshots show a visible ellipsis at 1280. At 320 the label is clipped on both sides with no ellipsis (see Finding 1).
+- **Console:**
+  - `agent-browser console` after all navigation and interaction showed 75 lines: 50 `[debug]` and 25 `[info]`, with 0 warnings and 0 errors.
+  - The ignored lines are only the Vite HMR messages ("[vite] connecting..." / "[vite] connected.") and the React DevTools "Download the React DevTools" banner. Filtering those out left 0 lines.
+  - `agent-browser errors` returned 0 lines.
+  - The Vite log contains only the startup banner.
+- **Review 1 findings:**
+  - Finding 2 (`padding-bottom` for the scrollbar) is resolved. It was removed from `.feed-filter-bar` (it was at main:Feed.css:105).
+  - Finding 1 (an overlong chip pushing past the bar) is resolved for overflow at every width: `max-width: 100%` keeps the chip inside the bar.
+  - The ellipsis part of finding 1 works only above 640px. See Finding 1 below.
+- **Cleanup:**
+  - The `code-review` browser session was closed and the Vite PID was killed.
+  - `lsof -iTCP:3000 -sTCP:LISTEN` exited 1, so nothing is listening.
+  - The working tree is clean (0 changes).
+
+### Findings & Feedback
+
+1. `src/styles/Feed.css:113-118` together with `src/styles/Feed.css:299-306` (inside `@media (max-width: 640px)`). Severity: Minor.
+   - **What happens:** on phones the chip becomes `display: inline-flex` with `justify-content: center`. `text-overflow: ellipsis` has no effect on a flex container, so the clipping is plain and no ellipsis appears.
+   - **Effect:** an overlong label is clipped on both the left and right edges, so its leading `#` and first letters are hidden. In my test at 320 the chip showed "ongFreeFormTagNameThatIsWiderThanAnyPhon" instead of "#AVeryLong...". There is still no overflow and no sideways scroll.
+   - **Why it is Minor:** today's tags never trigger this, because the widest chip is "#WebStandards" at 127px.
+   - **Suggested fix:** wrap the chip label in a `<span>` with `min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`. Alternatively, keep the chip `display: inline-block` on phones and reach 44px with `line-height` or padding.
+2. `specs/stage-1.md:25`. Severity: Minor (informational).
+   - **What it says:** the spec gives 6 lines only for 320px. I measured 6 lines (304px) at 360px as well, and 304px is slightly above the stated "about 250 to 300px".
+   - **Suggested fix:** consider "6 lines at 360px and narrower (about 300px)".
+   - **Product note:** the bar takes about 250 to 300px above the first post on phones. This is the expected cost of the requirement that nothing scrolls sideways, and the spec states it.
 
 ### Verdict
 
