@@ -163,3 +163,73 @@ All findings are Minor. None is a checklist FAIL or a broken screen. However, Fi
 APPROVED
 
 All 6 checklist items pass, and 7 of the 8 review-1 findings are fully fixed. Under the review rules, the 6 findings above are Minor and do not block approval. Fix Findings 1 to 4 on this branch before merge so that the checks file's "match what was built: PASS" is actually true.
+
+---
+
+## Review 3
+
+### Review Summary: docs/stage-1-checks (review 3)
+
+- **Reviewed commit:** 2e485a7
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** PASS
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context.** The branch is `docs/stage-1-checks` at HEAD `2e485a7`, 5 commits ahead of `main`. `git diff --stat main...HEAD` touches only `reviews/stage-1-checks-review.md`, `specs/product.md`, `specs/stage-1-checks.md` and `specs/stage-1.md`. `git diff cf80d85..2e485a7` changes 4 files (22 insertions, 22 deletions). There are no `src/` changes.
+- **Review 2 findings, checked against the code:**
+  1. **Fixed.** `specs/product.md:128` now calls `joinedAt` month-and-year display text. The mock values are `'March 2026'`, `'January 2026'`, `'November 2025'` and `'December 2026'` (`src/data/mockData.ts:11,20,29,38`). `src/pages/ProfilePage.tsx:86` renders the value as it is. In the browser, `/profile/alex_ai` shows `Joined` = "March 2026".
+  2. **Fixed.** The text now says "post text" in AC-1 (`specs/stage-1.md:145`) and in the diagram (`specs/product.md:58-59` "Click Post Text / or Comment Count", and `:69` "Click Post Text"). `specs/stage-1-checks.md:26` now says "post text on her profile to `/posts/p2`". I clicked `.profile-page .post-body-link` on `/profile/elena_dev`, and it opened `/posts/p2`. Only `.post-body-link` and the comment count link to the post (`src/components/PostCard.tsx:46,77`).
+  3. **Fixed.** `specs/product.md:77` matches the code. `/nope` (`src/App.tsx:44-46`) has only "Return to Feed". `/posts/nope` (`PostDetailPage.tsx:23,31-33`) and `/profile/nobody` (`ProfilePage.tsx:31,39-41`) each have "Back to Feed" and "Return to Feed". The browser showed the same links at all three widths.
+  4. **Fixed.** `specs/stage-1.md:66` matches the code. The navbar is `position: sticky` outside any media query (`src/styles/base.css:18`), and the browser measured `sticky` at 320, 375 and 1280. `.nav-btn-text` and `.nav-profile-name` are `display: none` at `max-width: 640px` (`base.css:280-286`): in the browser they were visible = `false` at 375/320 and `true` at 1280. `.nav-action-btn` and `.nav-profile-pill` have a 44x44 minimum (`base.css:298-303`).
+  5. **Fixed.** `specs/product.md:14` says "newest first". `createPost` puts new posts first (`src/context/AppContext.tsx:161`). The mock posts are stored newest first (45m, 4h, 18h, 28h), and the feed rendered in the order `p1, p2, p3, p4`.
+  6. **Fixed.** `specs/product.md:30` now says "long display names".
+- **Other changed lines, checked against `src/`:**
+  - `stage-1.md:13`: the post screen's author is a profile link (`PostDetailPage.tsx:50`). A click on `/posts/p1` opened `/profile/alex_ai`.
+  - `stage-1.md:27`: every card has a role badge (`PostCard.tsx:34`). The browser read `AI Research Engineer`, `Principal Systems Architect`, `Distinguished Infrastructure Fellow` and `AI Research Engineer`.
+  - `stage-1.md:62-63`: `main` has `max-width: 800px` at every width (`src/index.css:36,83`). Every `a`, `button`, `input` and `textarea` measured at least 44x44 on all 11 routes at 375px and at 320px (list of undersized controls empty: 22 of 22).
+  - `stage-1.md:68`: `.action-btn` has `min-height: 44px` on phones (`Feed.css:288-293`), and `.like-btn-active` uses `--accent-like`.
+  - `stage-1.md:124-125`: Post 2 uses `white-space: pre-line` (`Feed.css:225`, `PostDetail.css:24`). `p3` is by `u3` and no comment has `postId: 'p3'`.
+  - `stage-1.md:161`: `feature/feed-screen`, `feature/post-detail-screen`, `feature/profile-screen`, `fix/avatar-loading-placeholder` and `fix/stage-1-polish` all appear as `--no-ff` merges in `git log --oneline --graph main` (`3c95b79`, `f86e42c`, `04d268a`, `0cf8331`, `613e833`).
+  - `product.md:11` and `:27`: comments are flat, and a refresh keeps the screen (see deep links below).
+- **Saved review 2 edit.** In `reviews/stage-1-checks-review.md:165`, "Match" became "match". The new wording matches the checks-file row and the rest of review 2. I cannot see the reviewer's original output, so I cannot confirm this restores the exact text.
+- **TypeScript.** `npx tsc --noEmit` exited 0 with no output.
+- **Production build.** `npm run build` exited 0 (`vite v8.4.4`, JS 246.79 kB, CSS 15.63 kB). `node_modules/vite` depends on `rolldown`, so the "Rolldown (Vite 8)" claim in `product.md:156` is accurate.
+- **Dependencies.** `dependencies` in `package.json` are only `react` and `react-dom` (19.3.1). `devDependencies` are only `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` (7.0.2) and `vite` (8.4.4). The only non-relative imports in `src/` are `react` (17) and `react-dom/client` (1). `dangerouslySetInnerHTML` appears 0 times.
+- **Responsive layout.** `scrollWidth <= innerWidth` was `true` on 11 routes at each of 1280, 375 and 320 (33 of 33), checked after `open` and `reload`. The routes were `/`, `/posts/p1`, `/posts/p2`, `/posts/p3`, `/posts/nope`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington`, `/profile/sara_codes`, `/profile/nobody` and `/nope`. Every route has exactly one `h1`.
+- **Router.** At 375px I clicked through this chain: feed post text to `/posts/p1`, post author to `/profile/alex_ai`, Back to `/posts/p1`, comment author to `/profile/elena_dev`, post text to `/posts/p2`, `Back to Feed` to `/`. Then 3 x Back gave `/posts/p2`, `/profile/elena_dev`, `/posts/p1`, and 3 x Forward replayed them to `/`. A `window.__m` marker stayed `1` throughout, so nothing reloaded the page. `/profile/ALEX_AI` became `/profile/alex_ai`.
+- **Stats order.** `dd` sits above `dt` on all 3 stats (`true,true,true`) because of `flex-direction: column-reverse` (`Profile.css:110`).
+- **Console.** The session produced 213 lines: 142 `[debug]` (Vite "connecting..." and "connected.") and 71 `[info]` (the React DevTools download banner). I ignored only those two. There were 0 warnings and 0 errors, and `agent-browser errors` was empty.
+- **Text rules.** I found 0 em dashes (U+2014) in the 3 spec files and the review file. A search for email addresses and personal names found 0 matches.
+- **Cleanup.** I cleared localStorage and reloaded, so storage holds the default data (posts 4, likes 1, comments 3). I closed the agent-browser session and stopped only the Vite pid I started. `lsof` shows nothing listening on port 3000. `git status --short` is empty, and `dist/` is git-ignored. I installed nothing.
+
+### Findings & Feedback
+
+All findings are Minor. None is a checklist FAIL or a broken screen. This is the full list from a complete read of both specs, so no further spec round should be needed.
+
+Findings 1-4 are statements that do not match the built app or the repo. Findings 5-12 are optional precision fixes.
+
+1. **Minor.** `specs/stage-1.md:38-42` (section "Screen Hierarchy & Content Order") lists the Discussion section as header, comment list, empty state, then reply composer. The built order is header > composer > comment list (`src/components/CommentList.tsx:29-69`). The browser DOM confirmed `discussion-header > comment-composer > comments-stream`. Fix: move the "Reply composer" bullet directly after the section header. Optionally also add "Reply Composer" to the Post Detail key components at `stage-1.md:12`.
+2. **Minor.** `specs/stage-1.md:162` (and `CLAUDE.md` step 7) name review files `reviews/<branch-name-without-prefix>-review.md`. For `feature/post-detail-screen`, the file is `reviews/post-detail-review.md` (added in `6ee1166`), not `post-detail-screen-review.md`. `specs/stage-1-checks.md:74,86` therefore overstate "the agent followed" the workflow. Fix: either `git mv` the file to `reviews/post-detail-screen-review.md` and update the link at `stage-1-checks.md:86`, or record the exception in the checks file.
+3. **Minor.** `specs/product.md:29` says "Fluid mobile-first layout". The CSS is desktop-first. Every breakpoint is a `@media (max-width: 640px)` override (`index.css:88`, `base.css:279`, `Feed.css:283`, `PostDetail.css:206`, `Profile.css:154`), and there is no `min-width` media query. Fix: "Fluid responsive layout with one breakpoint at 640px, from 320px up to 1440px+."
+4. **Minor.** `specs/product.md:164` says "modern Flexbox/Grid". CSS Grid is not used: `grep -rn grid src --include=*.css` finds 0 hits. Fix: "Flexbox".
+5. **Minor, optional.** `specs/stage-1.md:31`: both feed empty states exist in the code (`FeedPage.tsx:52-68`), but users cannot reach them. Filter chips are built from tags of existing posts (`FeedPage.tsx:13`). Posts cannot be deleted. All 6 composer tags already appear in the mock posts, and `Reset` restores 4 posts. The checks file reached "No pulses found" only by emptying browser storage (`stage-1-checks.md:52`). Fix: add "(only reachable with edited browser storage in Stage 1)" or similar.
+6. **Minor, optional.** `specs/product.md:68-74`: in the diagram, Post Detail "Click Author" and Profile "Click Post Text" both point down to "[ Seamless History ]" rather than to the Profile and Post Detail boxes. Fix: draw cross arrows (Post Detail to Profile, Profile to Post Detail), and keep Back/Forward as a separate note.
+7. **Minor, optional.** `specs/stage-1.md:11`: the Feed entry triggers omit the `Back to Feed` link (post and profile screens) and the `Return to Feed` link (Not Found screens). Fix: add them.
+8. **Minor, optional.** `specs/stage-1.md:19`: "Brand logo with active link to `/`". The brand `Link` has no `activeClassName` (`Navbar.tsx:14`); only `Feed` gets `nav-link-active`. Fix: "with a link to `/`".
+9. **Minor, optional.** `specs/product.md:126` and `specs/stage-1.md:47`: the initials badge also appears when an avatar image fails to load (`Avatar.tsx:37,43`), not only when `avatarUrl` is missing. Fix: add "or fails to load".
+10. **Minor, optional.** `specs/stage-1.md:67`: the list "(name, username, timestamp)" now leaves out the role badge that line 27 adds to the card header. Fix: "(name, username, role badge, timestamp)".
+11. **Minor, optional.** `specs/stage-1.md:161` covers `feature/...` and `fix/...` branches, but not `docs/...` branches like this one. Fix: add "Docs-only changes go on a `docs/...` branch with the same review steps."
+12. **Minor, optional.** The list in `specs/stage-1-checks.md:19` of what the full read fixed is incomplete. It leaves out the Post 3 description, the section 2.2 Navbar and like/comment lines, the Profile entry trigger, and the persona and routing wording. Fix: add them, or say "including". Once Findings 1-4 are fixed, the row's "match what was built: PASS" is fully true.
+
+### Verdict
+
+APPROVED
+
+All 6 checklist items pass, and all 6 review-2 findings are fixed. Every changed spec line matches `src/` and the git history. The 12 findings above are Minor. Fix Findings 1-4 before merge so that `specs/stage-1-checks.md:19` is accurate. Findings 5-12 are optional.
