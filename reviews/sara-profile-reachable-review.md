@@ -75,3 +75,81 @@ No blocking findings.
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: fix/sara-profile-reachable (Review 2)
+
+- **Reviewed commit:** 350b0f5
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 145 passed, 0 failed`; at 320x700 `RESULT: 49 passed, 0 failed`)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context:** branch `fix/sara-profile-reachable`. Commits since `main`: 36d1a9c, 1cf09d2, a3625e5, 350b0f5. The diff touches 7 files, 130 insertions and 35 deletions. The fix commits (a3625e5^..HEAD) change only `tests/navigation-headed.sh`, `specs/stage-1-checks.md` and the two reviewer files. The working tree was clean before and after the review.
+- **TypeScript:** `npx tsc --noEmit` returned `tsc-exit=0` with no output.
+- **Build:** `npm run build` returned `build-exit=0` with "37 modules transformed". The log has 0 lines matching `error|warn`.
+- **Dependencies:** `dependencies` = `react` 19.3.1 and `react-dom` 19.3.1. `devDependencies` = `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript`, `vite`. Non-relative imports in `src/`: 17 x `react` and 1 x `react-dom/client`, nothing else. `grep dangerouslySetInnerHTML src` found nothing (exit 1).
+- **Verify 1, history lists:** I worked out the history from the code. `Link` calls `navigate(to, replace)` with `replace = false` by default, which runs `history.pushState` (`src/router/useRouter.ts`). `BackToFeedLink` (`a.back-btn`), `a.brand-logo`, `a.comment-btn`, `a.post-body-link`, `a.post-author-link` and `a.comment-author-link` are all `Link` elements without `replace`. The only `replace` is the profile URL case fix in `ProfilePage.tsx:21-26`, and it does not fire for the lowercase usernames in the chain.
+  - Resulting history: E0 `/`, E1 p4, E2 sara, E3 `/` (Back to Feed pushes), E4 p1. Step 06 Back goes to E3. Step 07's push drops the old E4 and adds a new E4 p1. Then E5 elena, E6 p2, E7 elena, E8 alex, E9 `/`, E10 long-name, E11 `/`, E12 p3.
+  - That is 13 entries, the same as the script comment.
+  - 12 x Back from E12 gives `/ long / alex elena p2 elena p1 / sara p4 /`, which equals `back_paths` (`tests/navigation-headed.sh:223`).
+  - 12 x Forward from E0 gives `p4 sara / p1 elena p2 elena alex / long / p3`, which equals `forward_paths` (`:226`).
+  - The run agrees: `PASS  Back 10 (path=/profile/sara_codes ...)`, `PASS  Back 11 (path=/posts/p4 ...)`, `PASS  Back 12 (path=/ ...)`, all with `marker=1`.
+- **Verify 2, counts against the code:**
+  - Click chain: steps 01-15, so 15.
+  - Back and Forward: `{0..11}` twice, so 12 + 12 = 24.
+  - Direct links: the `for p in` list at `:231` has 8 paths (5 real screens, 3 Not Found).
+  - Per size: 1 + 15 + 24 + 8 = 48. Three sizes give 144, plus 1 console = 145. Screen steps: 47 x 3 = 141. At 320x700: 48 + 1 = 49.
+  - Log counts from the default run: 45 click-chain PASS lines, 72 Back/Forward, 24 direct links and 3 viewport. 45 + 72 + 24 = 141.
+  - Unique `path=` values in the log: 12.
+  - `specs/stage-1-checks.md:43-49`, the script header (`:7-9`) and both reviewer files (12 routes) all match these numbers.
+- **Verify 3, stale totals:** I grepped the 39 tracked files outside `reviews/` (lockfile excluded) for 112, 115, 108, 111, 103, 99, 34, 35, 37, 38, 39, 21, `7 direct`, `7 x Back/Forward`, `14 / 14`, `7 / 7`, `12 / 12`, `12-step`, `21 in total`, `11 route`. What remains:
+  - The historical manual "7 x Back" check (`specs/stage-1-checks.md:27`). It now also points to the 15-step walk in the test, which is correct.
+  - "The 11 routes in the layout table below" (`:28`). The Display table does have 11 rows, so this is correct.
+  - `likesCount: 38` in mock data and SVG path numbers, which are unrelated.
+  - No stale test totals remain.
+- **Verify 4, navigation test:** `HEADED=0 tests/navigation-headed.sh` exited 0 with `RESULT: 145 passed, 0 failed` and 0 `FAIL` lines. All 141 screen steps show an empty `sideways=`. `HEADED=0 SIZES="320x700" tests/navigation-headed.sh` exited 0 with `RESULT: 49 passed, 0 failed` and 0 `FAIL` lines.
+- **Verify 5, follow-up wording (`specs/stage-1-checks.md:207`):** it matches `src/context/AppContext.tsx`.
+  - The storage keys are `devpulse_posts_v1`, `devpulse_likes_v1` and `devpulse_comments_v1` (`:23-27`).
+  - The comments state uses the saved value whenever the key exists, and falls back to `INITIAL_COMMENTS` only when it is missing (`:57-64`). So a browser with old saved data does not get comment `c4`.
+  - `resetToDefaultMockData` removes the keys and restores the mock data (`:202-213`). The Navbar button for it shows the text "Reset".
+  - The card count comes from the comments (`enrichPost`, `:112`), so an old saved `commentsCount: 0` on p4 has no effect.
+- **Verify 6, text hygiene:** the added lines outside `reviews/` have 0 non-ASCII characters (which rules out em dashes), 0 home paths and 0 email addresses. No personal names were found.
+- **Sideways check:** the three-part `eval` returned `"none"` on 24 of 24 route and width pairs: `/`, `/posts/p1`, `/posts/p3`, `/posts/p4` and the 4 profiles, at 1280x800, 768x1024 and 375x667. Each had exactly 1 `h1` with the expected text.
+- **Touch targets at 375px (`get box` and `getBoundingClientRect`):**
+  - On `/posts/p4`: `a.back-btn` 141x44, `a.comment-author-link` (Sara) 138x44, comment submit 44x44, like 244x44.
+  - Feed card for p4: like 149x44, comment link 149x44.
+- **Router:**
+  - From `/` I clicked p4's text, then Sara Lin through snapshot ref `@e14`. The screen showed `/profile/sara_codes | Sara Lin`.
+  - Back took me to `/posts/p4`, then to `/`. Forward took me to `/posts/p4`, then to `/profile/sara_codes`. The marker stayed `true` the whole time, so nothing reloaded.
+  - Opening `/profile/sara_codes` and `/posts/p4` directly and then reloading showed the same screen with `marker=false`, which proves a real reload.
+- **Edge cases at 375px:**
+  - The long name `h1` is 46px high with scrollWidth 309 = clientWidth 309, and its right edge is at 342.
+  - Elena's avatar is `role=img` with label "Elena Rostova avatar" and text `ER`.
+  - On `/posts/p2`, 0 paragraphs are wider than their box.
+  - Sara's profile shows "No posts yet". `/posts/p3` shows "Discussion (0)" and "No comments yet. Start the conversation!".
+  - With `devpulse_posts_v1 = []` the feed shows "No pulses found". After clearing storage it shows 4 posts again.
+  - `/posts/p4` shows "Discussion (1)" with Sara's comment linking to `/profile/sara_codes`.
+- **Console (session `code-review`, after all navigation):** 126 lines: 84 `[debug]` (Vite "connecting..."/"connected" messages) and 42 `[info]` (React DevTools download banner). 0 warnings and 0 errors. `errors` was empty. The Vite server log had 0 lines matching `warn|error`. The navigation test's own console check also passed.
+- **Dev server:** started only with `npx vite --port 3000 --strictPort`. It listened on `[::1]:3000`, which is localhost only.
+- **Cleanup:** `agent-browser --session code-review close` printed "Browser closed". `kill` of the saved PID exited 0. Afterwards `lsof` found no listener on port 3000 (exit 1) and `curl` returned `000`. The navigation test closes its own `devpulse-nav` session through its exit trap.
+- **Skipped:** none of the listed routes. `/posts/p2` was checked as part of the edge cases.
+
+### Findings & Feedback
+
+1. **Minor:** `reviews/sara-profile-reachable-review.md:43` and `:46` contain the non-ASCII character `≤`. They come from the Review 1 report, which was saved word for word, not from the fix commits. Nothing to change unless the project wants ASCII-only review files. In that case, write `<=` in future reports.
+2. **Minor:** the Display table in `specs/stage-1-checks.md` (lines 55-67) still lists the 11 routes measured at the time, without `/posts/p4`. The text around it describes that table correctly, and `/posts/p4` is now covered by the navigation test at every size. Optional: add a note under the table that `/posts/p4` is covered by the headed test.
+
+### Verdict
+
+APPROVED
