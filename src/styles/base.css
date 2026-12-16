@@ -259,4 +259,14 @@
     min-width: 44px;
     justify-content: center;
   }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .brand-logo {
+    min-height: 44px;
+  }
 }

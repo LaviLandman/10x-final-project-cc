@@ -111,6 +111,7 @@
 }
 
 .filter-chip {
+  flex-shrink: 0; /* keep full label width; the filter bar scrolls instead */
   font-size: 0.8rem;
   font-weight: 500;
   padding: 0.35rem 0.85rem;
