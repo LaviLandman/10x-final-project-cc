@@ -134,9 +134,13 @@
   border-radius: var(--radius-full);
   object-fit: cover;
   display: block;
+  flex-shrink: 0; /* keep a circle next to long names */
+  /* Placeholder while the remote photo loads (same look as the initials badge) */
+  background: linear-gradient(135deg, #475569, #334155);
 }
 
 .avatar-fallback {
+  flex-shrink: 0; /* keep a circle next to long names */
   border-radius: var(--radius-full);
   background: linear-gradient(135deg, #475569, #334155);
   border: 1px solid rgba(255, 255, 255, 0.1);
