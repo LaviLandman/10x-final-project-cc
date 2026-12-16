@@ -201,3 +201,127 @@ All review 1 findings 2-10 are verified as resolved (see Evidence). Finding 11 n
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 3
+
+### Review Summary: feature/feed-screen
+
+- **Reviewed commit:** 67741d4
+- **Date:** 2026-12-16
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop and 375px):** PASS
+- **Router & Deep Links:** PASS (checked for `/` and for URL changes driven by links. The Post and Profile screens are still placeholders on this branch, so I skipped their content checks.)
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+
+### Evidence
+
+- **Context:**
+  - The branch is `feature/feed-screen`. `git log main..HEAD` shows 5 commits, and HEAD is `67741d4 fix(feed): stop filter chips shrinking; 44px navbar links on phones`.
+  - `git diff --stat main...HEAD` shows 9 files, +799/-3.
+  - The latest commit changes only 2 CSS files (+11 lines):
+    - `src/styles/Feed.css:114` adds `flex-shrink: 0` to `.filter-chip`.
+    - `src/styles/base.css:263-270` gives `.nav-link` `inline-flex` and `min-height: 44px`, and gives `.brand-logo` `min-height: 44px`, inside the 640px media block.
+  - I read the full diff, `Avatar.tsx`, the `avatarUrl` entries in `mockData.ts`, `base.css` and reviews 1 and 2.
+- **TypeScript:** `npx tsc --noEmit` returned `TSC_EXIT=0` with no output.
+- **Build:** `npm run build` returned `BUILD_EXIT=0`: "29 modules transformed", JS 238.35 kB (74.90 kB gzip), CSS 9.61 kB. `git check-ignore dist` matched. After the review, `git status --porcelain` returned 0 lines.
+- **Dependencies:**
+  - `dependencies` contains only `react` and `react-dom` (19.3.1).
+  - `devDependencies` contains only `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` and `vite`.
+  - The only non-relative imports in `src/` are `'react'` (12) and `'react-dom/client'` (1).
+  - A grep for `dangerouslySetInnerHTML|innerHTML|eval(` returned exit 1 (no matches).
+- **Dev server and browser:**
+  - Port 3000 was free before start (`lsof` exit 1). Vite returned `HTTP=200`, and the Vite log has 0 error or warning lines.
+  - Tools: agent-browser 0.45.1 with Chrome for Testing (`Chrome/159.0.0.0`).
+  - I ran `localStorage.clear()` and `reload` before the checks.
+- **Review 2, finding 1 (Blocking), filter chips at 375px: resolved.**
+  - All 14 chips have computed `flexShrink: "0"`.
+  - `chipsClipped = 0`: every chip has scrollWidth <= clientWidth. For example, `All Pulses (4)` is 108/108, `#Quantization` 113/113 and `#Benchmarking` 123/123.
+  - Every chip is 44px tall (for example `get box .filter-chip` returned 110.25x44). Overlapping neighbours: `0`.
+  - `.feed-filter-bar` has `overflow-x: auto` and scrolls on its own (scrollWidth 1465 vs clientWidth 351). Setting its `scrollLeft=500` left `window.scrollX` at `0`, and the page check stayed `true` (375/375).
+  - Screenshot at 375x667:
+    - The navbar shows the logo, `Feed`, the Reset icon button and the round profile avatar.
+    - The composer tag pills wrap onto 2 rows of round-ended 44px pills.
+    - The filter row shows full pill-shaped chips `All Pulses (4)`, `#AI` and `#Quantization`, with `#Benc...` cut off at the right edge of the scroll container. Nothing overlaps and no label is squeezed.
+    - The first post card starts below, with no page-level overflow.
+- **Review 2, finding 2, navbar at 375px: resolved.** `get box .nav-link` (`Feed`) returned 57.97x44. `get box .brand-logo` returned 137.69x44.
+- **All touch targets at 375px (all >= 44x44):**
+
+  | Control | Size (WxH) |
+  | :--- | :--- |
+  | `.like-btn` (x4) | 148.5x44 |
+  | `.comment-btn` (x4) | 148.5x44 |
+  | Publish button | 148.4x44 |
+  | `Clear filter` | 109.9x44 |
+  | `.filter-chip` | 49.8x44 to 127.1x44 |
+  | `.tag-pill` | 44x44 to 111.7x44 |
+  | Navbar Reset `.nav-action-btn` | 44x44 |
+  | Profile badge `.nav-profile-pill` | 44x44 |
+  | `.nav-link` | 58x44 |
+  | `.brand-logo` | 137.7x44 |
+  | `.post-author-link` | 317x44 (317x91.2 for the long name) |
+
+- **Desktop 1280x800:**
+  - `scrollWidth <= innerWidth` was `true` (1280/1280).
+  - The values are the same as in review 2: chip height 28.2, `All Pulses (4)` 110.3 wide with 108/108, tag pills 25 tall, `Feed` 58x37.6, brand 137.7x38.9. The filter bar is 1465 vs 768.
+  - The screenshot shows pill chips in one scrolling row, avatar photos loaded and the layout unchanged. I re-checked at the end: `true`, chip height 28.19.
+- **Avatar image question (the open question from the caller):**
+  - **Cold load in a fresh browser:** I checked right after `open` at 375px, before any wait. All 5 `img.avatar-img` had `complete:false, naturalWidth:0`. A screenshot at that moment shows empty circles: only the profile pill border is visible, and the composer and post avatars are blank.
+  - **After about 1 second:** all 5 had `complete:true, naturalWidth:150`.
+  - **Network timing:** the `performance` entries for the 2 unsplash URLs show durations of 314 ms and 318 ms, with 7033 B and 5932 B transferred.
+  - **Screenshot after the wait:** all photo avatars render.
+  - **Conclusion:** the images load after a short delay. They do not fail, so the initials fallback correctly does not appear.
+  - **Failure path:** I pointed the first card's `img.src` at an unresolvable host (in-page only, no file change). After about 2 s, React replaced it with `DIV.avatar-fallback avatar-md`, `role="img"`, `aria-label="Alex Rivera avatar"`, text `AR`. So the `onError` fallback works.
+  - **Tool artifact, not an app bug:** `screenshot --full` at 375px produced a 2666px image that repeats the first viewport 4 times.
+- **Composer whitespace guard:** After filling 5 spaces, the button had `disabled: true`. Pressing Enter and calling `form.requestSubmit()` both left the card count at `4`.
+- **Composer limit:** A `fill` with 2100 characters gave `value.length 2000`, `maxLength 2000` and the counter `2000 / 2000 characters`. agent-browser printed `value_truncated ... at most 2000`.
+- **Post creation:** I filled two lines (counter `17 / 2000 characters`) and clicked Publish.
+  - The card count went to `5`. The new card is `post-p-1797413982515` with text `"line one\nline two"`, tags `["#AI"]` and time `Just now`.
+  - The textarea was cleared, the counter reset to `0 / 2000 characters`, the chip read `All Pulses (5)`, and localStorage held 5 posts.
+- **Like toggle on p1:** It went from `["false","14",false,"/"]` to `["true","15",true,"/"]` and back to `["false","14",false,"/"]`.
+  - I also liked p3, went to `/posts/p3` and pressed Back: it showed `aria-pressed="true"`, count `8`.
+- **Tag filter:**
+  - `#Cloud` showed only `post-p3`, with `#Cloud` pressed.
+  - Clicking `#Cloud` again restored 5 posts with `All Pulses (5)` pressed.
+  - `#AI` showed the new post and `post-p1`.
+  - `All Pulses` restored all 5 posts.
+- **No-match empty state:** I injected a post tagged `ReviewOnly`, selected `#ReviewOnly`, then clicked navbar Reset.
+  - Result: 0 cards and "No pulses found / No posts currently match the #ReviewOnly topic filter. / Clear filter". `Clear filter` measured 109.9x44, and overflow was `true`.
+  - Clicking `Clear filter` restored 4 cards with `All Pulses (4)` pressed.
+- **Zero-posts empty state:** With `devpulse_posts_v1 = []` and a reload, the page shows "No pulses found / The community feed is currently clear. Be the first to publish a pulse!" and `All Pulses (0)`. Overflow was `true` at both 375 and 1280.
+- **Long name:**
+  - 375px: "Dr. Bartholomew Montgomery-Wellington III" wraps (height 45.6, right edge 346, inside the card at 12 to 363).
+  - 1280px: it fits on one line (height 22.8, right edge 657.7, card right edge 1024).
+- **Long post p2:** It uses `white-space: pre-line`.
+  - 375px: the text right edge is 346 vs the card right edge 363, with scrollWidth 317 = clientWidth 317.
+  - 1280px: the text right edge is 1003 vs 1024, with 726/726.
+- **Missing avatar:** Elena's `.avatar-fallback` has `role="img"`, `aria-label="Elena Rostova avatar"`, text `ER`, an inner span with `aria-hidden="true"` and width 44, at both widths.
+- **Router:**
+  - **p1 body link:** it opened `/posts/p1` (Post placeholder). Back returned to `/` with 4 cards, Forward to `/posts/p1`, and Back to `/` again.
+  - **Elena's author link:** it opened `/profile/elena_dev`. Back returned to `/` (4 cards) and Forward to `/profile/elena_dev`.
+  - **p3 comment link:** it opened `/posts/p3`, and Back returned to `/`.
+  - **Navbar links via `snapshot -i` refs:** the profile badge (`@e49`) went to `/profile/alex_ai`, and `Feed` (`@e47`) went to `/`. Back went to `/profile/alex_ai` and Forward to `/`.
+  - **Deep links:** `open` plus `reload` rendered the same screen both times for `/` (4 cards), `/posts/p1` and `/posts/p3` ("Post" placeholder), and `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington` and `/profile/sara_codes` ("Profile" placeholder).
+- **Skipped:** content, edge-case and touch-target checks on `/posts/p1`, `/posts/p3`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington` and `/profile/sara_codes`. These routes still render placeholders on this branch.
+- **Console:**
+  - `console` returned 63 lines, and `grep -ciE "^\[(error|warn|warning)\]"` returned `0`. `errors` returned empty.
+  - I ignored only the info banner "Download the React DevTools for a better development experience" (21) and the debug lines `[vite] connecting...` / `[vite] connected.` (21 each).
+  - The console buffer covers the session after the browser restart for the cold-load avatar test. That includes all the regression, router and deep-link steps.
+- **Cleanup:** `agent-browser --session code-review close` printed "Browser closed". I killed the Vite PID from the pid file. `lsof -nP -iTCP:3000 -sTCP:LISTEN` then returned exit 1, so nothing is listening on port 3000.
+
+### Findings & Feedback
+
+1. **Minor. Avatars are blank while loading**, at `src/styles/base.css:133-137` (`.avatar-img`) and `src/components/Avatar.tsx:24-31`.
+   - **Problem:** On a cold load, the remote avatar images take about 315 ms. Until they arrive, `.avatar-img` has no background, so it renders as an empty transparent circle. This explains the "empty circles" in the earlier screenshot. The images do not fail, and the `onError` initials fallback works when an image does fail.
+   - **Fix:** Give `.avatar-img` a placeholder background, for example the same gradient as `.avatar-fallback` (`background: linear-gradient(135deg, #475569, #334155)`). This does not block the merge.
+   - **Optional:** Consider dropping `loading="lazy"` for the above-the-fold navbar and composer avatars.
+
+All review 1 and review 2 findings are verified as resolved (see Evidence). I found no new defects in the diff.
+
+### Verdict
+
+APPROVED
