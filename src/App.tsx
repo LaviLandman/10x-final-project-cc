@@ -4,8 +4,10 @@ import { Router } from './router/Router';
 import { useRouter, matchPath } from './router/useRouter';
 import { Link } from './router/Link';
 import { Navbar } from './components/Navbar';
+import { FeedPage } from './pages/FeedPage';
 import './index.css';
 import './styles/base.css';
+import './styles/Feed.css';
 
 /**
  * Temporary placeholder for screens that are built on their own feature branch.
@@ -25,7 +27,7 @@ const AppRoutes: React.FC = () => {
 
   // Route: Feed
   if (path === '/') {
-    return <ScreenPlaceholder title="Feed" route="/" />;
+    return <FeedPage />;
   }
 
   // Route: Post Detail (/posts/:id)
