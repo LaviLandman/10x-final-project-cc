@@ -134,6 +134,8 @@
   border-radius: var(--radius-full);
   object-fit: cover;
   display: block;
+  /* Placeholder while the remote photo loads (same look as the initials badge) */
+  background: linear-gradient(135deg, #475569, #334155);
 }
 
 .avatar-fallback {
