@@ -87,9 +87,9 @@
 | displayName: string |            | content: string       |
 | bio: string         |            | tags: string[]        |
 | avatarUrl?: string  |            | createdAt: string     |
-| role: string        |            | likesCount: number    |
-| joinedAt: string    |            | commentsCount: number |
-+---------------------+            +-----------------------+
+| role: string        |            +-----------------------+
+| joinedAt: string    |
++---------------------+
 
 +---------------------+            +-----------------------+
 |       Comment       |            |         Like          |
@@ -126,8 +126,7 @@
    - `content`: Plain text with line breaks (multiple paragraphs and numbered lines are kept as typed). No markdown or code highlighting.
    - `tags`: Array of category tags (e.g. `["React", "TypeScript", "AI"]`).
    - `createdAt`: ISO 8601 timestamp string.
-   - `likesCount`: Numerical tally of likes.
-   - `commentsCount`: Number of comments. The screens count the post's comments when they display it, so the number always matches the comment list.
+   - A post stores no like or comment count. The screens count the post's `Like` and `Comment` records when they show it, so each count always matches its records (one source of truth).
 
 3. **Comment:** Represents responses attached to a post.
    - `id`: Unique comment identifier (e.g. `c1`, `c2`).
@@ -155,4 +154,4 @@
 - **Styling Rationale (Pure Modern CSS, plain global stylesheets):**
   - Zero dependencies on CSS preprocessors or utility frameworks. Design tokens in `src/index.css`, shared components (navbar, avatars, cards, buttons, empty states) in `src/styles/base.css`, and one stylesheet per screen in `src/styles/`.
   - Uses CSS custom properties for cohesive design tokens (colors, spacing, shadows, borders) and Flexbox layouts, with `@media (max-width: 640px)` overrides for phones.
-- **Database (Stage 2 Target): PostgreSQL:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments, and transactional integrity for like counters.
+- **Database (Stage 2 Target): PostgreSQL:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments. The `likes` and `comments` tables stay the source of truth for the counts, with one like per user per post (a unique key on `userId` and `postId`). How the counts are read (counted per request, or a stored count kept in the same transaction as the record) is decided in the Stage 2 spec before coding.
