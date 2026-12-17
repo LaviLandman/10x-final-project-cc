@@ -22,10 +22,13 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment }) => {
             <span className="comment-author-name">{comment.author.displayName}</span>
             <span className="comment-author-username">@{comment.author.username}</span>
           </Link>
-          <span className="comment-separator">·</span>
-          <time dateTime={comment.createdAt} className="comment-timestamp">
-            {formatRelativeTime(comment.createdAt)}
-          </time>
+          {/* The dot and the time wrap as one unit; on phones the dot is hidden (see .meta-time) */}
+          <span className="meta-time">
+            <span className="comment-separator" aria-hidden="true">·</span>
+            <time dateTime={comment.createdAt} className="comment-timestamp">
+              {formatRelativeTime(comment.createdAt)}
+            </time>
+          </span>
         </div>
 
         <p className="comment-text">{comment.content}</p>

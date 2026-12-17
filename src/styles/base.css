@@ -275,8 +275,25 @@
   background-color: var(--bg-surface-hover);
 }
 
+/* "· 4h ago" after a name or role: the dot and the time never wrap apart */
+.meta-time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
 /* Mobile Viewport Adaptations (shared) */
 @media (max-width: 640px) {
+  /* On phones the time gets its own line and the dot is hidden, so a dot never starts a line */
+  .meta-time {
+    flex-basis: 100%;
+  }
+
+  .meta-time > [aria-hidden='true'] {
+    display: none;
+  }
+
   .nav-btn-text {
     display: none;
   }
