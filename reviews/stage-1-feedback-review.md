@@ -101,3 +101,98 @@ The code itself is correct. Counts come only from the records, and no path write
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: fix/stage-1-feedback
+
+- **Reviewed commit:** ce78f47
+- **Date:** 2026-12-17
+- **Review type:** Full
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Zero-Dependency Adherence:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 145 passed, 0 failed`)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+- **Context:** `git diff --name-only --no-renames main...HEAD` lists 11 files: `reviews/stage-1-feedback-review.md`, `specs/product.md`, `specs/stage-1-checks.md`, `specs/stage-1.md`, `src/components/CommentCard.tsx`, `src/components/PostCard.tsx`, `src/context/AppContext.tsx`, `src/data/mockData.ts`, `src/pages/PostDetailPage.tsx`, `src/styles/base.css`, `src/types/index.ts`. None is an instruction file, so no rule change check is needed. Some files are not Markdown, so this is a full review. There are 9 commits, from 1e6611e to ce78f47. Review 2 focuses on ce78f47, which changes 7 files (19 insertions, 8 deletions), and then repeats the full checks.
+- **Fix 1 (widest chip):** `specs/stage-1-checks.md:226` now reads "the widest chip, `#WebStandards`, is 127px". At 1280px the three widest chips measured `#WebStandards 127, #Benchmarking 125, All Pulses (20) 118`, and `ThreatModeling present: false`. A grep for `ThreatModeling` or `134px` in the tracked files outside `reviews/` finds nothing.
+- **Fix 2 (filter bar heights):** `specs/stage-1.md:25` now gives 6 lines (304px) at 414px, 7 lines (356px) at 375px and 360px, and 8 lines (408px) at 320px. Measured (19 chips at every width):
+  - 414px: `bar 304px, 6 lines, first post top 829`
+  - 375px: `bar 356px, 7 lines, first post top 881`
+  - 360px: `bar 356px, 7 lines, first post top 932`
+  - 320px: `bar 408px, 8 lines, first post top 991`
+  - A grep for `252px` outside `reviews/` finds nothing, so the old figure is not left anywhere.
+- **Fix 3 ("pulse" follow-up):** `stage-1-checks.md:224` now ends "(From [stage-1-polish-review.md](../reviews/stage-1-polish-review.md), finding 2.)". The file exists, and its finding 2 is the "pulse" wording finding (`reviews/stage-1-polish-review.md:122`).
+- **Note 6 (the 777px figure):** I repeated the measurement at 375x667 by removing the `#MLOps`, `#Security`, `#Rust`, `#Mobile` and `#SRE` chips on the page. The result was `5 removed, 14 left, bar 252, first post 777`. `main`'s mock data has 13 distinct tags, so `main` has 14 chips with "All Pulses". The figure is correct.
+- **Fix 4 (old storage keys):** `AppContext.tsx:30-31,70-76` adds a mount-only `useEffect` (`[]` deps, inside try/catch) that removes `devpulse_posts_v1`, `devpulse_likes_v1` and `devpulse_comments_v1`. These are exactly the keys on `main` (`git show main:src/context/AppContext.tsx` lines 24-26). Browser test:
+  - I set the three `_v1` keys and an unrelated `devpulse_other` key. I also added an extra like record (`lx` on p14) to `devpulse_likes_v2`, then reloaded.
+  - Keys after the reload: `devpulse_comments_v2,devpulse_likes_v2,devpulse_other,devpulse_posts_v2 | 67 | 20 | 43 | true`.
+  - So the `_v1` keys are gone. The `_v2` data is untouched (67 likes including `lx`, 20 posts, 43 comments). The unrelated key is kept.
+  - `/posts/p14` then showed `1 true`, so the saved `_v2` like was still used.
+- **Fix 5 (`.meta-dot`):** `base.css:298` now uses `.meta-dot { display: none; }` inside `@media (max-width: 640px)`. All three dots carry `meta-dot` (`CommentCard.tsx:27`, `PostCard.tsx:36`, `PostDetailPage.tsx:60`). `.post-separator` (`Feed.css:208`) and `.comment-separator` (`PostDetail.css:156`) set no `display`, so nothing overrides the rule. Measured:
+  - `/posts/p1`, 1280px, 768px and 641px: `3 dots`, every dot `block`, and dot top = time top (for example `dotTop738=timeTop738` at 768px and `dotTop823=timeTop823` at 641px).
+  - `/posts/p1`, 640px and 375px: every dot `none`, and each time starts below the element before it (`top977/prevBottom970` for the long-name comment at 375px).
+  - `/`: `20 dots block sameLine=true ws=nowrap` at 1280px, 768px and 641px, and `20 dots none` at 640px and 375px.
+  - Every `aria-hidden` child of `.meta-time` has the `meta-dot` class (`true`).
+- **TypeScript:** `npx tsc --noEmit` gave exit 0 with no output.
+- **Build:** `npm run build` gave exit 0 (`37 modules transformed`, `built in 63ms`).
+- **Dependencies:** `package.json` lists only `react` and `react-dom` 19.3.1 as runtime dependencies. The devDependencies are `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `typescript` and `vite`. `git diff main...HEAD -- package.json package-lock.json` is empty. The only non-relative imports in `src/` are `'react'` (17) and `'react-dom/client'` (1). There are 0 uses of `dangerouslySetInnerHTML`.
+- **Single source of truth (re-check):** on `/posts/p1` the like count went `5 false recs=66`, then `6 true recs=67` after the click, `6 true recs=67` after a reload, and `5 false recs=66` after unliking. `JSON.parse(localStorage.devpulse_posts_v2).some(p => 'likesCount' in p || 'commentsCount' in p)` gave `false`.
+- **Sideways check:** I ran the three-part check from my instructions on 33 routes at 1280x800, 768x1024, 375x667 and 320x700:
+  - The routes: `/`, `/posts/p1` to `/posts/p20`, all 9 profiles, `/posts/nope`, `/profile/nobody` and `/nope`.
+  - Result: `sideways: 132/132 none`.
+- **Touch targets at 375px:** an `eval` over every visible link, button, input and textarea gave `small=none` on 10 routes: `/` (111 controls), `/posts/p1`, `/posts/p3`, `/posts/p10`, four profiles plus `grace_sre`, and `/posts/nope`. `get box` on `/posts/p1` gave:
+  - `.back-btn` 141x44
+  - `.like-btn` 242x44
+  - `button[type=submit]` 44x44
+- **Router (manual, 375px, with a page marker set):**
+  - I clicked from `/profile/grace_sre` to `/posts/p15` (`Post by Grace Okafor`), went Back to `/profile/grace_sre`, then Forward to `/posts/p15`.
+  - I clicked the comment author to `/profile/priya_ml`, went Back to `/posts/p15`, then clicked "Back to Feed" to `/`.
+  - The marker stayed `m=1` the whole way, so there was no reload.
+  - Deep links `/posts/p10`, `/profile/tomas_rs` and `/posts/p19` show the same heading after `open` and after `reload` (for example `Post by Marco Bellini`).
+- **Edge cases (375px):**
+  - Tomas: `avatar-fallback avatar-lg | TN | role=img | label=Tomas Novak avatar`.
+  - Long name heading: `41 chars, h 46, right 342<=375`, so it wraps inside the window.
+  - Grace's post times: `["Dec 9, 2026","Dec 5, 2026","Nov 22, 2026"]` (full dates).
+  - Sara: `No posts yet Sara Lin hasn't published any pulses to the community feed yet.`
+  - `/posts/p3`: `Discussion (0) / No comments yet. Start the conversation!`
+  - Feed: `20 cards, longest text 817, overflowing 0`.
+- **Navigation test:** with the dev server running, `HEADED=0 tests/navigation-headed.sh` gave exit 0, `PASS  console: 0 warnings, 0 errors` and `RESULT: 145 passed, 0 failed`, with no FAIL lines.
+- **Console:** `agent-browser --session code-review console` returned 504 lines, all of them ignored banners:
+  - 168 x `[info]` React DevTools download banner
+  - 168 x `[debug] [vite] connecting...`
+  - 168 x `[debug] [vite] connected.`
+  - There were 0 warnings and 0 errors. `errors` was empty, and the Vite log has no error or warning lines.
+- **Cleanup:**
+  - `agent-browser --session code-review close` printed `Browser closed`.
+  - I stopped the dev server by its pid and its child process. `lsof -iTCP:3000 -sTCP:LISTEN` gave exit 1, so nothing is listening.
+  - `agent-browser session list` printed `No active sessions`, and `git status --short` is empty.
+  - The server had listened on `[::1]:3000` only (no `--host`).
+
+### Findings & Feedback
+
+All five findings from review 1 are fixed and verified, and note 6 is confirmed by re-measurement. The fixes introduced no regressions.
+
+1. **Minor. `src/components/CommentCard.tsx:25`.** The comment says "on phones the dot is hidden (see .meta-time)". The rule that hides the dot is now `.meta-dot` (`base.css:298`). The comment is not wrong, because the explanation sits next to `.meta-time`, but it no longer points straight at the rule.
+   - Optional fix: "(see .meta-time and .meta-dot in base.css)".
+2. **Minor. `src/context/AppContext.tsx:30,70`.** "Removed once at startup" means once per app load. The effect runs on every mount (twice in development under StrictMode). It does nothing when the keys are absent, so this is harmless.
+   - No change needed. Optionally, reword the comment to "removed at startup".
+
+The code is otherwise correct:
+- The new effect follows the hook rules (top-level, constant deps, storage errors caught).
+- Only the `_v1` keys are touched.
+- The decorative dot keeps `aria-hidden`, and layout no longer depends on that attribute.
+- Mock data stays in `src/data/mockData.ts`.
+
+### Verdict
+
+APPROVED
