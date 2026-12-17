@@ -46,8 +46,6 @@ export const INITIAL_POSTS: Post[] = [
     content: `Just wrapped up benchmarking 4-bit vs 8-bit quantization on local edge devices.\n\nThe surprising outcome: for reasoning tasks under 14B parameters, AWQ quantization preserved 98.4% of evaluation perplexity while reducing VRAM memory footprints by 43%!\n\nAre you prioritizing memory bandwidth or raw token throughput in your local deployments?`,
     tags: ['AI', 'Quantization', 'Benchmarking'],
     createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(), // 45 minutes ago
-    likesCount: 14,
-    commentsCount: 2,
   },
   {
     id: 'p2',
@@ -55,8 +53,6 @@ export const INITIAL_POSTS: Post[] = [
     content: `Deep dive: Why we chose a zero-dependency client router for our high-criticality dashboard.\n\nThird-party routing suites frequently introduce unnecessary bundle bloat, complex context re-renders, and breaking API changes between major releases.\n\nBy leveraging the native Browser History API directly (pushState + popstate event listeners), we achieved:\n1. 0 KB external dependency footprint.\n2. Sub-millisecond route transitions.\n3. Complete transparency over deep-link hydration.\n4. Bulletproof Back/Forward browser history behavior.\n\nSometimes the best dependency is no dependency at all. Keep your foundational architecture simple and inspect what the standard web platform gives you for free.`, // Extreme long post edge case
     tags: ['Architecture', 'TypeScript', 'WebStandards', 'Performance'],
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), // 4 hours ago
-    likesCount: 38,
-    commentsCount: 1,
   },
   {
     id: 'p3',
@@ -64,8 +60,6 @@ export const INITIAL_POSTS: Post[] = [
     content: `Testing edge cache invalidation across 12 worldwide edge nodes using lightweight HTTP stale-while-revalidate headers. Consistent latency drops across all regions.\n\nNo comments yet on this exploratory pulse - feel free to chime in with your experience.`, // Tests zero comments edge case
     tags: ['Cloud', 'Networking', 'Edge'],
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(), // 18 hours ago
-    likesCount: 7,
-    commentsCount: 0,
   },
   {
     id: 'p4',
@@ -73,8 +67,6 @@ export const INITIAL_POSTS: Post[] = [
     content: `Pro-tip for building accessible interfaces in pure React: always verify your interactive controls respond cleanly to keyboard focus, preserve native tab order, and provide ARIA fallbacks for screen readers.`,
     tags: ['React', 'Accessibility', 'A11y'],
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 28).toISOString(), // 28 hours ago
-    likesCount: 9,
-    commentsCount: 1,
   },
 ];
 

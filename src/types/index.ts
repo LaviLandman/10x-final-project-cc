@@ -14,8 +14,6 @@ export interface Post {
   content: string;
   tags: string[];
   createdAt: string;
-  likesCount: number;
-  commentsCount: number;
 }
 
 export interface Comment {
@@ -33,8 +31,14 @@ export interface Like {
   createdAt: string;
 }
 
+/**
+ * A post as the screens show it. The counts are not stored on Post: they are
+ * counted from the Like and Comment records, so they can never disagree.
+ */
 export interface EnrichedPost extends Post {
   author: User;
+  likesCount: number;
+  commentsCount: number;
   isLikedByCurrentUser: boolean;
 }
 
