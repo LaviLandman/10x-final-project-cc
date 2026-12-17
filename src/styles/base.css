@@ -249,6 +249,11 @@
   line-height: 1.5;
 }
 
+/* The Not Found screens show the typed address: a long one must break, not scroll sideways */
+.empty-state-description code {
+  overflow-wrap: anywhere;
+}
+
 /* Back link (Post and Profile screens) */
 .back-nav-bar {
   display: flex;
