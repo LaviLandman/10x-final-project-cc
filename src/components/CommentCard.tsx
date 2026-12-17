@@ -24,7 +24,7 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment }) => {
           </Link>
           {/* The dot and the time wrap as one unit; on phones the dot is hidden (see .meta-time) */}
           <span className="meta-time">
-            <span className="comment-separator" aria-hidden="true">·</span>
+            <span className="comment-separator meta-dot" aria-hidden="true">·</span>
             <time dateTime={comment.createdAt} className="comment-timestamp">
               {formatRelativeTime(comment.createdAt)}
             </time>

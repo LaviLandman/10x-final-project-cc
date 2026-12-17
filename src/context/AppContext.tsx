@@ -27,6 +27,9 @@ const STORAGE_KEYS = {
   COMMENTS: 'devpulse_comments_v2',
 };
 
+// Keys of older versions: removed once at startup so they do not stay in the browser
+const OLD_STORAGE_KEYS = ['devpulse_posts_v1', 'devpulse_likes_v1', 'devpulse_comments_v1'];
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -63,6 +66,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return INITIAL_COMMENTS;
   });
+
+  useEffect(() => {
+    try {
+      OLD_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // Ignore storage security errors
+    }
+  }, []);
 
   // Sync mutations to localStorage
   useEffect(() => {

@@ -295,7 +295,7 @@
     flex-basis: 100%;
   }
 
-  .meta-time > [aria-hidden='true'] {
+  .meta-dot {
     display: none;
   }
 

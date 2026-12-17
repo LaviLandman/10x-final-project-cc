@@ -33,7 +33,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
             <div className="post-meta-sub">
               <span className="post-role-badge">{post.author.role}</span>
               <span className="meta-time">
-                <span className="post-separator" aria-hidden="true">·</span>
+                <span className="post-separator meta-dot" aria-hidden="true">·</span>
                 <time dateTime={post.createdAt} className="post-timestamp">
                   {formatRelativeTime(post.createdAt)}
                 </time>
