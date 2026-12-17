@@ -59,7 +59,14 @@ npm run build     # production build into dist/
 npm run preview   # serve the production build (http://localhost:4173)
 ```
 
-Navigation test in a visible browser window (needs [`agent-browser`](https://www.npmjs.com/package/agent-browser) installed globally, and `npm run dev` running in another terminal):
+Navigation test in a visible browser window (needs [`agent-browser`](https://www.npmjs.com/package/agent-browser) installed globally, and `npm run dev` running in another terminal). The app itself runs without it. Install it once per machine:
+
+```bash
+npm install -g agent-browser@0.45.1   # the version the recorded results used (the unscoped package, not @mastra/agent-browser)
+agent-browser install                 # download Chrome for Testing (on Linux: agent-browser install --with-deps)
+```
+
+Then run the test:
 
 ```bash
 tests/navigation-headed.sh            # desktop 1280x800, tablet 768x1024, phone 375x667

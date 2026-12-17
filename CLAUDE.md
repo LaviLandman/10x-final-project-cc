@@ -18,6 +18,13 @@ tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-
                             # BASE_URL=http://localhost:4173 tests the production build from npm run preview)
 ```
 
+The navigation test needs `agent-browser`, installed once per machine (not part of `npm ci`; the app runs without it):
+
+```bash
+npm install -g agent-browser@0.45.1  # the browser automation CLI (the unscoped package, not @mastra/agent-browser)
+agent-browser install                # download Chrome for Testing (on Linux: agent-browser install --with-deps)
+```
+
 ## Ground rules for the code
 
 - React 19 + TypeScript 7 + Vite 8, pinned to exact versions in `package.json`. No other runtime libraries.
