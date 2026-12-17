@@ -7,6 +7,7 @@ Results of the Stage 1 checklist and of every acceptance criterion in [`stage-1.
 - **Tools:** Node 24.15.0, npm 11.14.1, `agent-browser` 0.45.1 (Chrome for Testing 159), dev server `npx vite --port 3000 --strictPort` on localhost only. These checks ran headless (the browser reported `HeadlessChrome/159.0.0.0`). The navigation checks were later repeated in a visible window; see [Headed navigation test](#headed-navigation-test).
 - **Widths:** desktop 1280x800, phone 375x667, narrow phone 320x700.
 - **Data:** browser storage cleared before the run, so the run started from the mock data in `src/data/mockData.ts`.
+- **Update 2026-12-17 (`fix/stage-1-feedback`):** the mock data grew to 9 users, 20 posts, 43 comments and 66 like records, and the like and comment counts are now counted from the records. Only the checks whose facts changed were run again, on the dev server with storage cleared: AC-5, AC-6 and the `#Edge` filter (new numbers below), the 375px layout table (all 11 routes, plus `/profile/priya_ml`, `/profile/grace_sre`, `/profile/tomas_rs` and `/posts/p10`: one `h1` each, no side scroll, nothing under 44x44px), and the [navigation test](#headed-navigation-test) at all three sizes (145 passed, 0 failed). Every other row is from the 2026-12-16 run.
 
 Each check below was run by the agent with `agent-browser`, which measures the page in the browser (for example `document.documentElement.scrollWidth` against `innerWidth`, and the size of every link and button).
 
@@ -92,13 +93,13 @@ Layout at both widths, measured on every route:
 | **AC-2: Profile Navigation** | PASS | Clicking the author on a post card (avatar and name are one link), the author on the post screen, and a comment author name opens `/profile/:username` with that user's posts. |
 | **AC-3: Browser Back / Forward** | PASS | See "The browser's Back button works" above: Back and Forward retrace the history with no page reload. |
 | **AC-4: Page Refresh Persistence** | PASS | Reload on `/posts/p1` and `/profile/alex_ai` shows the same screen. |
-| **AC-5: Interactive Post Creation** | PASS | The publish button is disabled while the text is empty or only spaces. After publishing, the new post is first in the feed, the chip changes from `All Pulses (4)` to `All Pulses (5)`, and the post is still there after a reload. `Reset` brings back the original 4 posts. |
-| **AC-6: Interactive Like Toggle** | PASS | Feed, post p1: 14 and grey (`rgb(148, 163, 184)`), click: 15, red (`rgb(239, 68, 68)`), `aria-pressed="true"`; click again: 14 and grey (measured after the pointer leaves the button; while hovered, the hover style keeps it red). On `/posts/p1` the like is kept after a reload. |
+| **AC-5: Interactive Post Creation** | PASS | The publish button is disabled while the text is empty or only spaces. After publishing, the new post is first in the feed, the chip changes from `All Pulses (20)` to `All Pulses (21)`, and the post is still there after a reload. `Reset` brings back the original 20 posts. |
+| **AC-6: Interactive Like Toggle** | PASS | Feed, post p1: 5 and grey (`rgb(148, 163, 184)`), click: 6, red (`rgb(239, 68, 68)`), `aria-pressed="true"`; click again: 5 and grey (measured after the pointer leaves the button; while hovered, the hover style keeps it red). On `/posts/p1` the like is kept after a reload. |
 | **AC-7: Mobile Responsiveness** | PASS | See the layout table: no side scroll at 375px and 320px, all links and buttons at least 44x44px at 375px. That table measured the page only (see the note under it); the [Headed navigation test](#headed-navigation-test) found nothing that scrolls sideways, the page or anything inside it, at 768px, 375px and 320px. |
 | **AC-8: Edge-Case Handling** | PASS | See "A long name, a long post, and an empty state" above. |
 | **AC-9: Console Hygiene** | PASS | 0 warnings and 0 errors across the whole session. |
 
-Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click shows all 4 again; a reply on `/posts/p3` is saved without its outer spaces, the heading becomes `Discussion (1)`, and the feed card reads "View discussion with 1 comment".
+Extra behaviour checked: the `#Edge` tag filter shows 1 post (`/posts/p3`) and a second click shows all 20 again; a reply on `/posts/p3` is saved without its outer spaces, the heading becomes `Discussion (1)`, and the feed card reads "View discussion with 1 comment".
 
 ## Git and GitHub
 
@@ -133,7 +134,8 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 | `docs/reviewer-guard-fixes` (rule change check for every instruction file) | [reviewer-guard-fixes-review.md](../reviews/reviewer-guard-fixes-review.md) | 1 (text-only review, approved with 3 minor findings: 2 fixed in `docs/reviewer-name-guard`, 1 recorded as a known limit in `CLAUDE.md` step 6) | APPROVED |
 | `docs/reviewer-name-guard` (instruction file names in any letter case; a second `code-reviewer` agent is Blocking) | [reviewer-name-guard-review.md](../reviews/reviewer-name-guard-review.md) | 2 (text-only reviews: changes requested with 1 blocking and 2 minor findings, all fixed; approved with no findings) | APPROVED |
 | `docs/remove-pi-reviewer` (remove the Pi copy of the reviewer; Claude Code only) | [remove-pi-reviewer-review.md](../reviews/remove-pi-reviewer-review.md) | 1 (text-only review, approved with 1 optional minor finding: a local untracked `.agents/` folder, deleted afterwards) | APPROVED |
-| `docs/agent-browser-install` (install steps for the navigation test's `agent-browser`) | [agent-browser-install-review.md](../reviews/agent-browser-install-review.md) | see report | see report |
+| `docs/agent-browser-install` (install steps for the navigation test's `agent-browser`) | [agent-browser-install-review.md](../reviews/agent-browser-install-review.md) | 1 (text-only review, approved with 1 optional minor finding: the install line here lacks the Linux note; left as is) | APPROVED |
+| `fix/stage-1-feedback` (tutor feedback: likes and comments counted from their records, 20 posts, the middle dot) | [stage-1-feedback-review.md](../reviews/stage-1-feedback-review.md) | see report | see report |
 
 ### `git log --oneline --graph` (main at `be1e10d`, before `docs/sync-after-nav-tests` was merged)
 
@@ -220,8 +222,7 @@ Extra behaviour checked: the `#Edge` tag filter shows 1 post and a second click 
 
 ## Known follow-ups (not blocking Stage 1)
 
-- `addComment` in `src/context/AppContext.tsx` still adds 1 to the stored `commentsCount`, which is no longer shown because the count is derived from the comments. Harmless; remove it in Stage 2 when comments move to the database. (From [stage-1-polish-review.md](../reviews/stage-1-polish-review.md), finding 1.)
 - The word "pulse" is used on the feed and in two empty-state messages; elsewhere the app says "post". A wording choice, not a defect. (Same report, finding 2.)
-- A tag label too long for the filter bar is clipped on phones without an ellipsis ("..."), because the chip is a flex container there. No current tag comes close (the widest chip is 127px). Fix by wrapping the label in a `<span>` with `text-overflow: ellipsis` if free-form tags are added. (From [feed-filter-wrap-review.md](../reviews/feed-filter-wrap-review.md), review 2, finding 1.)
-- A browser that already saved the app's data before `fix/sara-profile-reachable` keeps its saved comments, so it does not show Sara's comment on `/posts/p4` until `Reset` is clicked (or the storage is cleared). New visitors and every test start from the mock data and see it. Bumping the `_v1` suffix of the storage keys (`src/context/AppContext.tsx`) whenever the mock data changes would handle this (planned for Stage 2).
+- A tag label too long for the filter bar is clipped on phones without an ellipsis ("..."), because the chip is a flex container there. No current tag comes close (the widest chip, `#ThreatModeling`, is 134px). Fix by wrapping the label in a `<span>` with `text-overflow: ellipsis` if free-form tags are added. (From [feed-filter-wrap-review.md](../reviews/feed-filter-wrap-review.md), review 2, finding 1.)
+- On phones the tag filter bar sits above the posts and is 356px tall at 375px (19 chips), so the first post starts below the first screen (881px on a 667px-high phone; with `main`'s 14 chips it was 777px). Showing a few chips with a "More tags" button on phones would fix this. (Measured during `fix/stage-1-feedback`.)
 - Above 640px the filter chips are 28px tall. That is fine for a mouse but small for a finger on a touch tablet; the 44px rule in this project covers phones only. (Noted during the `fix/feed-filter-wrap` work.)
