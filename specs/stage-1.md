@@ -22,16 +22,16 @@ This document specifies the screens, client-side routing, mock data architecture
    - Textarea with placeholder: *"Share an engineering breakthrough, benchmark result, or architectural insight..."* (max 2000 characters, with a live character counter)
    - Tag selection from six suggested tags (`AI`, `React`, `TypeScript`, `Architecture`, `Quantization`, `WebStandards`).
    - "Publish Pulse" action button (disabled when content is whitespace-only).
-3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter. At every width the chips wrap onto as many lines as needed, so every chip is visible and nothing scrolls sideways, neither the page nor the bar. On phones (640px and narrower) the chips are 44px tall, so the bar takes 5 lines (252px) at 375px and 414px, and 6 lines (304px) at 360px and narrower, above the first post.
+3. **Tag Filter Bar:** An `All Pulses (N)` chip showing the total post count, followed by one chip per tag. Selecting a tag filters the list; selecting it again clears the filter. At every width the chips wrap onto as many lines as needed, so every chip is visible and nothing scrolls sideways, neither the page nor the bar. On phones (640px and narrower) the chips are 44px tall, so with the 19 chips of the mock data the bar takes 6 lines (304px) at 414px, 7 lines (356px) at 375px and 360px, and 8 lines (408px) at 320px, above the first post (a known follow-up in `stage-1-checks.md`).
 4. **Post List:** Vertically stacked post cards. Each card displays:
    - Header: Author avatar (or initials fallback badge), Display Name, `@username`, role badge, time ago (e.g. `2h ago`).
    - Content: Multi-paragraph plain-text body (line breaks preserved).
    - Tags: Category pills.
    - Action Bar: Like button (interactive with live count update) and Comment count badge (clicking navigates to `/posts/:id`).
-5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button. In Stage 1 neither state can be reached through the UI (posts cannot be deleted, `Reset` restores 4 posts, and filter chips only list tags that exist), so they are tested by editing browser storage: an empty post list (`[]`) for the no-posts state, and a post with an extra tag, selected and then removed with `Reset`, for the filter state.
+5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button. In Stage 1 neither state can be reached through the UI (posts cannot be deleted, `Reset` restores the 20 mock posts, and filter chips only list tags that exist), so they are tested by editing browser storage: an empty post list (`[]`) for the no-posts state, and a post with an extra tag, selected and then removed with `Reset`, for the filter state.
 
 #### Screen 2: Post Detail Screen (`/posts/:id`)
-1. **Back Navigation Header:** `< Back to Feed` link providing direct return to `/`.
+1. **Back Navigation Header:** `< Back to Feed` link providing direct return to `/`. It always goes to the feed, even when the post was opened from a profile: this is a deliberate choice, and the browser's Back button returns to the profile.
 2. **Expanded Post View:**
    - Author metadata, publication timestamp, tags, and full text content.
    - Prominent interactive like button with like counter, and the comment count shown as plain text next to it.
@@ -93,8 +93,6 @@ export interface Post {
   content: string;
   tags: string[];
   createdAt: string;
-  likesCount: number;
-  commentsCount: number;
 }
 
 export interface Comment {
@@ -111,6 +109,15 @@ export interface Like {
   postId: string;
   createdAt: string;
 }
+
+// What the screens receive: the counts are counted from the Like and Comment
+// records (one source of truth), never stored on Post.
+export interface EnrichedPost extends Post {
+  author: User;
+  likesCount: number;
+  commentsCount: number;
+  isLikedByCurrentUser: boolean;
+}
 ```
 
 ### 3.2 Standard Dataset & Edge Cases
@@ -119,21 +126,27 @@ To thoroughly satisfy verification requirements, the dataset includes:
 1. **User 1 (Standard):** `Alex Rivera` (`@alex_ai`), AI Research Engineer, complete avatar and multi-post history.
 2. **User 2 (Missing Avatar Edge Case):** `Elena Rostova` (`@elena_dev`), Principal Systems Architect. Has no `avatarUrl` to verify that the UI gracefully renders a stylized initials fallback badge (`ER`).
 3. **User 3 (Extreme Long Name Edge Case):** `Dr. Bartholomew Montgomery-Wellington III` (`@b_montgomery_wellington`), Distinguished Infrastructure Fellow. Tests viewport wrapping and layout stability on phone screens.
-4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), Junior Frontend Developer, a new member with 0 authored posts to verify profile empty state. She has one comment (on Post 4), so her profile can be reached by clicking her name.
+4. **User 4 (Zero Posts Edge Case):** `Sara Lin` (`@sara_codes`), Junior Frontend Developer, a new member with 0 authored posts to verify profile empty state. Her comment on Post 4 makes her profile reachable by clicking her name (she also comments on Posts 6, 10 and 19).
 5. **Post 1 (Standard Post):** Alex's AI quantization benchmark post with multiple tags and two comments.
 6. **Post 2 (Extreme Long Content Post):** Elena's multi-paragraph architecture deep dive with a plain-text numbered list, testing line breaks and overflow wrapping.
 7. **Post 3 (Zero Comments Post):** Bartholomew's post with 0 comments to test the Post Detail empty comments state.
 8. **Post 4 (Second post by Alex):** Gives Alex's profile more than one authored post. Its one comment is by Sara, which links to her profile.
-9. **Interactive User (`@alex_ai`):** The default active author for client-side post creation and like tracking.
+9. **Interactive User (`@alex_ai`):** The default active author for client-side post creation and like tracking. Alex likes Posts 2 and 10, so the liked state shows on first load, and Post 1 starts unliked.
+10. **User 5 (Prolific Poster):** `Priya Natarajan` (`@priya_ml`), ML Platform Engineer, with 5 posts, so her profile list is long enough to scroll.
+11. **User 6 (Second Missing Avatar):** `Tomas Novak` (`@tomas_rs`), Systems Programmer, no `avatarUrl` (initials `TN`).
+12. **User 7 (Older Posts Only):** `Grace Okafor` (`@grace_sre`), Staff Site Reliability Engineer. All 3 of her posts are more than a week old, so her profile shows full dates (for example `Dec 9, 2026`) instead of relative times.
+13. **Users 8 and 9:** `Marco Bellini` (`@marco_mobile`, author of Post 10, the busiest discussion with 5 comments) and `Hana Kim` (`@hana_sec`), so posts, comments and likes come from more than a handful of people.
+14. **Posts 5 to 20:** All older than Post 4, so the first four feed cards are Posts 1 to 4. Their ages run from 32 hours to 45 days: Posts 15 to 20 are 8 to 45 days old and show a full date. Post 14 has 0 likes; Post 10 has the most (8).
+15. **Likes:** One `Like` record per user per post, and nobody likes their own post. The counts on screen are counted from these records, so they run from 0 to 8 (at most 9 users).
 
 ### 3.3 Dataset Size
 
 | Entity | Count | Why this many |
 | :--- | :--- | :--- |
-| User | 4 | One standard user, plus one each for the missing-avatar, long-name, and zero-posts edge cases. |
-| Post | 4 | One standard post, one long post, one with 0 comments, and a second post by Alex to fill a profile list. |
-| Comment | 4 | Two on Post 1 (a list), one on Post 2, one on Post 4 (by Sara, the only link to her profile), none on Post 3 (empty state). |
-| Like | 1 | One seed like by Alex on Post 2, so the "liked" state is visible on first load. |
+| User | 9 | The four edge-case users (standard, missing avatar, long name, zero posts) plus five more: a prolific poster, a second user without an avatar, a user with only older posts, and two regular members. |
+| Post | 20 | Enough for a feed that scrolls: one standard post, one long post, one with 0 comments, one with 0 likes, one busy discussion, and six posts over a week old (full dates). Every user but Sara has 1 to 5 posts. |
+| Comment | 43 | Two on Post 1, one on Post 2, one on Post 4 (by Sara, the link to her profile), none on Post 3 (empty state), and 2 to 5 on each of Posts 5 to 20. |
+| Like | 66 | One record per user per post (0 to 8 per post), so the like counts come from real records. Alex's likes on Posts 2 and 10 show the liked state on first load. |
 
 
 ---

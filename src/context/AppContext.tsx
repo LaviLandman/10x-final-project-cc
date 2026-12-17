@@ -21,10 +21,14 @@ interface AppContextType {
 }
 
 const STORAGE_KEYS = {
-  POSTS: 'devpulse_posts_v1',
-  LIKES: 'devpulse_likes_v1',
-  COMMENTS: 'devpulse_comments_v1',
+  // Raise the version whenever the mock data changes, so data saved by an older version is not reused
+  POSTS: 'devpulse_posts_v2',
+  LIKES: 'devpulse_likes_v2',
+  COMMENTS: 'devpulse_comments_v2',
 };
+
+// Keys of older versions: removed once at startup so they do not stay in the browser
+const OLD_STORAGE_KEYS = ['devpulse_posts_v1', 'devpulse_likes_v1', 'devpulse_comments_v1'];
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -62,6 +66,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return INITIAL_COMMENTS;
   });
+
+  useEffect(() => {
+    try {
+      OLD_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // Ignore storage security errors
+    }
+  }, []);
 
   // Sync mutations to localStorage
   useEffect(() => {
@@ -108,7 +120,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     return {
       ...post,
-      // Counted from the comments themselves, so the feed card and the Post screen always agree
+      // Counted from the records themselves (single source of truth), so every screen agrees
+      likesCount: likes.filter((l) => l.postId === post.id).length,
       commentsCount: comments.filter((c) => c.postId === post.id).length,
       author,
       isLikedByCurrentUser: isPostLikedByCurrentUser(post.id),
@@ -154,8 +167,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       content: content.trim(),
       tags: tags.filter((t) => t.trim().length > 0),
       createdAt: new Date().toISOString(),
-      likesCount: 0,
-      commentsCount: 0,
     };
 
     setPosts((prev) => [newPost, ...prev]);
@@ -167,9 +178,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (alreadyLiked) {
       setLikes((prev) => prev.filter((l) => !(l.postId === postId && l.userId === currentUser.id)));
-      setPosts((prev) =>
-        prev.map((p) => (p.id === postId ? { ...p, likesCount: Math.max(0, p.likesCount - 1) } : p))
-      );
     } else {
       const newLike: Like = {
         id: `l-${Date.now()}`,
@@ -178,9 +186,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: new Date().toISOString(),
       };
       setLikes((prev) => [newLike, ...prev]);
-      setPosts((prev) =>
-        prev.map((p) => (p.id === postId ? { ...p, likesCount: p.likesCount + 1 } : p))
-      );
     }
   };
 
@@ -194,9 +199,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setComments((prev) => [...prev, newComment]);
-    setPosts((prev) =>
-      prev.map((p) => (p.id === postId ? { ...p, commentsCount: p.commentsCount + 1 } : p))
-    );
     return newComment;
   };
 

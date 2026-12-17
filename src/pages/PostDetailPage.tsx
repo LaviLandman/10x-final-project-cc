@@ -56,10 +56,12 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
               </div>
               <div className="post-meta-sub">
                 <span className="post-role-badge">{post.author.role}</span>
-                <span className="post-separator">·</span>
-                <time dateTime={post.createdAt} className="post-timestamp">
-                  {formatRelativeTime(post.createdAt)}
-                </time>
+                <span className="meta-time">
+                  <span className="post-separator meta-dot" aria-hidden="true">·</span>
+                  <time dateTime={post.createdAt} className="post-timestamp">
+                    {formatRelativeTime(post.createdAt)}
+                  </time>
+                </span>
               </div>
             </div>
           </Link>
