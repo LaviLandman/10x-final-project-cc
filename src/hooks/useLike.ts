@@ -18,7 +18,8 @@ export function useLike(postId: string, shown: LikeState, onChange: (state: Like
   const confirmed = useRef<LikeState | null>(null);
   // The click whose answer `confirmed` holds: a late answer to an older click must not replace a newer one.
   const confirmedClick = useRef(0);
-  // The newest click whose request failed: when it equals `lastClick`, no newer click is waiting.
+  // The click whose request failed while it was the last click (failures of older clicks are ignored):
+  // when it equals `lastClick`, no newer click is waiting.
   const failedClick = useRef(0);
   const failTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The latest callback: an answer that arrives after a re-render must not use an old one
