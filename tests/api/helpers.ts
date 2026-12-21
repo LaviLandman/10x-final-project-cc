@@ -29,7 +29,7 @@ export interface TestContext {
   currentUserId: string;
   otherUserId: string;
   /** Sends a request; a plain object body is sent as JSON. */
-  api: (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Reply>;
+  api: Api;
   /** Creates a post through the API and records its id for cleanup. */
   createPost: (content: string, tags?: string[]) => Promise<Reply>;
   /** Records a post id (created any other way) for cleanup. */
@@ -54,24 +54,23 @@ export async function counts(db: Db): Promise<Counts> {
   return { users, posts, comments, likes };
 }
 
-export async function start(): Promise<TestContext> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error('DATABASE_URL is not set. Run the tests with npm run test:api.');
-  const db = createDb(connectionString);
+export type Api = (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Reply>;
+
+export interface Served {
+  base: string;
+  api: Api;
+  close: () => Promise<void>;
+}
+
+/** Starts the app for the given database on a free 127.0.0.1 port. */
+export async function serve(db: Db): Promise<Served> {
   const server: Server = await new Promise((resolve, reject) => {
     const s = createApp(db).listen(0, '127.0.0.1', (error?: Error) => (error ? reject(error) : resolve(s)));
   });
   const { port } = server.address() as AddressInfo;
   const base = `http://127.0.0.1:${port}/api`;
 
-  const me = await db.user.findUnique({ where: { username: CURRENT_USERNAME } });
-  const other = await db.user.findFirst({ where: { username: { not: CURRENT_USERNAME } }, orderBy: { id: 'asc' } });
-  assert.ok(me && other, 'the seeded users are missing: run npm run db:seed');
-
-  const created = new Set<string>();
-  const countsAtStart = await counts(db);
-
-  const api: TestContext['api'] = async (method, path, body, headers = {}) => {
+  const api: Api = async (method, path, body, headers = {}) => {
     const init: RequestInit = { method, headers: { ...headers } };
     if (body !== undefined) {
       init.body = typeof body === 'string' ? body : JSON.stringify(body);
@@ -88,6 +87,28 @@ export async function start(): Promise<TestContext> {
     return { status: response.status, headers: response.headers, text, body: parsed };
   };
 
+  const close = async (): Promise<void> => {
+    const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+    server.closeAllConnections();
+    await closed;
+  };
+
+  return { base, api, close };
+}
+
+export async function start(): Promise<TestContext> {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error('DATABASE_URL is not set. Run the tests with npm run test:api.');
+  const db = createDb(connectionString);
+  const { base, api, close } = await serve(db);
+
+  const me = await db.user.findUnique({ where: { username: CURRENT_USERNAME } });
+  const other = await db.user.findFirst({ where: { username: { not: CURRENT_USERNAME } }, orderBy: { id: 'asc' } });
+  assert.ok(me && other, 'the seeded users are missing: run npm run db:seed');
+
+  const created = new Set<string>();
+  const countsAtStart = await counts(db);
+
   const createPost: TestContext['createPost'] = async (content, tags) => {
     const reply = await api('POST', '/posts', tags === undefined ? { content } : { content, tags });
     if (reply.status === 201 && typeof reply.body?.id === 'string') created.add(reply.body.id);
@@ -99,8 +120,7 @@ export async function start(): Promise<TestContext> {
       if (created.size > 0) await db.post.deleteMany({ where: { id: { in: [...created] } } });
       assert.deepEqual(await counts(db), countsAtStart, 'the four table counts changed during this test file');
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-      server.closeAllConnections();
+      await close();
       await db.$disconnect();
     }
   };

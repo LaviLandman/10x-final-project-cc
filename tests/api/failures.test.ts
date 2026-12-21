@@ -1,0 +1,114 @@
+// Failure answers that need no real database (specs/stage-2.md sections 4.3 and 4.4):
+// 503 when the database cannot be reached, 500 for anything unexpected (and what the server logs),
+// and the body checks that come before any not found answer. No rows are read or written.
+
+import assert from 'node:assert/strict';
+import { after, before, describe, mock, test } from 'node:test';
+import { createDb, type Db } from '../../server/db.ts';
+import { assertError, serve, type Reply, type Served } from './helpers.ts';
+
+// Nothing listens on port 1, so every connection is refused at once (Prisma error P1001). No credentials.
+const UNREACHABLE = 'postgresql://127.0.0.1:1/devpulse';
+const UNAVAILABLE_TEXT = 'The server cannot reach the database. Please try again.';
+const SECRET_TEXT = 'connection to db.example-host.test failed: SELECT * FROM "Post" at /srv/app/server/x.ts:1:1';
+
+/** Captures what the server logs with console.error while `run` runs. */
+async function captureErrors(run: () => Promise<void>): Promise<string[]> {
+  const lines: string[] = [];
+  const spy = mock.method(console, 'error', (...args: unknown[]) => {
+    lines.push(args.map(String).join(' '));
+  });
+  try {
+    await run();
+  } finally {
+    spy.mock.restore();
+  }
+  return lines;
+}
+
+describe('the database cannot be reached: 503 on every endpoint', () => {
+  let db: Db;
+  let app: Served;
+
+  before(async () => {
+    db = createDb(UNREACHABLE);
+    app = await serve(db);
+  });
+
+  after(async () => {
+    await app.close();
+    await db.$disconnect();
+  });
+
+  test('GET /api/health and the data endpoints answer 503 SERVICE_UNAVAILABLE', async () => {
+    const requests: [string, string, unknown?][] = [
+      ['GET', '/health'],
+      ['GET', '/me'],
+      ['GET', '/tags'],
+      ['GET', '/posts'],
+      ['POST', '/posts', { content: 'hello' }],
+      ['GET', '/posts/p1'],
+      ['PATCH', '/posts/p1', { content: 'hello' }],
+      ['DELETE', '/posts/p1'],
+      ['GET', '/users/alex_ai'],
+      ['GET', '/users/alex_ai/posts'],
+    ];
+    const lines = await captureErrors(async () => {
+      for (const [method, path, body] of requests) {
+        assertError(await app.api(method, path, body), 503, 'SERVICE_UNAVAILABLE', UNAVAILABLE_TEXT);
+      }
+    });
+    assert.equal(lines.length, requests.length);
+    for (const line of lines) assert.match(line, /^\[api\] [A-Z]+ \/api\/[a-z_/0-9]+ -> 503 PrismaClientKnownRequestError P1001$/);
+  });
+
+  test('the log line has the method, address, class and Prisma code only: no host, URL or query', async () => {
+    const lines = await captureErrors(async () => {
+      await app.api('GET', '/posts?tag=PrivateText');
+    });
+    assert.deepEqual(lines, ['[api] GET /api/posts -> 503 PrismaClientKnownRequestError P1001']);
+  });
+
+  test('body checks answer before any database access or not found (section 4.4 order)', async () => {
+    const path = '/posts/p999999';
+    assertError(await app.api('PATCH', path, '{"content": ', { 'Content-Type': 'application/json' }), 400, 'INVALID_JSON', 'The request body is not valid JSON.');
+    assertError(await app.api('PATCH', path, 'content=x', { 'Content-Type': 'text/plain' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
+    assertError(await app.api('PATCH', path, { content: 'x'.repeat(17 * 1024) }), 413, 'PAYLOAD_TOO_LARGE');
+    assertError(await app.api('POST', '/posts', 'content=x', { 'Content-Type': 'application/x-www-form-urlencoded' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
+  });
+
+  test('a malformed id or username is 404 without a database lookup', async () => {
+    assertError(await app.api('GET', '/posts/%ZZ'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('GET', '/posts/bad_id'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('GET', '/users/bad-name'), 404, 'NOT_FOUND', 'User not found.');
+  });
+});
+
+describe('an unexpected error: 500 INTERNAL_ERROR', () => {
+  // A stand-in database whose every call fails with an error text full of internal details.
+  const failing = (): unknown =>
+    new Proxy(() => undefined, {
+      get: (_target, key) => (key === 'then' ? undefined : failing()),
+      apply: () => Promise.reject(new Error(SECRET_TEXT)),
+    });
+  let app: Served;
+
+  before(async () => {
+    app = await serve(failing() as Db);
+  });
+
+  after(async () => {
+    await app.close();
+  });
+
+  test('the answer is the fixed message, and the log line never has the error text', async () => {
+    let reply: Reply | undefined;
+    const lines = await captureErrors(async () => {
+      reply = await app.api('GET', '/posts');
+    });
+    assert.ok(reply);
+    assertError(reply, 500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
+    assert.doesNotMatch(reply.text, /example-host|SELECT|\/srv\//);
+    assert.deepEqual(lines, ['[api] GET /api/posts -> 500 Error']);
+  });
+});

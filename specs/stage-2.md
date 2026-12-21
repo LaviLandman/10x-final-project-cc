@@ -81,7 +81,7 @@ The list that the reviewer enforces is the one in `.claude/agents/code-reviewer.
 **Server setup** (from `feature/api-posts`):
 - Versions installed by `feature/api-posts`: `express` 5.3.0 and `@types/express` 5.0.6 (development). Vetted on 2026-12-21: no direct vulnerabilities on security.snyk.io, no malware reports, MIT. Together they add 72 packages (MIT, ISC and BSD-3-Clause, none with an install script), and `npm audit` reports 0 vulnerabilities.
 - The server code is in `server/`: `app.ts` builds the Express app (the API tests use it directly), and `index.ts` starts it. Node runs it with `--env-file=.env`; `npm run dev:server` adds Node's built-in `--watch`, so no restart tool is needed.
-- The database connection waits at most 10 seconds (Neon's free plan sleeps when idle and takes a few seconds to wake). The server does not retry by itself; the screens offer `Try again` (section 4.7).
+- Opening a database connection waits at most 10 seconds (Neon's free plan sleeps when idle and takes a few seconds to wake). The server does not retry by itself; the screens offer `Try again` (section 4.7). This limit covers reaching the database, not a query that hangs on a connection that is already open: in Stage 2 such a query is not cut off by the server, and the screens' own 10 second limit (section 4.7) shows `Could not reach the server.`
 
 Every new package is vetted before it is installed: security.snyk.io, the npm registry, a search for "<package> <version> malicious", an approved license (MIT, Apache-2.0, BSD, ISC, MPL-2.0), and `npm audit`. Versions are pinned exactly. The frontend still has no runtime library other than React.
 
@@ -179,7 +179,7 @@ Notes:
 - **`GET /api/tags`** lists every tag in use with its number of posts, ordered by the newest post that has the tag (the order of the Stage 1 filter bar). `total` is the number of all posts (the `All Pulses (N)` chip).
 - **`:username`** is matched without regard to letter case.
 - **`tag` in `GET /api/posts`** matches a post tag exactly as it is stored, letter case included (the names that `GET /api/tags` returns).
-- **Errors that apply to every endpoint:** `400 INVALID_JSON` (a body that is not valid JSON), `400 VALIDATION_ERROR` "Request body must be a JSON object." (valid JSON that is not an object, such as an array or `null`), `413 PAYLOAD_TOO_LARGE` (a body over 16 KB), `415 UNSUPPORTED_MEDIA_TYPE` (a request that has a body whose `Content-Type` is not `application/json`; this also refuses forms that another website posts to the server), `404 NOT_FOUND` (an unknown `/api` address), `503 SERVICE_UNAVAILABLE` "The server cannot reach the database. Please try again." (the database does not answer within 10 seconds), `500 INTERNAL_ERROR` (anything unexpected).
+- **Errors that apply to every endpoint:** `400 INVALID_JSON` (a body that is not valid JSON), `400 VALIDATION_ERROR` "Request body must be a JSON object." (valid JSON that is not an object, such as an array or `null`), `413 PAYLOAD_TOO_LARGE` (a body over 16 KB), `415 UNSUPPORTED_MEDIA_TYPE` (a request that has a body whose `Content-Type` is not `application/json`; this also refuses forms that another website posts to the server), `404 NOT_FOUND` (an unknown `/api` address), `503 SERVICE_UNAVAILABLE` "The server cannot reach the database. Please try again." (the database cannot be reached within 10 seconds, or refuses the connection), `500 INTERNAL_ERROR` (anything unexpected).
 - **Headers on every response:** `Cache-Control: no-store` (the browser never shows an old copy of the data), `X-Content-Type-Options: nosniff`, and no `X-Powered-By`.
 
 | Code | Message |
@@ -203,8 +203,10 @@ The server checks every input, whatever the frontend already checked. The fronte
 | `limit` | A whole number from 1 to 50. | `400 VALIDATION_ERROR`, "limit must be a whole number from 1 to 50." |
 | `cursor` | A value returned as `nextCursor`. | `400 VALIDATION_ERROR`, "cursor is not valid." |
 | `tag` (query) | Same rule as one post tag. | `400 VALIDATION_ERROR`, "tag is not valid." |
-| `:id`, `:username` | An id is 1 to 64 letters, digits or `-`; a username follows the `User.username` rule. Anything else is treated as not found. | `404 NOT_FOUND`, "Post not found." / "Comment not found." / "User not found." |
+| `:id`, `:username` | An id is 1 to 64 letters, digits or `-`; a username follows the `User.username` rule. Anything else is treated as not found, including an address part that cannot be decoded (such as `%ZZ`). | `404 NOT_FOUND`, "Post not found." / "Comment not found." / "User not found." |
 | Change to someone else's post or comment | Only the author may edit or delete. | `403 FORBIDDEN`, "You can only change your own posts and comments." |
+
+Lengths are counted as the browser's `maxlength` counts them (UTF-16 code units), so a character outside the basic range, such as most emoji, counts as 2.
 
 When one request breaks several rules, the first one in this order answers: the body checks that apply to every endpoint (section 4.3: `415`, `413`, `INVALID_JSON`), then not found (`404`), then not the author (`403`), then the input checks of this table (`400`). So someone who may not edit a post never learns which of their inputs would have been refused. Within the input checks, the order is: the body is an object, unknown fields, the edit body has a field, `content`, `tags`.
 
@@ -270,6 +272,7 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 - `npm run test:api` runs every test with Node's test runner. The tests start the server in the same process on a free port of `127.0.0.1`, so no server needs to be running.
 - They use the database in `DATABASE_URL` (one database is enough). Each test records the ids of the rows it creates and deletes exactly those rows at the end, even when the test fails. The tests never delete or change seeded rows.
 - They cover every row of the contract in section 4.3, every rule in section 4.4, the pages in section 4.6, and the cascade in section 4.2. Each branch adds the tests for the endpoints it builds.
+- The failure answers (`503`, `500`, and the body checks that come before not found) are tested without the real database: `tests/api/failures.test.ts` points the app at an address where nothing listens (no credentials) or at a stand-in database whose every call fails, so it reads and writes no rows.
 - The page tests read the current number of posts first and compute the expected pages from it, so they also pass when the database holds posts created through the app, not only the 20 seeded ones.
 
 ---

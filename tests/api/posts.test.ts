@@ -242,8 +242,11 @@ describe('GET /api/posts/:id', () => {
   });
 
   test('an unknown or malformed id is 404', async () => {
-    for (const id of ['p999999', 'bad_id', 'x'.repeat(65), '%20', 'p1%27--']) {
+    for (const id of ['p999999', 'bad_id', 'x'.repeat(65), '%20', 'p1%27--', '%ZZ', '%E0%A4%A']) {
       assertError(await t.api('GET', `/posts/${id}`), 404, 'NOT_FOUND', 'Post not found.');
+    }
+    for (const method of ['PATCH', 'DELETE']) {
+      assertError(await t.api(method, '/posts/%ZZ', method === 'PATCH' ? { content: 'x' } : undefined), 404, 'NOT_FOUND', 'Post not found.');
     }
   });
 

@@ -73,7 +73,14 @@ export function logError(req: Request, error: unknown, status: number): void {
   console.error(`[api] ${req.method} ${path} -> ${status} ${name}${code}`);
 }
 
-function send(res: Parameters<ErrorRequestHandler>[2], status: number, code: ErrorCode, message: string): void {
+/** The not found message for an address: the post or user it names, otherwise an unknown address. */
+function notFoundMessage(url: string): string {
+  if (/^\/api\/posts\/[^/?]+(\?|$)/.test(url)) return MESSAGES.postNotFound;
+  if (/^\/api\/users\/[^/?]+(\/posts)?(\?|$)/.test(url)) return MESSAGES.userNotFound;
+  return MESSAGES.unknownAddress;
+}
+
+function send(res:Parameters<ErrorRequestHandler>[2], status: number, code: ErrorCode, message: string): void {
   res.status(status).json({ error: { code, message } });
 }
 
@@ -108,6 +115,12 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   const parsed = bodyParserError(error);
   if (parsed) {
     send(res, parsed.status, parsed.code, parsed.message);
+    return;
+  }
+  // Express cannot decode a bad percent-escape in an address part (such as /api/posts/%ZZ).
+  // Such an id or username cannot exist, so it is not found (section 4.4), not an unexpected error.
+  if (error instanceof URIError) {
+    send(res, 404, 'NOT_FOUND', notFoundMessage(req.originalUrl));
     return;
   }
   if (isDatabaseUnavailable(error)) {

@@ -40,7 +40,7 @@ test('a user without an avatar has avatarUrl null', async () => {
 });
 
 test('an unknown or impossible username is 404', async () => {
-  for (const name of ['nobody_here_123', 'bad-name', 'x'.repeat(33), '%20']) {
+  for (const name of ['nobody_here_123', 'bad-name', 'x'.repeat(33), '%20', '%ZZ', '%E0%A4%A']) {
     assertError(await t.api('GET', `/users/${name}`), 404, 'NOT_FOUND', 'User not found.');
     assertError(await t.api('GET', `/users/${name}/posts`), 404, 'NOT_FOUND', 'User not found.');
   }
