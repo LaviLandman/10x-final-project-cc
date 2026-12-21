@@ -3,6 +3,7 @@
 import { validationError } from './errors.ts';
 
 export const POST_MAX = 2000;
+export const COMMENT_MAX = 1000;
 export const TAGS_MAX = 6;
 export const LIMIT_DEFAULT = 10;
 export const LIMIT_MAX = 50;
@@ -16,6 +17,7 @@ const ISO_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const TEXT = {
   bodyObject: 'Request body must be a JSON object.',
   postContent: `Post text must be 1 to ${POST_MAX} characters.`,
+  commentContent: `Comment text must be 1 to ${COMMENT_MAX} characters.`,
   tags: `Tags must be up to ${TAGS_MAX} words of 1 to 24 letters or digits, without duplicates.`,
   editEmpty: 'Send content, tags, or both.',
   limit: `limit must be a whole number from 1 to ${LIMIT_MAX}.`,
@@ -51,6 +53,7 @@ function readText(value: unknown, max: number, message: string): string {
 }
 
 export const readPostContent = (value: unknown): string => readText(value, POST_MAX, TEXT.postContent);
+export const readCommentContent = (value: unknown): string => readText(value, COMMENT_MAX, TEXT.commentContent);
 
 /** 0 to 6 tags, each 1 to 24 letters or digits, no duplicates (letter case ignored). Stored as typed. */
 export function readTags(value: unknown): string[] {

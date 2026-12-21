@@ -124,7 +124,7 @@ Index: (`createdAt` descending, `id` descending) for the feed pages, and `author
 | `postId` | text | Required, foreign key to `Post.id`. |
 | `authorId` | text | Required, foreign key to `User.id`. |
 | `content` | text | Required, 1 to 1000 characters after trimming. |
-| `createdAt` | timestamp with time zone | Required, set by the database. |
+| `createdAt` | timestamp with time zone | Required, set when the comment is created. The server sets it itself, in whole milliseconds, as for a post (the database's default, `now()`, stays as a fallback). |
 
 Index: (`postId`, `createdAt`).
 
@@ -175,7 +175,10 @@ All addresses start with `/api`. Requests and responses are JSON (`Content-Type:
 | `GET /api/users/:username/posts?limit=&cursor=` | As `GET /api/posts`, without `tag` | `200 { "posts": Post[], "nextCursor": string or null }` | `400 VALIDATION_ERROR`, `404 NOT_FOUND` |
 
 Notes:
-- **Like and unlike are idempotent.** `PUT` on a post the user already likes, and `DELETE` on a post the user does not like, change nothing and return `200` with the current state. So a double click can never create two likes.
+- **Like and unlike are idempotent.** `PUT` on a post the user already likes, and `DELETE` on a post the user does not like, change nothing and return `200` with the current state. So a double click can never create two likes. A like that already exists is skipped by the database (it inserts only when the unique key is free), so two `PUT` requests that arrive at the same moment both answer `200` and leave one like. `likesCount` is counted after the change.
+- **Comments** come oldest first; comments with the same time are ordered by id.
+- **A post deleted at the same moment.** Liking it or commenting on it answers `404` "Post not found.", and deleting a comment that is already gone answers `404` "Comment not found.".
+- **Endpoints without a request body** (`DELETE` of a post or a comment, `PUT` and `DELETE` of a like) still apply the body checks that apply to every endpoint (`415`, `413`, `INVALID_JSON`) and otherwise ignore a JSON body.
 - **`GET /api/tags`** lists every tag in use with its number of posts, ordered by the newest post that has the tag (the order of the Stage 1 filter bar). `total` is the number of all posts (the `All Pulses (N)` chip).
 - **`:username`** is matched without regard to letter case.
 - **`tag` in `GET /api/posts`** matches a post tag exactly as it is stored, letter case included (the names that `GET /api/tags` returns).
@@ -203,7 +206,7 @@ The server checks every input, whatever the frontend already checked. The fronte
 | `limit` | A whole number from 1 to 50. | `400 VALIDATION_ERROR`, "limit must be a whole number from 1 to 50." |
 | `cursor` | A value returned as `nextCursor`. | `400 VALIDATION_ERROR`, "cursor is not valid." |
 | `tag` (query) | Same rule as one post tag. | `400 VALIDATION_ERROR`, "tag is not valid." |
-| `:id`, `:username` | An id is 1 to 64 letters, digits or `-`; a username follows the `User.username` rule. Anything else is treated as not found, including an address part that cannot be decoded (such as `%ZZ`). | `404 NOT_FOUND`, "Post not found." / "Comment not found." / "User not found." |
+| `:id`, `:username` | An id is 1 to 64 letters, digits or `-`; a username follows the `User.username` rule. Anything else is treated as not found, including an address part that cannot be decoded (such as `%ZZ`): it answers the message of what the address names (a comment under `/api/comments/`, a post under `/api/posts/:id`, also in its `/comments` and `/like` addresses, a user under `/api/users/`). | `404 NOT_FOUND`, "Post not found." / "Comment not found." / "User not found." |
 | Change to someone else's post or comment | Only the author may edit or delete. | `403 FORBIDDEN`, "You can only change your own posts and comments." |
 
 Lengths are counted as the browser's `maxlength` counts them (UTF-16 code units), so a character outside the basic range, such as most emoji, counts as 2.
@@ -273,6 +276,7 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 - They use the database in `DATABASE_URL` (one database is enough). Each test records the ids of the rows it creates and deletes exactly those rows at the end, even when the test fails. The tests never delete or change seeded rows.
 - They cover every row of the contract in section 4.3, every rule in section 4.4, the pages in section 4.6, and the cascade in section 4.2. Each branch adds the tests for the endpoints it builds.
 - The failure answers (`503`, `500`, and the body checks that come before not found) are tested without the real database: `tests/api/failures.test.ts` points the app at an address where nothing listens (no credentials) or at a stand-in database whose every call fails, so it reads and writes no rows.
+- The comments and likes tests read comments of seeded posts but write only on posts the test itself created, so their comments and likes go with them when the test deletes them (cascade). They cover two likes sent at the same moment, a second like row inserted directly through Prisma (refused by the unique key), and a comment by another user (made through Prisma on the test's own post), which answers `403` and stays.
 - The page tests read the current number of posts first and compute the expected pages from it, so they also pass when the database holds posts created through the app, not only the 20 seeded ones.
 
 ---

@@ -19,16 +19,17 @@ import {
 
 const POST_FIELDS = ['content', 'tags'] as const;
 
+/** The post's author id, or 404 when the id is malformed or the post does not exist. */
+export async function findPostAuthorId(db: Db, id: string): Promise<string> {
+  if (!isValidId(id)) throw notFound(MESSAGES.postNotFound);
+  const post = await db.post.findUnique({ where: { id }, select: { authorId: true } });
+  if (!post) throw notFound(MESSAGES.postNotFound);
+  return post.authorId;
+}
+
 export function postsRouter(db: Db, currentUser: () => Promise<User>): Router {
   const router = Router();
-
-  /** The post's author id, or 404 when the id is malformed or the post does not exist. */
-  async function findAuthorId(id: string): Promise<string> {
-    if (!isValidId(id)) throw notFound(MESSAGES.postNotFound);
-    const post = await db.post.findUnique({ where: { id }, select: { authorId: true } });
-    if (!post) throw notFound(MESSAGES.postNotFound);
-    return post.authorId;
-  }
+  const findAuthorId = (id: string): Promise<string> => findPostAuthorId(db, id);
 
   router.get('/posts', async (req, res) => {
     const limit = readLimit(req.query.limit);

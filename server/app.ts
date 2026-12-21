@@ -4,6 +4,8 @@ import express, { type Express, type RequestHandler } from 'express';
 import type { Db } from './db.ts';
 import { ApiError, MESSAGES, errorHandler } from './errors.ts';
 import { currentUserLoader } from './currentUser.ts';
+import { commentsRouter } from './routes/comments.ts';
+import { likesRouter } from './routes/likes.ts';
 import { metaRouter } from './routes/meta.ts';
 import { postsRouter } from './routes/posts.ts';
 import { usersRouter } from './routes/users.ts';
@@ -50,6 +52,8 @@ export function createApp(db: Db): Express {
   app.use('/api', metaRouter(db, currentUser));
   app.use('/api', postsRouter(db, currentUser));
   app.use('/api', usersRouter(db, currentUser));
+  app.use('/api', commentsRouter(db, currentUser));
+  app.use('/api', likesRouter(db, currentUser));
   app.use(unknownAddress);
   app.use(errorHandler);
   return app;

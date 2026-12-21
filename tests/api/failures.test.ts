@@ -52,6 +52,11 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
       ['DELETE', '/posts/p1'],
       ['GET', '/users/alex_ai'],
       ['GET', '/users/alex_ai/posts'],
+      ['GET', '/posts/p1/comments'],
+      ['POST', '/posts/p1/comments', { content: 'hello' }],
+      ['DELETE', '/comments/c1'],
+      ['PUT', '/posts/p1/like'],
+      ['DELETE', '/posts/p1/like'],
     ];
     const lines = await captureErrors(async () => {
       for (const [method, path, body] of requests) {
@@ -75,30 +80,51 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
     assertError(await app.api('PATCH', path, 'content=x', { 'Content-Type': 'text/plain' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
     assertError(await app.api('PATCH', path, { content: 'x'.repeat(17 * 1024) }), 413, 'PAYLOAD_TOO_LARGE');
     assertError(await app.api('POST', '/posts', 'content=x', { 'Content-Type': 'application/x-www-form-urlencoded' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
+    assertError(await app.api('POST', '/posts/p999999/comments', '{"content": ', { 'Content-Type': 'application/json' }), 400, 'INVALID_JSON');
+    assertError(await app.api('PUT', '/posts/p999999/like', 'x', { 'Content-Type': 'text/plain' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
   });
 
   test('a malformed id or username is 404 without a database lookup', async () => {
     assertError(await app.api('GET', '/posts/%ZZ'), 404, 'NOT_FOUND', 'Post not found.');
     assertError(await app.api('GET', '/posts/bad_id'), 404, 'NOT_FOUND', 'Post not found.');
     assertError(await app.api('GET', '/users/bad-name'), 404, 'NOT_FOUND', 'User not found.');
+    assertError(await app.api('GET', '/posts/%ZZ/comments'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('POST', '/posts/bad_id/comments', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('PUT', '/posts/%ZZ/like'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('DELETE', '/posts/%ZZ/like'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('DELETE', '/comments/%ZZ'), 404, 'NOT_FOUND', 'Comment not found.');
+    assertError(await app.api('DELETE', '/comments/bad_id'), 404, 'NOT_FOUND', 'Comment not found.');
   });
 });
 
 describe('an unexpected error: 500 INTERNAL_ERROR', () => {
-  // A stand-in database whose every call fails with an error text full of internal details.
-  const failing = (): unknown =>
+  // A stand-in database whose every call fails with the given error.
+  const failing = (error: () => Error): unknown =>
     new Proxy(() => undefined, {
-      get: (_target, key) => (key === 'then' ? undefined : failing()),
-      apply: () => Promise.reject(new Error(SECRET_TEXT)),
+      get: (_target, key) => (key === 'then' ? undefined : failing(error)),
+      apply: () => Promise.reject(error()),
     });
   let app: Served;
+  let uriApp: Served;
 
   before(async () => {
-    app = await serve(failing() as Db);
+    app = await serve(failing(() => new Error(SECRET_TEXT)) as Db); // an error text full of internal details
+    uriApp = await serve(failing(() => new URIError('URI malformed')) as Db); // not the router's decode error
   });
 
   after(async () => {
     await app.close();
+    await uriApp.close();
+  });
+
+  test('a URIError that the router did not raise is a logged 500, not a silent 404', async () => {
+    let reply: Reply | undefined;
+    const lines = await captureErrors(async () => {
+      reply = await uriApp.api('GET', '/posts/p1');
+    });
+    assert.ok(reply);
+    assertError(reply, 500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
+    assert.deepEqual(lines, ['[api] GET /api/posts/p1 -> 500 URIError']);
   });
 
   test('the answer is the fixed message, and the log line never has the error text', async () => {
