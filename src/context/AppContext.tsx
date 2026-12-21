@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import type { User } from '../types';
 import { api } from '../api/endpoints';
+import { ApiError, UNREACHABLE_CODE, UNREACHABLE_MESSAGE } from '../api/client';
 import { type Loaded, useLoad } from '../hooks/useLoad';
 
 /**
@@ -14,8 +15,25 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+/** The fields the navigation bar and the screens read from the current user. */
+const isUsableUser = (value: unknown): value is User =>
+  typeof value === 'object' &&
+  value !== null &&
+  ['id', 'username', 'displayName'].every((field) => typeof (value as Record<string, unknown>)[field] === 'string');
+
+/**
+ * GET /api/me. The navigation bar sits outside the screens' error boundary, so an answer without the
+ * fields it reads counts as a failed request: the whole page shows the error with Try again
+ * (specs/stage-2.md section 4.7), never a blank page.
+ */
+const loadMe = async (): Promise<User> => {
+  const me: unknown = await api.getMe();
+  if (!isUsableUser(me)) throw new ApiError(200, UNREACHABLE_CODE, UNREACHABLE_MESSAGE);
+  return me;
+};
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { state, retry } = useLoad('me', api.getMe);
+  const { state, retry } = useLoad('me', loadMe);
   return <AppContext.Provider value={{ me: state, retryMe: retry }}>{children}</AppContext.Provider>;
 };
 

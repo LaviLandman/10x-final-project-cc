@@ -5,7 +5,7 @@
 export const REQUEST_TIMEOUT_MS = 10_000;
 
 export const UNREACHABLE_MESSAGE = 'Could not reach the server.';
-const UNREACHABLE_CODE = 'UNREACHABLE';
+export const UNREACHABLE_CODE = 'UNREACHABLE';
 
 /**
  * A request that did not succeed. `status` is the HTTP status, or 0 when no answer came
