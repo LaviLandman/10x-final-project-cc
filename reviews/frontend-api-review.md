@@ -134,3 +134,147 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: feature/frontend-api
+
+- **Reviewed commit:** a88394e
+- **Date:** 2026-12-21
+- **Review type:** Full. The branch also changes an instruction file (`CLAUDE.md`), so it was reviewed under `main`'s reviewer instructions, with the rule change check.
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 145 passed, 0 failed`)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+- **Where the procedure came from:** `git show main:.claude/agents/code-reviewer.md | diff - .claude/agents/code-reviewer.md` printed `SAME`, so the branch copy matches `main`'s. I followed `main`'s version.
+- **Context:**
+  - Branch `feature/frontend-api`, HEAD `a88394e`. It has 3 commits: `4beb863` (feat), `2b73e0a` (review 1), and `a88394e` (the fixes).
+  - `git diff --stat main...HEAD`: 39 files changed, 1751 insertions(+), 505 deletions(-).
+  - `git diff --name-only --no-renames` lists `CLAUDE.md` plus `src/`, `prisma/`, `tests/` and `vite.config.ts` files, so this is a full review with the rule change check.
+  - `git show a88394e --stat`: 7 files changed: `prisma/seed-data.ts`, `specs/stage-2.md`, `src/App.tsx`, the new `src/components/ErrorBoundary.tsx`, `src/hooks/useLike.ts`, `src/pages/FeedPage.tsx` and `src/styles/Feed.css`. It does not change `CLAUDE.md` or `.claude/`.
+- **TypeScript:**
+  - `npx tsc --noEmit` exited 0.
+  - `npm run typecheck` (frontend plus `tsconfig.node.json`) exited 0.
+- **Build:** `npm run build` exited 0. It produced `dist/assets/index-CkP73qpf.js 254.80 kB` and printed `✓ built in 88ms`.
+- **Dependencies:**
+  - `git diff main...HEAD -- package.json package-lock.json` printed 0 lines.
+  - Runtime packages: `@prisma/adapter-pg`, `@prisma/client`, `express`, `react`, `react-dom`.
+  - Dev packages: `@types/express`, `@types/node`, `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `prisma`, `typescript`, `vite`.
+  - All of them are on the allowed list, and every version is exact.
+  - A grep of `src/` for imports that are neither relative nor `react`/`react-dom` found nothing (exit 1).
+  - `fetch(` appears only at `src/api/client.ts:53`.
+  - `npm audit`: `found 0 vulnerabilities`.
+- **API tests and contract:**
+  - `npm run test:api`: `tests 61`, `pass 61`, `fail 0`.
+  - Row counts were `users=9 posts=20 comments=43 likes=66` before the run and after all my work.
+  - `git diff --name-status main...HEAD -- prisma/migrations server` is empty, so the branch changes no endpoint and no migration.
+  - `tests/api/failures.test.ts` changes only its header comment.
+  - `src/api/endpoints.ts` matches the methods and addresses in section 4.3, and it passes every path segment through `encodeURIComponent`.
+- **Security:**
+  - `server/index.ts:7` sets `HOST = '127.0.0.1'`, and line 26 calls `app.listen(port, HOST, ...)`.
+  - `git grep -nE 'queryRaw|executeRaw' -- server prisma tests` exited 1. The only matches in the working tree are the Prisma client's own declarations in `prisma/generated/`, which is git-ignored (`git check-ignore` confirms it).
+  - `src/` contains no `dangerouslySetInnerHTML`, `localStorage`, `sessionStorage` or `INITIAL_`.
+  - Vite listens on `[::1]:3000` only (`lsof`), and its proxy targets `http://127.0.0.1:3001`.
+- **Secrets:**
+  - `test -f .env` succeeded, and `git check-ignore .env` printed `.env`.
+  - `git ls-files | grep -iE '(^|/)\.env'` lists only `.env.example`.
+  - `git log --all --oneline -- .env` printed 0 lines.
+  - `.env.example` has `DATABASE_URL=`, `DATABASE_URL_UNPOOLED=` and `PORT=`, all empty.
+  - The branch diff mentions `postgresql://` twice, both in review 1's text, and neither has a user part.
+  - In `git log -p --all -S "postgresql://"`, exactly 3 lines hold a connection string with a user part. All 3 are the known 17-character placeholder at `127.0.0.1:1` that earlier reviews recorded. It is not a credential.
+- **Responsive layout:** the main reviewer file's three-part sideways check printed `"none"` on 9 routes at each width (1280x800, 768x1024, 375x667; `innerWidth x innerHeight` confirmed each). The routes were `/`, `/posts/p1`, `/posts/p3`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington`, `/profile/sara_codes`, `/posts/nope` and `/profile/nobody`.
+- **Touch targets at 375px:**
+  - A script measured every visible `button` and `a` in the nav and main areas. Results: `/` 56 controls, `/posts/p1` 11, `/posts/p3` 7, `/profile/alex_ai` 16, `/profile/sara_codes` 4. Every page reported `all >= 44x44`.
+  - `get box` on Submit comment returned `width: 44`, `height: 44`. The like button measured 242x44.
+- **Navigation test:** with the main session's servers running, `HEADED=0 tests/navigation-headed.sh` exited 0 with `RESULT: 145 passed, 0 failed` and no `FAIL` lines.
+- **Router:**
+  - I clicked links found by snapshot refs: the feed, then `/posts/p1` (`Post by Alex Rivera`), then `/profile/elena_dev` (`Elena Rostova`).
+  - Back twice and Forward twice showed the right path and `<h1>` each time. The `window` marker stayed `1`, so the page never reloaded.
+  - I opened `/posts/p2` and `/profile/elena_dev` directly, then reloaded each. Both showed the same screen, with the marker `undefined` (a real reload).
+- **Edge cases:**
+  - Elena's avatar is `DIV label=Elena Rostova avatar text=ER`.
+  - The long name `<h1>` at 375px is 309x46 with `right=342`, inside the 375px window.
+  - `/profile/sara_codes` shows `0 posts` and `No posts yet`.
+  - `/posts/p3` shows `No comments yet on this exploratory pulse...`.
+  - A route answering `{"posts":[],"nextCursor":null}` for `/api/posts` makes the feed show `No pulses found`.
+- **Fix for finding 3 (error boundary):**
+  - I routed `/api/posts/p1` to answer `{"oops":1}` at 375px. The page showed the navigation bar, the `<h1>` `Could not reach the server.` with `role=alert`, and `Try again` at 99x44. The `#root` element was not empty (`innerHTML` length 1520). The sideways check printed `"none"`.
+  - `Try again` with the bad answer still in place showed the error again.
+  - Clicking the `/` link went to `Community feed` with 10 cards, so a route change clears the error. Back to `/posts/p1` showed the error again.
+  - After removing the route, `Try again` loaded `Post by Alex Rivera`.
+  - `errors` (uncaught page errors) was empty. The console held React's `The above error occurred in the <PostDetailPage>` reports for the failures I caused on purpose, which matches the component's comment.
+- **Fix for finding 4 (tags):**
+  - With `/api/tags` aborted at 375px, the feed showed 10 cards and only the `All Pulses` chip (no count). Under it was the line `Could not load the tags.` (`role=alert`) with `Try again` at 80x44. There was no page-level error, and the sideways check printed `"none"`.
+  - After removing the route, `Try again` restored `All Pulses (20),#AI,#Quantization,#Benchmarking,More tags (+15)`, and the line was gone.
+  - With both `/api/tags` and `/api/posts` aborted, the page showed 0 cards, no tag line and one `Try again` under `H2: Could not reach the server.` After removing the routes, that `Try again` loaded 10 cards and all the chips.
+  - Publishing while the tags were in error: at 1280px, with `/api/tags` aborted, the tag line showed. I then removed the route and published `Review 2 check post (tags retry on publish)`. The new post appeared first, the chips came back as `All Pulses (21),...`, and the tag line went away.
+  - I then deleted that post through the UI (`Delete this post?`, then `Delete`). The app went to `/` showing `All Pulses (20)`, and the API answered `404` for its id.
+- **Fix for finding 5 (likes) on `p8`:** the run started at `false/5`.
+  - Like gave `true/6`, and unlike gave `false/5`.
+  - Three fast clicks ended on `true/6`, and the API also said `likesCount 6, isLikedByCurrentUser true`.
+  - An aborted unlike rolled back to `true/6` with `Your like was not saved.` The message was gone after about 4 seconds.
+  - A real unlike then gave `false/5`, and the API agreed.
+  - The `confirmedClick` change was checked by reading the code: `useLike.ts:40-43` updates `confirmed` only for a click number higher than the one it already holds. Answers arriving out of order cannot be produced with agent-browser routes, which have no delay option.
+- **Not re-run:** the 10-second no-answer limit. The proxy target is fixed to port 3001, which the main session's API server holds. Review 1 checked it by reading `src/api/client.ts:50-74`, and that code is unchanged.
+- **Console:** I cleared the console, reloaded, opened 8 routes, used Load more (20 cards) and Back/Forward, then liked and unliked `p8` and added and deleted a comment on it (`Discussion (3)`, then `(2)`).
+  - `console` showed only `[debug] [vite] connecting...`, `[debug] [vite] connected.` and the React DevTools `[info]` banner. All are ignored as the procedure allows.
+  - `errors` was empty.
+- **Cleanup:**
+  - `agent-browser --session cr2-fe-api close` printed `✓ Browser closed`.
+  - I started no server. Ports 3000 and 3001 are still held by the main session's servers, as instructed.
+  - `git status --short` is empty.
+  - Final row counts: `users=9 posts=20 comments=43 likes=66`.
+  - agent-browser warned that its Chrome for Testing 159.0.8154.107 is behind the current stable release. I did not update it, because the instructions forbid downloads.
+
+### Findings & Feedback
+
+**Rule changes** (`CLAUDE.md` is the only instruction file the branch changes; `.claude/agents/code-reviewer.md` is unchanged, and there is no other agent file):
+
+- **Removed, narrowed or made optional:** none. No check moved from the full review to the text-only review.
+- **Frontmatter:** no changes. On `main`, the reviewer's `tools:` line is `Read, Grep, Glob, Bash`, with no edit or write tools. No other file is named `code-reviewer`.
+- **Workflow steps ("How we work"):** unchanged. The hunks touch only the run commands, the ground rules and "Where things are". The fix commit `a88394e` does not touch `CLAUDE.md`.
+- **Tightened:**
+  - A new ground rule: "All server requests go through `src/api/`."
+  - The seed data rule now names one fixed file, `prisma/seed-data.ts`.
+- **Information only:**
+  - The `/api` proxy notes for `npm run dev` and `npm run preview`.
+  - The navigation test now also needs `npm run dev:server`.
+  - A new paragraph on running the two servers.
+  - The `src/` and `prisma/` folder lists are updated.
+
+**Review 1 findings, rechecked at a88394e:**
+
+- **Finding 1, fixed.** `prisma/seed-data.ts:3` now says "before the seed ran", and line 540 points to the server's `likesCount`. `git grep "enrichPost\|page loaded" -- prisma src` finds nothing.
+- **Finding 2, deferred by the user to master plan task 12 (not a new finding).** Outside `reviews/`, the only current-state files that still name `src/data/mockData.ts` are `README.md:30` and `main`'s reviewer file at `.claude/agents/code-reviewer.md:58`. `specs/stage-1.md:75` and `specs/stage-1-checks.md:9` also name it, but they describe Stage 1 as it was. `specs/stage-2.md:275` names it only as the file's old name.
+- **Finding 3, fixed.** See the error boundary evidence above. The 4.7 bullet "Server error or no answer" matches the behavior.
+- **Finding 4, fixed.** See the tags evidence above. The 4.7 bullet "Tag filter bar" matches the behavior.
+- **Finding 5, fixed** as review 1 suggested. The 4.7 bullet "Like" matches the code.
+
+**New findings:**
+
+1. **Minor** - `src/hooks/useLike.ts:40-47`: one case of answers arriving out of order is still left open.
+   - Suppose click 1 (like) is still waiting, and then click 2 (unlike) fails. The screen rolls back to the state confirmed before both clicks: unliked.
+   - Click 1's answer (liked) then arrives. `confirmed` is updated, but the screen is not, because `click !== lastClick.current`. The server says liked, while the screen shows unliked until the next click or a reload.
+   - Spec 4.7 says the screen shows "the answer to the newest click that got one". After the late answer, that is click 1's answer.
+   - This needs out-of-order answers, and the next click fixes it, because `PUT` and `DELETE` give the same result when repeated.
+   - Suggested fix: remember that the last click failed. When a later-arriving answer becomes the new `confirmed`, call `onChangeRef.current(answer)`.
+2. **Minor** - `src/App.tsx:67`, `src/components/ErrorBoundary.tsx:24-26`: the boundary resets only when the path changes.
+   - After a render error on `/`, clicking the `Feed` or `DevPulse Home` link keeps the error screen, because the path stays `/`.
+   - `Try again` still works, so this is cosmetic.
+   - Optional fix: also reset on every navigation, for example with a history counter from the router as the key.
+
+### Verdict
+
+APPROVED
