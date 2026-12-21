@@ -1,0 +1,116 @@
+// Input checks (specs/stage-2.md section 4.4). The server checks every input, whatever the frontend checked.
+
+import { validationError } from './errors.ts';
+
+export const POST_MAX = 2000;
+export const TAGS_MAX = 6;
+export const LIMIT_DEFAULT = 10;
+export const LIMIT_MAX = 50;
+
+const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+const USERNAME_PATTERN = /^[a-z0-9_]{1,32}$/;
+const TAG_PATTERN = /^[A-Za-z0-9]{1,24}$/;
+const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,200}$/;
+const ISO_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+const TEXT = {
+  bodyObject: 'Request body must be a JSON object.',
+  postContent: `Post text must be 1 to ${POST_MAX} characters.`,
+  tags: `Tags must be up to ${TAGS_MAX} words of 1 to 24 letters or digits, without duplicates.`,
+  editEmpty: 'Send content, tags, or both.',
+  limit: `limit must be a whole number from 1 to ${LIMIT_MAX}.`,
+  cursor: 'cursor is not valid.',
+  tag: 'tag is not valid.',
+} as const;
+
+/** A route id (`:id`): anything else is answered as not found, never looked up. */
+export function isValidId(value: string): boolean {
+  return ID_PATTERN.test(value);
+}
+
+/** A route username, matched without regard to letter case; null when it cannot be a username. */
+export function normalizeUsername(value: string): string | null {
+  const lower = value.toLowerCase();
+  return USERNAME_PATTERN.test(lower) ? lower : null;
+}
+
+/** The parsed body as an object with only the allowed fields. */
+export function readBody(body: unknown, allowed: readonly string[]): Record<string, unknown> {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) throw validationError(TEXT.bodyObject);
+  for (const key of Object.keys(body)) {
+    if (!allowed.includes(key)) throw validationError(`Unknown field: ${key.slice(0, 64)}.`);
+  }
+  return body as Record<string, unknown>;
+}
+
+function readText(value: unknown, max: number, message: string): string {
+  if (typeof value !== 'string') throw validationError(message);
+  const trimmed = value.trim();
+  if (trimmed.length < 1 || trimmed.length > max) throw validationError(message);
+  return trimmed;
+}
+
+export const readPostContent = (value: unknown): string => readText(value, POST_MAX, TEXT.postContent);
+
+/** 0 to 6 tags, each 1 to 24 letters or digits, no duplicates (letter case ignored). Stored as typed. */
+export function readTags(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > TAGS_MAX) throw validationError(TEXT.tags);
+  const seen = new Set<string>();
+  for (const tag of value) {
+    if (typeof tag !== 'string' || !TAG_PATTERN.test(tag)) throw validationError(TEXT.tags);
+    const key = tag.toLowerCase();
+    if (seen.has(key)) throw validationError(TEXT.tags);
+    seen.add(key);
+  }
+  return value as string[];
+}
+
+export function editEmpty(): never {
+  throw validationError(TEXT.editEmpty);
+}
+
+/** A query value given once as text; a repeated parameter (an array) is refused. */
+function queryText(value: unknown, message: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw validationError(message);
+  return value;
+}
+
+export function readLimit(value: unknown): number {
+  const text = queryText(value, TEXT.limit);
+  if (text === undefined) return LIMIT_DEFAULT;
+  if (!/^\d{1,3}$/.test(text)) throw validationError(TEXT.limit);
+  const limit = Number(text);
+  if (limit < 1 || limit > LIMIT_MAX) throw validationError(TEXT.limit);
+  return limit;
+}
+
+export function readTagQuery(value: unknown): string | undefined {
+  const text = queryText(value, TEXT.tag);
+  if (text !== undefined && !TAG_PATTERN.test(text)) throw validationError(TEXT.tag);
+  return text;
+}
+
+export interface Cursor {
+  createdAt: Date;
+  id: string;
+}
+
+/** The page cursor of section 4.6: base64url of "<createdAt ISO>|<id>". */
+export function encodeCursor(cursor: Cursor): string {
+  return Buffer.from(`${cursor.createdAt.toISOString()}|${cursor.id}`, 'utf8').toString('base64url');
+}
+
+export function readCursor(value: unknown): Cursor | undefined {
+  const text = queryText(value, TEXT.cursor);
+  if (text === undefined) return undefined;
+  if (!CURSOR_PATTERN.test(text)) throw validationError(TEXT.cursor);
+  const decoded = Buffer.from(text, 'base64url').toString('utf8');
+  // Only the exact encoding of a time and an id is accepted (base64url decoding itself is lenient).
+  if (Buffer.from(decoded, 'utf8').toString('base64url') !== text) throw validationError(TEXT.cursor);
+  const [time = '', id = '', ...rest] = decoded.split('|');
+  if (rest.length > 0 || !ISO_TIME_PATTERN.test(time) || !ID_PATTERN.test(id)) throw validationError(TEXT.cursor);
+  const createdAt = new Date(time);
+  if (Number.isNaN(createdAt.getTime()) || createdAt.toISOString() !== time) throw validationError(TEXT.cursor);
+  return { createdAt, id };
+}
