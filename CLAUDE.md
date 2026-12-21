@@ -16,17 +16,17 @@ npm run db:migrate   # apply the migrations to the Neon database (after cloning,
 npm run db:seed      # load the seed data (safe to run again: nothing is duplicated)
 npm run db:reset     # delete ALL data, re-apply the migrations and re-seed (asks first)
 npm run db:generate  # regenerate the Prisma client after a change to prisma/schema.prisma
-npm run dev       # start the dev server on http://localhost:3000
+npm run dev       # start the dev server on http://localhost:3000 (/api goes to the API server)
 npm run dev:server  # start the API server on http://127.0.0.1:3001 (restarts on code changes)
 npm run test:api  # API tests against the database in DATABASE_URL (they delete only the rows they create)
 npm run typecheck # type check only: the frontend (tsconfig.json) and the Node code (tsconfig.node.json)
 npm run build     # both type checks + production build into dist/
-npm run preview   # serve the production build on http://localhost:4173
-tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser and npm run dev;
+npm run preview   # serve the production build on http://localhost:4173 (/api goes to the API server)
+tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser, npm run dev:server and npm run dev;
                             # BASE_URL=http://localhost:4173 tests the production build from npm run preview)
 ```
 
-The commands are described in `specs/stage-2.md` section 4.8. Until `feature/frontend-api` connects them, the screens still use the mock data and do not call the API server.
+The commands are described in `specs/stage-2.md` section 4.8. The app needs both servers, each in its own terminal: `npm run dev:server` and `npm run dev` (or `npm run preview`). Vite forwards every `/api` request to the API server on `127.0.0.1:3001`; with the API server stopped, the screens show `Could not reach the server.`
 
 The navigation test needs `agent-browser`, installed once per machine (not part of `npm ci`; the app runs without it):
 
@@ -42,7 +42,7 @@ agent-browser install                # download Chrome for Testing (on Linux: ag
 - Before adding or upgrading any package: check it on security.snyk.io and the npm registry, search for "<package> <version> malicious", confirm an approved license (MIT, Apache-2.0, BSD, ISC, MPL-2.0), and run `npm audit`. Pin exact versions.
 - Never start the dev server with `--host` (or `server.host`). It must stay on localhost only. The API server listens on `127.0.0.1` only.
 - No UI, CSS, or router libraries (no Tailwind, Bootstrap, MUI, `react-router-dom`). The router lives in `src/router/`.
-- Screens never define their own data. In Stage 2 the data comes from the API. The seed data lives in one file, typed with the `User`, `Post`, `Comment`, and `Like` entities in `src/types/` (`src/data/mockData.ts` until `feature/frontend-api` moves it to `prisma/`).
+- Screens never define their own data. In Stage 2 the data comes from the API. The seed data lives in one file, `prisma/seed-data.ts`, typed with the `User`, `Post`, `Comment`, and `Like` entities in `src/types/`. All server requests go through `src/api/`.
 - The server checks every input, whatever the frontend checked, and answers every error with the status code and message in `specs/stage-2.md`. Error responses never show the connection string, database or Prisma error text, SQL, file paths, or stack traces.
 - The database is reached only through Prisma; never build SQL from user text. A schema change gets a new migration in `prisma/migrations/`; a migration already on `main` is never edited.
 - `npm run db:reset` (and `prisma migrate reset`) deletes all data. The agent runs it only after the user agrees in that moment; Prisma itself refuses it from an AI agent without that consent.
@@ -83,9 +83,9 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent.
 - `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
-- `src/` - the app: `pages/` (screens), `components/`, `context/` (state), `router/`, `data/`, `types/`, `styles/`.
+- `src/` - the app: `pages/` (screens), `components/`, `context/` (the current user), `api/` (the requests to the API server), `hooks/`, `router/`, `types/`, `styles/`.
 - `.env.example` - the names of the environment variables (`.env` itself is git-ignored).
-- `prisma/` - `schema.prisma` (the data model), `migrations/` (the SQL migrations), `seed.ts`, and `generated/` (the Prisma client; git-ignored, made by `npm ci` and `npm run db:generate`).
+- `prisma/` - `schema.prisma` (the data model), `migrations/` (the SQL migrations), `seed.ts`, `seed-data.ts` (the seed data), and `generated/` (the Prisma client; git-ignored, made by `npm ci` and `npm run db:generate`).
 - `prisma.config.ts` - the Prisma command settings (schema, migrations, seed, and the direct database address from `.env`).
 - `tsconfig.node.json` - the type check for the TypeScript that Node runs (`prisma/`, `server/` and `tests/api/`); `tsconfig.json` is the frontend's.
 - `.npmrc` - `engine-strict=true`, so `npm ci` stops on a Node version older than 24.

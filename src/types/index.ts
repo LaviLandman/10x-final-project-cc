@@ -3,7 +3,7 @@ export interface User {
   username: string;
   displayName: string;
   bio: string;
-  avatarUrl?: string; // Optional: tests fallback initials badge
+  avatarUrl?: string | null; // Missing or null: the initials badge is shown (the API sends null)
   role: string;
   joinedAt: string;
 }
@@ -32,16 +32,50 @@ export interface Like {
 }
 
 /**
- * A post as the screens show it. The counts are not stored on Post: they are
- * counted from the Like and Comment records, so they can never disagree.
+ * A post as the API sends it and the screens show it (specs/stage-2.md section 4.3).
+ * The counts are not stored on the post: the server counts the Like and Comment rows.
  */
-export interface EnrichedPost extends Post {
+export interface EnrichedPost {
+  id: string;
+  content: string;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
   author: User;
   likesCount: number;
   commentsCount: number;
   isLikedByCurrentUser: boolean;
 }
 
-export interface EnrichedComment extends Comment {
+/** A comment as the API sends it (section 4.3). */
+export interface EnrichedComment {
+  id: string;
+  postId: string;
+  content: string;
+  createdAt: string;
   author: User;
+}
+
+/** One page of posts (section 4.6): nextCursor is null on the last page. */
+export interface PostPage {
+  posts: EnrichedPost[];
+  nextCursor: string | null;
+}
+
+/** GET /api/tags: total is the number of all posts. */
+export interface TagList {
+  total: number;
+  tags: { name: string; count: number }[];
+}
+
+/** GET /api/users/:username. */
+export interface UserProfile {
+  user: User;
+  stats: { postsCount: number; likesReceived: number };
+}
+
+/** The answer to a like or an unlike. */
+export interface LikeState {
+  likesCount: number;
+  isLikedByCurrentUser: boolean;
 }

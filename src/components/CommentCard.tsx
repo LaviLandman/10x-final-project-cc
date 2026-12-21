@@ -1,14 +1,41 @@
-import React from 'react';
-import { EnrichedComment } from '../types';
+import React, { useState } from 'react';
+import type { EnrichedComment } from '../types';
 import { Link } from '../router/Link';
+import { api } from '../api/endpoints';
+import { asApiError } from '../api/client';
 import { Avatar } from './Avatar';
+import { InlineConfirm } from './InlineConfirm';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 interface CommentCardProps {
   comment: EnrichedComment;
+  /** True for the current user's own comment: only then Delete is offered. */
+  canDelete: boolean;
+  onDeleted: (commentId: string) => void;
 }
 
-export const CommentCard: React.FC<CommentCardProps> = ({ comment }) => {
+export const CommentCard: React.FC<CommentCardProps> = ({ comment, canDelete, onDeleted }) => {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    setError(null);
+    try {
+      await api.deleteComment(comment.id);
+      onDeleted(comment.id);
+    } catch (err) {
+      const failure = asApiError(err);
+      if (failure.status === 404) {
+        onDeleted(comment.id); // Already gone: the screen catches up
+        return;
+      }
+      setError(failure.unreachable ? `${failure.message} Nothing was deleted.` : failure.message);
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="comment-card" id={`comment-${comment.id}`}>
       <div className="comment-avatar-col">
@@ -32,6 +59,26 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment }) => {
         </div>
 
         <p className="comment-text">{comment.content}</p>
+
+        {canDelete &&
+          (confirming ? (
+            <InlineConfirm
+              question="Delete this comment?"
+              busy={deleting}
+              error={error}
+              onConfirm={handleDelete}
+              onCancel={() => {
+                setConfirming(false);
+                setError(null);
+              }}
+            />
+          ) : (
+            <div className="owner-actions">
+              <button type="button" onClick={() => setConfirming(true)} className="btn-text btn-text-danger">
+                Delete
+              </button>
+            </div>
+          ))}
       </div>
     </div>
   );

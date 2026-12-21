@@ -5,7 +5,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from './generated/client.ts';
 import { isDatabaseUnavailable } from '../server/errors.ts';
-import { INITIAL_COMMENTS, INITIAL_LIKES, INITIAL_POSTS, INITIAL_USERS } from '../src/data/mockData.ts';
+import { INITIAL_COMMENTS, INITIAL_LIKES, INITIAL_POSTS, INITIAL_USERS } from './seed-data.ts';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',

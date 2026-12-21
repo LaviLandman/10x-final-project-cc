@@ -1,22 +1,29 @@
 import React, { useEffect } from 'react';
-import { useApp } from '../context/AppContext';
+import type { LikeState } from '../types';
+import { api } from '../api/endpoints';
+import { useLoad } from '../hooks/useLoad';
+import { usePostPages } from '../hooks/usePostPages';
 import { Link } from '../router/Link';
 import { useRouter } from '../router/useRouter';
 import { BackToFeedLink } from '../components/BackToFeedLink';
 import { Avatar } from '../components/Avatar';
 import { PostCard } from '../components/PostCard';
+import { PostList } from '../components/PostList';
+import { LoadError } from '../components/LoadError';
+import { ProfileSkeleton } from '../components/Skeletons';
+import { formatMonthYear } from '../utils/formatMonthYear';
 
 interface ProfilePageProps {
   username: string;
 }
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
-  const { users, getUserPosts } = useApp();
   const { navigate } = useRouter();
-
-  // Profiles are addressed by username only, so each profile has one URL
-  const user = users.find((u) => u.username.toLowerCase() === username.toLowerCase());
-  const userPosts = user ? getUserPosts(user.id) : [];
+  // Usernames are matched without regard to letter case (section 4.3), so one key per profile.
+  const key = username.toLowerCase();
+  const profile = useLoad(`user:${key}`, () => api.getUser(username));
+  const posts = usePostPages(`user-posts:${key}`, (cursor) => api.getUserPosts(username, cursor));
+  const user = profile.state.status === 'ready' ? profile.state.data.user : null;
 
   // One URL per profile: /profile/ALEX_AI is replaced with /profile/alex_ai
   useEffect(() => {
@@ -25,7 +32,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
     }
   }, [user, username, navigate]);
 
-  if (!user) {
+  if (profile.state.status === 'loading') {
+    return (
+      <div className="profile-page">
+        <BackToFeedLink />
+        <ProfileSkeleton />
+      </div>
+    );
+  }
+
+  if (profile.state.status === 'error' && profile.state.error.status === 404) {
     return (
       <div className="profile-page">
         <BackToFeedLink />
@@ -44,8 +60,29 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
     );
   }
 
-  // Calculate cumulative stats
-  const totalLikesReceived = userPosts.reduce((acc, p) => acc + p.likesCount, 0);
+  if (profile.state.status === 'error') {
+    const retryAll = () => {
+      profile.retry();
+      posts.retry();
+    };
+    return (
+      <div className="profile-page">
+        <BackToFeedLink />
+        <LoadError headingLevel={1} onRetry={retryAll} />
+      </div>
+    );
+  }
+
+  const { user: shownUser, stats } = profile.state.data;
+
+  // A like on this screen also changes the Likes Received total.
+  const handleLikeChange = (postId: string, before: LikeState, like: LikeState) => {
+    posts.changePost(postId, (p) => ({ ...p, ...like }));
+    const delta = like.likesCount - before.likesCount;
+    if (delta !== 0) {
+      profile.update((d) => ({ ...d, stats: { ...d.stats, likesReceived: Math.max(0, d.stats.likesReceived + delta) } }));
+    }
+  };
 
   return (
     <div className="profile-page">
@@ -57,33 +94,33 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
         <div className="profile-header-top">
           <div className="profile-avatar-wrapper">
             {/* Not decorative: a missing avatar must still be announced (initials badge) */}
-            <Avatar user={user} size="lg" loading="eager" />
+            <Avatar user={shownUser} size="lg" loading="eager" />
           </div>
 
           <div className="profile-main-meta">
-            <h1 id="profile-name" className="profile-display-name">{user.displayName}</h1>
+            <h1 id="profile-name" className="profile-display-name">{shownUser.displayName}</h1>
             <div className="profile-handle-row">
-              <span className="profile-handle">@{user.username}</span>
-              <span className="profile-role-pill">{user.role}</span>
+              <span className="profile-handle">@{shownUser.username}</span>
+              <span className="profile-role-pill">{shownUser.role}</span>
             </div>
           </div>
         </div>
 
-        <p className="profile-bio">{user.bio}</p>
+        <p className="profile-bio">{shownUser.bio}</p>
 
-        {/* Stats Metrics Bar */}
+        {/* Stats Metrics Bar: counted by the server over all of the user's posts */}
         <dl className="profile-stats-bar">
           <div className="profile-stat-item">
-            <dt className="stat-label">{userPosts.length === 1 ? 'Post' : 'Posts'}</dt>
-            <dd className="stat-value">{userPosts.length}</dd>
+            <dt className="stat-label">{stats.postsCount === 1 ? 'Post' : 'Posts'}</dt>
+            <dd className="stat-value">{stats.postsCount}</dd>
           </div>
           <div className="profile-stat-item">
             <dt className="stat-label">Likes Received</dt>
-            <dd className="stat-value">{totalLikesReceived}</dd>
+            <dd className="stat-value">{stats.likesReceived}</dd>
           </div>
           <div className="profile-stat-item">
             <dt className="stat-label">Joined</dt>
-            <dd className="stat-value">{user.joinedAt}</dd>
+            <dd className="stat-value">{formatMonthYear(shownUser.joinedAt)}</dd>
           </div>
         </dl>
       </section>
@@ -93,23 +130,28 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
         <div className="profile-posts-header">
           <h2 className="profile-posts-title">Activity &amp; Posts</h2>
           <span className="profile-posts-count">
-            {userPosts.length} {userPosts.length === 1 ? 'post' : 'posts'}
+            {stats.postsCount} {stats.postsCount === 1 ? 'post' : 'posts'}
           </span>
         </div>
 
-        <div className="feed-stream">
-          {userPosts.length > 0 ? (
-            userPosts.map((post) => <PostCard key={post.id} post={post} />)
-          ) : (
+        <PostList
+          state={posts.state}
+          moreStatus={posts.moreStatus}
+          onRetry={posts.retry}
+          onLoadMore={posts.loadMore}
+          renderPost={(post) => (
+            <PostCard key={post.id} post={post} onLikeChange={(like) => handleLikeChange(post.id, post, like)} />
+          )}
+          empty={
             <div className="card empty-state-card">
               <div className="empty-state-icon" aria-hidden="true">📝</div>
               <h3 className="empty-state-title">No posts yet</h3>
               <p className="empty-state-description">
-                {user.displayName} hasn't published any pulses to the community feed yet.
+                {shownUser.displayName} hasn't published any pulses to the community feed yet.
               </p>
             </div>
-          )}
-        </div>
+          }
+        />
       </section>
     </div>
   );

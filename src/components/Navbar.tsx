@@ -2,10 +2,10 @@ import React from 'react';
 import { Link } from '../router/Link';
 import { useApp } from '../context/AppContext';
 import { Avatar } from './Avatar';
-import { SparklesIcon, RefreshIcon } from './Icons';
+import { SparklesIcon } from './Icons';
 
 export const Navbar: React.FC = () => {
-  const { currentUser, resetToDefaultMockData } = useApp();
+  const { me } = useApp();
 
   return (
     <header className="navbar-container">
@@ -27,26 +27,23 @@ export const Navbar: React.FC = () => {
             Feed
           </Link>
 
-          <button
-            onClick={resetToDefaultMockData}
-            className="nav-action-btn"
-            title="Reset to default mock data"
-            aria-label="Reset mock data"
-          >
-            <RefreshIcon size={14} />
-            <span className="nav-btn-text">Reset</span>
-          </button>
-
-          {/* Quick Profile Pill */}
-          <Link
-            to={`/profile/${currentUser.username}`}
-            className="nav-profile-pill"
-            activeClassName="nav-profile-active"
-            aria-label={`View your profile (@${currentUser.username})`}
-          >
-            <Avatar user={currentUser} size="sm" decorative loading="eager" />
-            <span className="nav-profile-name">@{currentUser.username}</span>
-          </Link>
+          {/* Quick Profile Pill: a placeholder of the same size until GET /api/me answers */}
+          {me.status === 'ready' ? (
+            <Link
+              to={`/profile/${me.data.username}`}
+              className="nav-profile-pill"
+              activeClassName="nav-profile-active"
+              aria-label={`View your profile (@${me.data.username})`}
+            >
+              <Avatar user={me.data} size="sm" decorative loading="eager" />
+              <span className="nav-profile-name">@{me.data.username}</span>
+            </Link>
+          ) : (
+            <span className="nav-profile-pill skeleton-pill" aria-hidden="true">
+              <span className="skeleton skeleton-circle avatar-sm" />
+              <span className="skeleton skeleton-line nav-profile-name skeleton-pill-name" />
+            </span>
+          )}
         </nav>
       </div>
     </header>

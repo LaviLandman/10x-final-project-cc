@@ -1,24 +1,18 @@
 import React from 'react';
-import { EnrichedPost } from '../types';
+import type { EnrichedPost, LikeState } from '../types';
 import { Link } from '../router/Link';
-import { useApp } from '../context/AppContext';
 import { Avatar } from './Avatar';
-import { HeartIcon, CommentIcon } from './Icons';
+import { CommentIcon } from './Icons';
+import { LikeButton } from './LikeButton';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 interface PostCardProps {
   post: EnrichedPost;
+  /** Called with the like state to show (at once after a click, then the server's answer). */
+  onLikeChange: (state: LikeState) => void;
 }
 
-export const PostCard: React.FC<PostCardProps> = ({ post }) => {
-  const { toggleLike } = useApp();
-
-  const handleLikeClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleLike(post.id);
-  };
-
+export const PostCard: React.FC<PostCardProps> = ({ post, onLikeChange }) => {
   return (
     <article className="card post-card" id={`post-${post.id}`}>
       {/* Post Author Header */}
@@ -63,17 +57,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
 
       {/* Action Bar */}
       <div className="post-actions-bar">
-        {/* Like Button */}
-        <button
-          type="button"
-          onClick={handleLikeClick}
-          className={`action-btn like-btn ${post.isLikedByCurrentUser ? 'like-btn-active' : ''}`}
-          aria-label={`Like post by ${post.author.displayName}`}
-          aria-pressed={post.isLikedByCurrentUser}
-        >
-          <HeartIcon size={18} filled={post.isLikedByCurrentUser} />
-          <span className="action-count">{post.likesCount}</span>
-        </button>
+        <LikeButton post={post} onChange={onLikeChange} />
 
         {/* Comment Link Button */}
         <Link

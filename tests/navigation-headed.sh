@@ -2,8 +2,10 @@
 # Navigation test for DevPulse in a visible (headed) Chrome for Testing window.
 #
 # What it checks, at each screen size:
-#   0. Browser storage is reset to the mock data (proven, not counted as a check), and the
+#   0. A refresh of the feed really reloads the page (proven, not counted as a check), and the
 #      browser window really has that size (window.innerWidth and innerHeight).
+#      Before any size: the API answers through the page's address ($BASE_URL/api/health), and
+#      the seeded posts the chain clicks (p1 to p4) are on the first feed page.
 #   1. A 15-step click chain through Feed, Post and Profile screens, every profile included.
 #   2. 12 x browser Back, then 12 x Forward, along the whole chain.
 #   3. 8 direct links (5 real screens, 3 Not Found cases), each opened and then refreshed;
@@ -12,13 +14,17 @@
 # Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
 # any kind: the page is not wider than the window, an attempt to scroll the page sideways
 # leaves it at 0, and no element on the page scrolls sideways inside itself.
+# Every step first waits (up to 10 seconds) until the screen has loaded its data: no element
+# with data-loading is left (the loading placeholders), so the step never reads a half-loaded screen.
 # Every step also checks the exact <h1> text expected for that URL (so a wrong screen under
 # the right URL fails). Click and Back/Forward steps must keep a marker set on `window` at
 # the start, which proves the app changed screens without reloading the page; direct-link
 # steps must have lost it, which proves a real reload happened.
 #
-# Needs: `agent-browser` on PATH, and the dev server running (`npm run dev`), or the
-# production build served by `npm run preview` (then set BASE_URL=http://localhost:4173).
+# Needs: `agent-browser` on PATH, the API server running (`npm run dev:server`) on a database with
+# the seed data (`npm run db:seed`), and the dev server running (`npm run dev`), or the production
+# build served by `npm run preview` (then set BASE_URL=http://localhost:4173). The test only reads:
+# it creates, changes and deletes nothing.
 #
 # Usage (from any folder):
 #   tests/navigation-headed.sh                        # 1280x800, 768x1024 and 375x667, visible window
@@ -74,6 +80,21 @@ if [[ "$code" != "200" ]]; then
   exit 1
 fi
 
+# The API must answer through the page's address (Vite's proxy), and the first feed page must
+# hold the seeded posts the click chain uses. Many posts created in the app push them to page 2.
+health=$(curl -s -m 12 "$BASE_URL/api/health")
+if [[ "$health" != '{"status":"ok"}' ]]; then
+  echo "The API does not answer through $BASE_URL/api (got: ${health:-no answer}). Start it with: npm run dev:server" >&2
+  exit 1
+fi
+first_page=$(curl -s -m 12 "$BASE_URL/api/posts")
+for id in p1 p2 p3 p4; do
+  if [[ "$first_page" != *"\"id\":\"$id\""* ]]; then
+    echo "The seeded post $id is not on the first feed page. Run npm run db:seed, or delete posts created in the app." >&2
+    exit 1
+  fi
+done
+
 ab() { agent-browser --session "$SESSION" "$@"; }
 
 cleanup() {
@@ -108,7 +129,7 @@ state() {
   echo "${s%\"}"
 }
 
-# The <h1> each route must show, from the mock data in src/data/mockData.ts.
+# The <h1> each route must show, from the seed data in prisma/seed-data.ts.
 h1_for() {
   case "$1" in
     /) echo "Community feed" ;;
@@ -127,9 +148,20 @@ h1_for() {
   esac
 }
 
+# Waits until no loading placeholder is left (data-loading), at most 10 seconds.
+wait_loaded() {
+  local i
+  for i in {1..40}; do
+    [[ "$(ab eval "document.querySelector('[data-loading]') === null")" == "true" ]] && return 0
+    sleep 0.25
+  done
+  echo "      still loading after 10 seconds"
+}
+
 # check <label> <expected path> <1 = marker kept (no reload) | 0 = marker gone (real reload)>
 check() {
   sleep "$PAUSE"
+  wait_loaded
   local s ok=1 h1
   h1=$(h1_for "$2")
   s=$(state)
@@ -168,27 +200,25 @@ for size in "${SIZE_LIST[@]}"; do
     fail=$((fail + 1)); echo "FAIL  viewport $size: agent-browser set viewport did not run; skipping this size"
     continue
   fi
-  # Reset to the mock data. Set a marker and a probe key and read them back, clear the
-  # storage, refresh, then check both are gone: that proves the storage was cleared and the
-  # page really reloaded (the app saves its data again on load, so the storage is not empty).
+  # Prove that a refresh really reloads the page: set a marker, refresh, and check it is gone.
   # Any failure skips the size.
   ab open "$BASE_URL/" >/dev/null
-  armed=$(ab eval "window.__navMarker = 1; localStorage.setItem('devpulse_nav_probe', '1'); 'm' + window.__navMarker + 'p' + localStorage.getItem('devpulse_nav_probe')")
+  armed=$(ab eval "window.__navMarker = 1; 'm' + window.__navMarker")
   armed="${armed#\"}"; armed="${armed%\"}"
-  if [[ "$armed" != "m1p1" ]]; then
-    fail=$((fail + 1)); echo "FAIL  reset $size: could not set the marker and probe key (got: $armed); skipping this size"
+  if [[ "$armed" != "m1" ]]; then
+    fail=$((fail + 1)); echo "FAIL  reload $size: could not set the marker (got: $armed); skipping this size"
     continue
   fi
-  ab eval "localStorage.clear()" >/dev/null
   if ! ab reload >/dev/null; then
-    fail=$((fail + 1)); echo "FAIL  reset $size: agent-browser reload did not run; skipping this size"
+    fail=$((fail + 1)); echo "FAIL  reload $size: agent-browser reload did not run; skipping this size"
     continue
   fi
   sleep "$PAUSE"
-  reset=$(ab eval "[location.pathname, window.__navMarker === undefined ? 'reloaded' : 'not-reloaded', localStorage.getItem('devpulse_nav_probe') === null ? 'cleared' : 'not-cleared'].join(' ')")
-  reset="${reset#\"}"; reset="${reset%\"}"
-  if [[ "$reset" != "/ reloaded cleared" ]]; then
-    fail=$((fail + 1)); echo "FAIL  reset $size: expected '/ reloaded cleared', got '$reset'; skipping this size"
+  wait_loaded
+  reloaded=$(ab eval "[location.pathname, window.__navMarker === undefined ? 'reloaded' : 'not-reloaded'].join(' ')")
+  reloaded="${reloaded#\"}"; reloaded="${reloaded%\"}"
+  if [[ "$reloaded" != "/ reloaded" ]]; then
+    fail=$((fail + 1)); echo "FAIL  reload $size: expected '/ reloaded', got '$reloaded'; skipping this size"
     continue
   fi
   got=$(ab eval "window.innerWidth + 'x' + window.innerHeight")

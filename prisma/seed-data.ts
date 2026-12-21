@@ -1,6 +1,6 @@
-import type { User, Post, Comment, Like } from '../types/index.ts';
+import type { User, Post, Comment, Like } from '../src/types/index.ts';
 
-/** ISO time a number of hours before the page loaded (fractions allowed). */
+/** ISO time a number of hours before the seed ran (fractions allowed). */
 const hoursAgo = (hours: number): string => new Date(Date.now() - hours * 3_600_000).toISOString();
 
 export const INITIAL_USERS: User[] = [
@@ -537,7 +537,7 @@ export const INITIAL_COMMENTS: Comment[] = [
 
 /**
  * Who liked each post. At most one like per user per post, and nobody likes their own post.
- * The like counts on screen are counted from the Like records built below (see enrichPost in AppContext).
+ * The server counts the likes of each post from the Like rows built below (likesCount in the API answers).
  * Alex (u1, the active user) likes only p2 and p10, so the liked state shows on first load and p1 starts unliked.
  */
 const LIKED_BY: Record<string, string[]> = {

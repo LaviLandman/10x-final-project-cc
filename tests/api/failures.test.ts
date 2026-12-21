@@ -1,6 +1,8 @@
 // Failure answers that need no real database (specs/stage-2.md sections 4.3 and 4.4):
 // 503 when the database cannot be reached, 500 for anything unexpected (and what the server logs),
-// and the body checks that come before any not found answer. No rows are read or written.
+// the body checks that come before any not found answer, and the 404 answers for a post or comment
+// deleted at the same moment (a stand-in database whose lookups succeed and whose writes fail).
+// No rows are read or written.
 
 import assert from 'node:assert/strict';
 import { after, before, describe, mock, test } from 'node:test';
