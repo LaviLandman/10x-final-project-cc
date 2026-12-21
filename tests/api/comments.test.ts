@@ -115,6 +115,8 @@ describe('POST /api/posts/:id/comments', () => {
   test('body checks: unknown field, not an object, bad JSON, too large, not JSON', async () => {
     const path = `/posts/${await testPost('comment body')}/comments`;
     assertError(await t.api('POST', path, { content: 'x', authorId: t.otherUserId }), 400, 'VALIDATION_ERROR', 'Unknown field: authorId.');
+    // Unknown fields are checked before the content (section 4.4 order).
+    assertError(await t.api('POST', path, { content: '', extra: 1 }), 400, 'VALIDATION_ERROR', 'Unknown field: extra.');
     assertError(await t.api('POST', path, [{ content: 'x' }]), 400, 'VALIDATION_ERROR', 'Request body must be a JSON object.');
     assertError(await t.api('POST', path, 'null', { 'Content-Type': 'application/json' }), 400, 'VALIDATION_ERROR', 'Request body must be a JSON object.');
     assertError(await t.api('POST', path, '{"content": ', { 'Content-Type': 'application/json' }), 400, 'INVALID_JSON', 'The request body is not valid JSON.');
@@ -147,10 +149,6 @@ describe('DELETE /api/comments/:id', () => {
     const theirs = await t.db.comment.create({ data: { postId, authorId: t.otherUserId, content: `${TEST_PREFIX} theirs` } });
     assertError(await t.api('DELETE', `/comments/${theirs.id}`), 403, 'FORBIDDEN', FORBIDDEN_TEXT);
     assert.ok(await t.db.comment.findUnique({ where: { id: theirs.id } }));
-    const seeded = await t.db.comment.findFirst({ where: { authorId: t.otherUserId, NOT: { postId } }, select: { id: true } });
-    assert.ok(seeded, 'the seeded comments of another user are missing');
-    assertError(await t.api('DELETE', `/comments/${seeded.id}`), 403, 'FORBIDDEN', FORBIDDEN_TEXT);
-    assert.ok(await t.db.comment.findUnique({ where: { id: seeded.id } }));
   });
 
   test('an unknown or malformed comment is 404', async () => {

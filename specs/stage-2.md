@@ -177,7 +177,7 @@ All addresses start with `/api`. Requests and responses are JSON (`Content-Type:
 Notes:
 - **Like and unlike are idempotent.** `PUT` on a post the user already likes, and `DELETE` on a post the user does not like, change nothing and return `200` with the current state. So a double click can never create two likes. A like that already exists is skipped by the database (it inserts only when the unique key is free), so two `PUT` requests that arrive at the same moment both answer `200` and leave one like. `likesCount` is counted after the change.
 - **Comments** come oldest first; comments with the same time are ordered by id.
-- **A post deleted at the same moment.** Liking it or commenting on it answers `404` "Post not found.", and deleting a comment that is already gone answers `404` "Comment not found.".
+- **A post deleted at the same moment.** Liking it or commenting on it answers `404` "Post not found.", and deleting a comment that is already gone answers `404` "Comment not found.". Editing or deleting a post that is already gone answers `404` "Post not found.". Unliking it and reading its comments answer the current, empty state (`likesCount` 0, no comments), which is harmless.
 - **Endpoints without a request body** (`DELETE` of a post or a comment, `PUT` and `DELETE` of a like) still apply the body checks that apply to every endpoint (`415`, `413`, `INVALID_JSON`) and otherwise ignore a JSON body.
 - **`GET /api/tags`** lists every tag in use with its number of posts, ordered by the newest post that has the tag (the order of the Stage 1 filter bar). `total` is the number of all posts (the `All Pulses (N)` chip).
 - **`:username`** is matched without regard to letter case.

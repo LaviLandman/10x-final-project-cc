@@ -4,6 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { after, before, describe, mock, test } from 'node:test';
+import { Prisma } from '../../prisma/generated/client.ts';
 import { createDb, type Db } from '../../server/db.ts';
 import { assertError, serve, type Reply, type Served } from './helpers.ts';
 
@@ -94,6 +95,41 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
     assertError(await app.api('DELETE', '/posts/%ZZ/like'), 404, 'NOT_FOUND', 'Post not found.');
     assertError(await app.api('DELETE', '/comments/%ZZ'), 404, 'NOT_FOUND', 'Comment not found.');
     assertError(await app.api('DELETE', '/comments/bad_id'), 404, 'NOT_FOUND', 'Comment not found.');
+  });
+});
+
+describe('a post or comment deleted at the same moment: 404, not logged (section 4.3)', () => {
+  // A stand-in database: every lookup finds the row (owned by the current user), and every write then
+  // fails as Prisma does when the row went away in between: P2003 (the post a like or comment points to
+  // is gone) or P2025 (the row to change is gone). No rows are read or written.
+  const me = { id: 'u-me', username: 'alex_ai', displayName: 'Me', bio: '', avatarUrl: null, role: 'member', joinedAt: new Date() };
+  const gone = (code: string) => () =>
+    Promise.reject(new Prisma.PrismaClientKnownRequestError('gone', { code, clientVersion: Prisma.prismaVersion.client }));
+  const db = {
+    user: { findUnique: async () => me },
+    post: { findUnique: async () => ({ authorId: me.id }), update: gone('P2025'), delete: gone('P2025') },
+    comment: { findUnique: async () => ({ authorId: me.id }), create: gone('P2003'), delete: gone('P2025') },
+    like: { createMany: gone('P2003') },
+  };
+  let app: Served;
+
+  before(async () => {
+    app = await serve(db as unknown as Db);
+  });
+
+  after(async () => {
+    await app.close();
+  });
+
+  test('like, comment, comment delete, post edit and post delete answer 404', async () => {
+    const lines = await captureErrors(async () => {
+      assertError(await app.api('PUT', '/posts/p1/like'), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('POST', '/posts/p1/comments', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('DELETE', '/comments/c1'), 404, 'NOT_FOUND', 'Comment not found.');
+      assertError(await app.api('PATCH', '/posts/p1', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('DELETE', '/posts/p1'), 404, 'NOT_FOUND', 'Post not found.');
+    });
+    assert.deepEqual(lines, []);
   });
 });
 

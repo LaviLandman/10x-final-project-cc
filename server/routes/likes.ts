@@ -4,7 +4,7 @@ import { Router } from 'express';
 import type { Db } from '../db.ts';
 import { isParentGone, MESSAGES, notFound } from '../errors.ts';
 import type { User } from '../../prisma/generated/client.ts';
-import { findPostAuthorId } from './posts.ts';
+import { findPostAuthorId } from '../lookups.ts';
 
 export function likesRouter(db: Db, currentUser: () => Promise<User>): Router {
   const router = Router();

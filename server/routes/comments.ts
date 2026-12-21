@@ -6,7 +6,7 @@ import { forbidden, isParentGone, isRecordGone, MESSAGES, notFound } from '../er
 import type { User } from '../../prisma/generated/client.ts';
 import { OLDEST_FIRST, toComment } from '../serialize.ts';
 import { isValidId, readBody, readCommentContent } from '../validate.ts';
-import { findPostAuthorId } from './posts.ts';
+import { findPostAuthorId } from '../lookups.ts';
 
 const COMMENT_FIELDS = ['content'] as const;
 
