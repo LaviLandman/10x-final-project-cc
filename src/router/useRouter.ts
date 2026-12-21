@@ -7,6 +7,8 @@ export interface RouteMatch {
 
 export interface RouterContextType {
   path: string;
+  /** Grows on every navigation (a link, navigate(), Back or Forward), also to the path already shown. */
+  navigation: number;
   navigate: (to: string, replace?: boolean) => void;
   back: () => void;
 }
@@ -60,10 +62,12 @@ export const useRouter = (): RouterContextType => {
 
 export const useRouterState = () => {
   const [path, setPath] = useState<string>(() => window.location.pathname || '/');
+  const [navigation, setNavigation] = useState(0);
 
   useEffect(() => {
     const handlePopState = () => {
       setPath(window.location.pathname || '/');
+      setNavigation((n) => n + 1);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -77,6 +81,7 @@ export const useRouterState = () => {
       window.history.pushState({}, '', to);
     }
     setPath(to);
+    setNavigation((n) => n + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -88,5 +93,5 @@ export const useRouterState = () => {
     }
   }, [navigate]);
 
-  return { path, navigate, back };
+  return { path, navigation, navigate, back };
 };

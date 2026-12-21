@@ -2,7 +2,7 @@ import React from 'react';
 import { LoadError } from './LoadError';
 
 interface ErrorBoundaryProps {
-  /** The route: a new value clears the error, so moving to another screen shows that screen. */
+  /** Changes on every navigation (the route and the router's navigation count): a new value clears the error. */
   resetKey: string;
   children: React.ReactNode;
 }

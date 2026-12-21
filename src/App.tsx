@@ -61,10 +61,11 @@ const AppRoutes: React.FC = () => {
 };
 
 // A screen that fails while rendering shows the error with Try again; the navigation bar stays.
+// Any navigation clears the error, also a link to the screen already shown.
 const GuardedRoutes: React.FC = () => {
-  const { path } = useRouter();
+  const { path, navigation } = useRouter();
   return (
-    <ErrorBoundary resetKey={path}>
+    <ErrorBoundary resetKey={`${navigation}:${path}`}>
       <AppRoutes />
     </ErrorBoundary>
   );
