@@ -245,3 +245,131 @@ CHANGES REQUESTED
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 3
+
+### Review Summary: fix/frontend-review-2
+
+- **Reviewed commit:** f6c9902
+- **Date:** 2026-12-21
+- **Review type:** Full
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 145 passed, 0 failed`)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+- **Context:**
+  - The branch is `fix/frontend-review-2` and HEAD is `f6c9902`. `main` is `1279d3d`.
+  - There are 5 commits: `8f9a474`, `6717edd`, `b91b670`, `b298e48` and `f6c9902`.
+  - `git diff --name-only --no-renames main...HEAD` lists 8 files: `reviews/frontend-review-2-review.md`, `specs/stage-2.md`, `src/App.tsx`, `src/api/client.ts`, `src/components/ErrorBoundary.tsx`, `src/context/AppContext.tsx`, `src/hooks/useLike.ts` and `src/router/useRouter.ts`.
+  - None of these is an instruction file, so no rule change check is needed. Some are not Markdown, so this is a full review.
+  - I read the whole diff and the code it depends on: `src/api/client.ts`, `src/api/endpoints.ts`, `src/hooks/useLoad.ts`, `src/hooks/usePostPages.ts`, `src/components/Navbar.tsx`, `Avatar.tsx`, `LoadError.tsx` and `ErrorBoundary.tsx`, `src/router/Link.tsx` and `Router.tsx`, the loads in `FeedPage.tsx`, `PostDetailPage.tsx` and `ProfilePage.tsx`, and `src/types/index.ts`.
+- **TypeScript:** `npx tsc --noEmit` exited 0, and so did `npm run typecheck`.
+- **Build:** `npm run build` exited 0 (`51 modules transformed`, `built in 98ms`).
+- **Dependencies:**
+  - `git diff main...HEAD -- package.json package-lock.json` is 0 lines.
+  - Runtime packages: `@prisma/adapter-pg`, `@prisma/client`, `express`, `react` and `react-dom`. Dev packages: `@types/express`, `@types/node`, `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `prisma`, `typescript` and `vite`. All versions are exact, and nothing changed from `main`.
+  - Imports in `src/` that are not relative: 29 from `react` and 1 from `react-dom/client`. `dangerouslySetInnerHTML` appears 0 times.
+  - `npm audit` printed `found 0 vulnerabilities`.
+- **API tests:**
+  - `npm run test:api` exited 0 with `tests 61`, `pass 61` and `fail 0`. I ran it twice, the second time capturing the exit code (`test:api exit 0`).
+  - The branch changes no server, migration or test file (`git diff --name-status main...HEAD -- prisma/migrations server tests` printed 0 lines).
+- **Row counts:** `users=9 posts=20 comments=43 likes=66` at the start, after each `test:api` run, after the like test and at the end.
+- **Security and secrets:**
+  - The raw SQL grep over the tracked files in `server`, `prisma` and `tests` found 0 matches.
+  - `server/index.ts:7` sets `HOST = '127.0.0.1'`, and line 26 calls `app.listen(port, HOST, ...)`.
+  - `git ls-files | grep -iE '(^|/)\.env'` lists only `.env.example`. `git log --all --oneline -- .env` printed 0 lines.
+  - `test -f .env` succeeded, and `git check-ignore .env` printed `.env`.
+  - `.env.example` has only empty values (`DATABASE_URL=`, `DATABASE_URL_UNPOOLED=`, `PORT=`).
+  - The branch diff has 4 `postgresql://` strings, all in review text, and 0 of them have a user part.
+  - In `git log -p --all -S "postgresql://"`, every string with a user part is one of the known placeholders recorded in earlier reviews: a 3-character literal placeholder with no host, or a one-letter user and password at `127.0.0.1:1`. None is a credential.
+- **Servers:**
+  - As instructed, I used the main session's servers: Vite on `[::1]:3000` (PID 3853) and the API on `127.0.0.1:3001` (PID 13307). Both answered `200`.
+  - I used my own session, `cr-rv3`. Because I did not start Vite myself, I checked React warnings in the browser console.
+- **Responsive layout:** the three-part sideways check printed `"none"` on all 7 routes at 1280x800, 768x1024 and 375x667. I confirmed `innerWidth x innerHeight` and the `<h1>` at each.
+- **Touch targets at 375px:**
+  - Every visible `a` and `button` in the nav and main areas is at least 44x44: 55 on `/`, 10 on `/posts/p1`, 6 on `/posts/p3`, 15 on `/profile/alex_ai` and 3 on `/profile/sara_codes`.
+  - `Back to Feed` is 141x44, `Like post by Alex Rivera` is 242x44 and `Submit comment` is 44x44.
+- **Navigation test:** `HEADED=0 tests/navigation-headed.sh` exited 0 with `RESULT: 145 passed, 0 failed` and no `FAIL` lines.
+- **Router:**
+  - I clicked from `/` to `/posts/p1` and then to `/profile/elena_dev`. Back twice and Forward twice showed the right path and `<h1>` each time. The `window` marker stayed `1`, so the page never reloaded.
+  - I opened `/posts/p2` and `/profile/b_montgomery_wellington` directly and reloaded each. Both showed the same screen.
+- **Edge cases (375px):**
+  - The long-name `<h1>` is 309x46 with `right=342`.
+  - Elena's avatar is `DIV role=img label=Elena Rostova avatar text=ER`.
+  - `/profile/sara_codes` shows `0 posts` and `No posts yet`.
+  - `/posts/p3` shows `No comments yet on this exploratory pulse - ...`, and its article's scrollWidth and clientWidth are both 349.
+  - With `/api/posts` routed to `{"posts":[],"nextCursor":null}`, the feed shows `No pulses found` with 0 cards.
+- **The rewritten bullet (`specs/stage-2.md:235`), checked sentence by sentence:**
+  - **(i) No answer, `5xx`, network error, or a `2xx` whose body is not JSON, empty or `null`: the screen's own error, and `Try again` repeats the request.**
+    - In the code, `client.ts:62-79` turns an empty, non-JSON or `null` body into `ApiError(UNREACHABLE)`, except for a `204`.
+    - I routed `/api/posts` to answer `not json`, an empty body and `null`. All three gave h1 `Community feed`, h2 `Could not reach the server.`, 1 `Try again` and 0 cards.
+    - A `Feed` click after removing the route did not clear the error, which the spec does not claim. `Try again` then loaded 10 cards.
+    - A `Load more` that answered `not json` kept the 10 cards and offered `Try again`.
+    - This matches the text. One nuance, a `204`, is in finding 2.
+  - **(ii) `/api/me` fails, or has no text `id`, `username` or `displayName`: the error and `Try again`.**
+    - `AppContext.tsx:19-33` checks the three fields with `typeof === 'string'` and throws `ApiError(200, UNREACHABLE_CODE, ...)` otherwise.
+    - I routed `/api/me` to answer `{"oops":1}`, `null`, an empty body, `{"id":"u1","username":"alex_ai"}`, `displayName: 5`, `[1,2]` and `"text"`. Every one gave the nav, h1 `Could not reach the server.` and 1 `Try again`. The page was never blank (body text length 100).
+    - After I removed the route, `Try again` gave `Community feed` with 10 cards.
+    - Answers with valid text fields but an odd `avatarUrl` (`{"x":1}` or `7`), or an empty `displayName`, rendered the feed with 10 cards and no page errors. So the three checked fields are enough for the navigation bar.
+    - The "whole page" wording is in finding 1.
+  - **(iii) Any other `2xx` in the wrong JSON shape can make a screen fail while it is drawn. The error then shows in place of the screen and the nav stays. `Try again` or any navigation draws it again with a new request.**
+    - With `/api/posts` answering `{"posts":[{"oops":1}],"nextCursor":null}`, the nav stayed with h1 `Could not reach the server.` and 0 cards.
+    - `Feed` and `Try again` with the bad answer still in place showed the error again. After I removed the route, `Feed` on the same path `/` gave 10 cards.
+    - From a crash on `/` reached from `/posts/p1`, Back showed `Post by Alex Rivera`, and Forward (with the bad answer still in place) showed the error again.
+    - After I pushed a second `/` entry and removed the route, Back to the earlier `/` entry gave `Community feed` with 10 cards.
+    - A `Load more` that answered `{"oops":1}` also went to the boundary. The nav stayed and the page was not blank.
+    - The load functions do not throw on wrong-shape JSON. The post screen destructures `{ comments }`, and `null` is already caught by the client. So a wrong-shape answer never ends up in the screen's own error, where navigation would not clear it.
+    - This matches the text.
+  - **Like sentence (`useLike.ts:45-51`):** on `p8`, the API said `false 5` at the start. With `PUT` delayed 1.5 s and `DELETE` rejected, I clicked like and then unlike 50 ms apart.
+    - At 0.6 s the screen showed `false/5` with `Your like was not saved.`
+    - At 3.0 s it showed `true/6`, and the API said `true 6`. At 5 s it showed `true/6` and the message was gone.
+    - A real unlike brought `p8` back to `false 5`.
+- **Console:**
+  - I cleared the console and errors, then reloaded. I visited the 7 routes, clicked `Feed`, used `Load more` (20 cards), clicked to `/posts/p1`, and used Back and Forward.
+  - `console` showed only `[debug] [vite] connecting...`, `[debug] [vite] connected.` and the React DevTools `[info]` banner, all ignored as allowed. `errors` was empty.
+  - The failure tests above were run before this clean pass.
+- **Cleanup:**
+  - `agent-browser --session cr-rv3 close` printed `Browser closed`.
+  - Ports 3000 and 3001 are held only by the main session's servers (PIDs 3853 and 13307). Nothing listens on 4173.
+  - `git status --short` is empty. The added lines contain 0 em dashes, and `src` and `specs` contain 0 non-ASCII added characters.
+  - agent-browser warned that Chrome for Testing 159.0.8154.107 is behind stable. I did not update it, because downloads are not allowed.
+
+### Findings & Feedback
+
+1. **Minor (wording carried over from `main`)** - `specs/stage-2.md:235`: "if it fails, or its answer has no text `id`, `username` or `displayName`, **the whole page** shows the same message and `Try again`".
+   - In the code, the `/api/me` error renders inside `<main>` (`src/App.tsx:27-29`). `Navbar` stays, with the brand link, the `Feed` link and the placeholder profile pill. I saw `nav=1` in all 7 `/api/me` cases.
+   - The next sentence ends with "and the navigation bar stays" for case (iii). Read side by side, the two sentences suggest that the navigation bar does not stay for `/api/me`, but it does.
+   - The visible result the spec promises is still true: the message, `Try again`, and never a blank page.
+   - Suggested fix: "... the same message and `Try again` show in place of the screen; the navigation bar stays, without the profile link."
+2. **Minor (wording nuance, not a behavior mismatch)** - `specs/stage-2.md:235` and `src/api/client.ts:60,78`: a `204` answer to a `GET` behaves differently from the other empty answers.
+   - (i) puts a "`2xx` whose body ... is empty" under the screen's own error. But a `204` (always empty) returns `undefined` from `request`, so the screen fails while it is drawn and the error boundary shows instead.
+   - I tested it by patching `fetch` so that `GET /api/posts` answered `204`. The page showed h1 `Could not reach the server.` and `Try again`. The `Community feed` h1 and the composer were gone.
+   - `Try again` with the `204` still in place sent the request again (2 requests became 4). After I removed the patch, `Try again` loaded 10 cards.
+   - So (i)'s promise still holds: the message, and a `Try again` that repeats the request. Only the layer that shows it differs, and the contract never answers a `GET` with `204`.
+   - Optional fix: "(or is empty, other than a `204`, or is `null`)".
+3. **Minor (spec gap carried over from `main`, not a misdescription)** - `src/api/client.ts:84`: a `4xx` whose body is not the error shape of section 4.3 is also treated as unreachable, and shows `Could not reach the server.`. (i) does not list this case. A short "or a `4xx` without the error body" would complete the list.
+4. **Minor (readability)** - Two small wording points:
+   - The `ApiError` doc comment at `src/api/client.ts:11-14` lists "no answer, every 5xx and any answer that is not the error shape". It does not mention a `2xx` that is not JSON, or the new wrong-shape `/api/me` from `AppContext.tsx:31`.
+   - `AppContext.tsx:31` hard-codes status `200` even when the real status was another `2xx`. Nothing reads that status for `/api/me`, so nothing breaks.
+
+Review 2's findings:
+- **Finding 1 (Blocking) is fixed.** The bullet now names each case, and every case matches the code and what I saw in the browser.
+- **Finding 2 (Minor) is fixed.** A wrong-shape `/api/me` no longer blanks the page.
+
+As instructed, review 1's finding 2 (a duplicate history entry on a same-screen link, deferred to task 12) is not reported again.
+
+### Verdict
+
+APPROVED
