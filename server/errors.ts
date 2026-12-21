@@ -36,6 +36,7 @@ export const MESSAGES = {
   internal: 'Something went wrong. Please try again.',
   forbidden: 'You can only change your own posts and comments.',
   postNotFound: 'Post not found.',
+  commentNotFound: 'Comment not found.',
   userNotFound: 'User not found.',
 } as const;
 
@@ -62,6 +63,11 @@ export function isRecordGone(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
 }
 
+/** True for the Prisma error "a foreign key points to nothing": the post was deleted in the meantime. */
+export function isParentGone(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003';
+}
+
 /**
  * One console line per unexpected error: method, address (without the query), error class and Prisma code.
  * Never the error message (it can contain the database host), the connection string or the request body.
@@ -73,14 +79,15 @@ export function logError(req: Request, error: unknown, status: number): void {
   console.error(`[api] ${req.method} ${path} -> ${status} ${name}${code}`);
 }
 
-/** The not found message for an address: the post or user it names, otherwise an unknown address. */
+/** The not found message for an address: the post, comment or user it names, otherwise an unknown address. */
 function notFoundMessage(url: string): string {
-  if (/^\/api\/posts\/[^/?]+(\?|$)/.test(url)) return MESSAGES.postNotFound;
+  if (/^\/api\/posts\/[^/?]+(\/comments|\/like)?(\?|$)/.test(url)) return MESSAGES.postNotFound;
+  if (/^\/api\/comments\/[^/?]+(\?|$)/.test(url)) return MESSAGES.commentNotFound;
   if (/^\/api\/users\/[^/?]+(\/posts)?(\?|$)/.test(url)) return MESSAGES.userNotFound;
   return MESSAGES.unknownAddress;
 }
 
-function send(res:Parameters<ErrorRequestHandler>[2], status: number, code: ErrorCode, message: string): void {
+function send(res: Parameters<ErrorRequestHandler>[2], status: number, code: ErrorCode, message: string): void {
   res.status(status).json({ error: { code, message } });
 }
 
@@ -103,6 +110,10 @@ function bodyParserError(error: unknown): { status: number; code: ErrorCode; mes
   }
 }
 
+function isRouterDecodeError(error: unknown): boolean {
+  return error instanceof URIError && (error as URIError & { status?: unknown }).status === 400;
+}
+
 export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) {
     next(error);
@@ -117,9 +128,10 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     send(res, parsed.status, parsed.code, parsed.message);
     return;
   }
-  // Express cannot decode a bad percent-escape in an address part (such as /api/posts/%ZZ).
-  // Such an id or username cannot exist, so it is not found (section 4.4), not an unexpected error.
-  if (error instanceof URIError) {
+  // Express's router cannot decode a bad percent-escape in an address part (such as /api/posts/%ZZ) and
+  // raises a URIError with status 400. Such an id or username cannot exist, so it is not found (section 4.4).
+  // Any other URIError is a bug in our code: it stays an unexpected, logged 500.
+  if (isRouterDecodeError(error)) {
     send(res, 404, 'NOT_FOUND', notFoundMessage(req.originalUrl));
     return;
   }

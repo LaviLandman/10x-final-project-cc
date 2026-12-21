@@ -157,6 +157,15 @@ export function assertNoInternals(reply: Reply): void {
 export const USER_KEYS = ['avatarUrl', 'bio', 'displayName', 'id', 'joinedAt', 'role', 'username'];
 export const POST_KEYS = ['author', 'commentsCount', 'content', 'createdAt', 'id', 'isLikedByCurrentUser', 'likesCount', 'tags', 'updatedAt'];
 
+export const COMMENT_KEYS = ['author', 'content', 'createdAt', 'id', 'postId'];
+
+export function assertCommentShape(comment: any): void {
+  assert.deepEqual(Object.keys(comment).sort(), COMMENT_KEYS);
+  assertUserShape(comment.author);
+  assert.equal(typeof comment.content, 'string');
+  assert.equal(new Date(comment.createdAt).toISOString(), comment.createdAt);
+}
+
 export function assertUserShape(user: any): void {
   assert.deepEqual(Object.keys(user).sort(), USER_KEYS);
   assert.match(user.joinedAt, /^\d{4}-\d{2}-\d{2}$/);

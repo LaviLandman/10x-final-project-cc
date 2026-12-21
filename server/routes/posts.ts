@@ -4,6 +4,7 @@ import { Router } from 'express';
 import type { Db } from '../db.ts';
 import { forbidden, isRecordGone, MESSAGES, notFound } from '../errors.ts';
 import type { User } from '../../prisma/generated/client.ts';
+import { findPostAuthorId } from '../lookups.ts';
 import { readPostPage } from '../pages.ts';
 import { postInclude, toPost } from '../serialize.ts';
 import {
@@ -21,14 +22,6 @@ const POST_FIELDS = ['content', 'tags'] as const;
 
 export function postsRouter(db: Db, currentUser: () => Promise<User>): Router {
   const router = Router();
-
-  /** The post's author id, or 404 when the id is malformed or the post does not exist. */
-  async function findAuthorId(id: string): Promise<string> {
-    if (!isValidId(id)) throw notFound(MESSAGES.postNotFound);
-    const post = await db.post.findUnique({ where: { id }, select: { authorId: true } });
-    if (!post) throw notFound(MESSAGES.postNotFound);
-    return post.authorId;
-  }
 
   router.get('/posts', async (req, res) => {
     const limit = readLimit(req.query.limit);
@@ -63,7 +56,7 @@ export function postsRouter(db: Db, currentUser: () => Promise<User>): Router {
   // Order of the checks (section 4.4): not found, then not the author, then the input.
   router.patch('/posts/:id', async (req, res) => {
     const { id } = req.params;
-    const authorId = await findAuthorId(id);
+    const authorId = await findPostAuthorId(db, id);
     const me = await currentUser();
     if (authorId !== me.id) throw forbidden();
     const body = readBody(req.body, POST_FIELDS);
@@ -85,7 +78,7 @@ export function postsRouter(db: Db, currentUser: () => Promise<User>): Router {
 
   router.delete('/posts/:id', async (req, res) => {
     const { id } = req.params;
-    const authorId = await findAuthorId(id);
+    const authorId = await findPostAuthorId(db, id);
     const me = await currentUser();
     if (authorId !== me.id) throw forbidden();
     try {

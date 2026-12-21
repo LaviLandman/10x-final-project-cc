@@ -24,6 +24,14 @@ export interface PostBody {
   isLikedByCurrentUser: boolean;
 }
 
+export interface CommentBody {
+  id: string;
+  postId: string;
+  content: string;
+  createdAt: string;
+  author: UserBody;
+}
+
 export function toUser(user: User): UserBody {
   return {
     id: user.id,
@@ -63,6 +71,21 @@ export function toPost(post: PostRow): PostBody {
     isLikedByCurrentUser: post.likes.length > 0,
   };
 }
+
+export type CommentRow = Prisma.CommentGetPayload<{ include: { author: true } }>;
+
+export function toComment(comment: CommentRow): CommentBody {
+  return {
+    id: comment.id,
+    postId: comment.postId,
+    content: comment.content,
+    createdAt: comment.createdAt.toISOString(),
+    author: toUser(comment.author),
+  };
+}
+
+/** Oldest first; comments with the same time are ordered by id (section 4.3). */
+export const OLDEST_FIRST = [{ createdAt: 'asc' }, { id: 'asc' }] satisfies Prisma.CommentOrderByWithRelationInput[];
 
 /** Newest first; posts with the same time are ordered by id, so the order is stable (section 4.6). */
 export const NEWEST_FIRST = [{ createdAt: 'desc' }, { id: 'desc' }] satisfies Prisma.PostOrderByWithRelationInput[];

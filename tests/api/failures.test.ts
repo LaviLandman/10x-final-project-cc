@@ -4,6 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { after, before, describe, mock, test } from 'node:test';
+import { Prisma } from '../../prisma/generated/client.ts';
 import { createDb, type Db } from '../../server/db.ts';
 import { assertError, serve, type Reply, type Served } from './helpers.ts';
 
@@ -52,6 +53,11 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
       ['DELETE', '/posts/p1'],
       ['GET', '/users/alex_ai'],
       ['GET', '/users/alex_ai/posts'],
+      ['GET', '/posts/p1/comments'],
+      ['POST', '/posts/p1/comments', { content: 'hello' }],
+      ['DELETE', '/comments/c1'],
+      ['PUT', '/posts/p1/like'],
+      ['DELETE', '/posts/p1/like'],
     ];
     const lines = await captureErrors(async () => {
       for (const [method, path, body] of requests) {
@@ -75,30 +81,86 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
     assertError(await app.api('PATCH', path, 'content=x', { 'Content-Type': 'text/plain' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
     assertError(await app.api('PATCH', path, { content: 'x'.repeat(17 * 1024) }), 413, 'PAYLOAD_TOO_LARGE');
     assertError(await app.api('POST', '/posts', 'content=x', { 'Content-Type': 'application/x-www-form-urlencoded' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
+    assertError(await app.api('POST', '/posts/p999999/comments', '{"content": ', { 'Content-Type': 'application/json' }), 400, 'INVALID_JSON');
+    assertError(await app.api('PUT', '/posts/p999999/like', 'x', { 'Content-Type': 'text/plain' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
   });
 
   test('a malformed id or username is 404 without a database lookup', async () => {
     assertError(await app.api('GET', '/posts/%ZZ'), 404, 'NOT_FOUND', 'Post not found.');
     assertError(await app.api('GET', '/posts/bad_id'), 404, 'NOT_FOUND', 'Post not found.');
     assertError(await app.api('GET', '/users/bad-name'), 404, 'NOT_FOUND', 'User not found.');
+    assertError(await app.api('GET', '/posts/%ZZ/comments'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('POST', '/posts/bad_id/comments', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('PUT', '/posts/%ZZ/like'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('DELETE', '/posts/%ZZ/like'), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('DELETE', '/comments/%ZZ'), 404, 'NOT_FOUND', 'Comment not found.');
+    assertError(await app.api('DELETE', '/comments/bad_id'), 404, 'NOT_FOUND', 'Comment not found.');
   });
 });
 
-describe('an unexpected error: 500 INTERNAL_ERROR', () => {
-  // A stand-in database whose every call fails with an error text full of internal details.
-  const failing = (): unknown =>
-    new Proxy(() => undefined, {
-      get: (_target, key) => (key === 'then' ? undefined : failing()),
-      apply: () => Promise.reject(new Error(SECRET_TEXT)),
-    });
+describe('a post or comment deleted at the same moment: 404, not logged (section 4.3)', () => {
+  // A stand-in database: every lookup finds the row (owned by the current user), and every write then
+  // fails as Prisma does when the row went away in between: P2003 (the post a like or comment points to
+  // is gone) or P2025 (the row to change is gone). No rows are read or written.
+  const me = { id: 'u-me', username: 'alex_ai', displayName: 'Me', bio: '', avatarUrl: null, role: 'member', joinedAt: new Date() };
+  const gone = (code: string) => () =>
+    Promise.reject(new Prisma.PrismaClientKnownRequestError('gone', { code, clientVersion: Prisma.prismaVersion.client }));
+  const db = {
+    user: { findUnique: async () => me },
+    post: { findUnique: async () => ({ authorId: me.id }), update: gone('P2025'), delete: gone('P2025') },
+    comment: { findUnique: async () => ({ authorId: me.id }), create: gone('P2003'), delete: gone('P2025') },
+    like: { createMany: gone('P2003') },
+  };
   let app: Served;
 
   before(async () => {
-    app = await serve(failing() as Db);
+    app = await serve(db as unknown as Db);
   });
 
   after(async () => {
     await app.close();
+  });
+
+  test('like, comment, comment delete, post edit and post delete answer 404', async () => {
+    const lines = await captureErrors(async () => {
+      assertError(await app.api('PUT', '/posts/p1/like'), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('POST', '/posts/p1/comments', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('DELETE', '/comments/c1'), 404, 'NOT_FOUND', 'Comment not found.');
+      assertError(await app.api('PATCH', '/posts/p1', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('DELETE', '/posts/p1'), 404, 'NOT_FOUND', 'Post not found.');
+    });
+    assert.deepEqual(lines, []);
+  });
+});
+
+describe('an unexpected error: 500 INTERNAL_ERROR', () => {
+  // A stand-in database whose every call fails with the given error.
+  const failing = (error: () => Error): unknown =>
+    new Proxy(() => undefined, {
+      get: (_target, key) => (key === 'then' ? undefined : failing(error)),
+      apply: () => Promise.reject(error()),
+    });
+  let app: Served;
+  let uriApp: Served;
+
+  before(async () => {
+    app = await serve(failing(() => new Error(SECRET_TEXT)) as Db); // an error text full of internal details
+    uriApp = await serve(failing(() => new URIError('URI malformed')) as Db); // not the router's decode error
+  });
+
+  after(async () => {
+    await app.close();
+    await uriApp.close();
+  });
+
+  test('a URIError that the router did not raise is a logged 500, not a silent 404', async () => {
+    let reply: Reply | undefined;
+    const lines = await captureErrors(async () => {
+      reply = await uriApp.api('GET', '/posts/p1');
+    });
+    assert.ok(reply);
+    assertError(reply, 500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
+    assert.deepEqual(lines, ['[api] GET /api/posts/p1 -> 500 URIError']);
   });
 
   test('the answer is the fixed message, and the log line never has the error text', async () => {
