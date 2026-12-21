@@ -28,3 +28,8 @@ pnpm-debug.log*
 artifacts/
 plans/
 project-details/
+
+# Secrets: environment files hold the database connection string (never commit them)
+.env
+.env.*
+!.env.example

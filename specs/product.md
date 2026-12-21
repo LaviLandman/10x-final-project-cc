@@ -29,13 +29,14 @@
 - **Responsive Viewports:** Fluid responsive layout with one breakpoint at 640px, for screens from 320px (mobile) up to 1440px+ (desktop).
 - **Edge Case Resilience:** Graceful display of long display names, lengthy paragraphs, missing avatar fallbacks, and zero-content empty states.
 
-### 2.2 Future Scope (Stages 2 and Beyond)
-- Server-side REST / GraphQL API endpoints.
-- Persistent relational database storage (PostgreSQL).
-- User authentication and session management (JWT / OAuth2).
-- Image and file asset uploads to S3.
-- Real-time notification streams via WebSockets.
-- Direct messaging and threaded comment hierarchies.
+### 2.2 Future Scope (Stages 2 to 5)
+The course defines the same capabilities for every community: sign-up and sign-in (including a Google account), a user profile, posts in a feed, comments and likes, following users, real-time chat, and real-time notifications. The stages build them in this order:
+- **Stage 2 - Backend and database** (`specs/stage-2.md`): a Node.js REST API and a PostgreSQL database replace the mock data. Posts can be created, edited and deleted; comments added (and your own deleted); likes given and taken back; the feed loads in pages. The current user is still fixed (`@alex_ai`).
+- **Stage 3 - Sign-in and permissions:** sign-up and sign-in with email and password and with a Google account; each user can change only their own content; profile editing.
+- **Stage 4 - Real time with WebSockets:** following users, one-to-one chat, and notifications (a new comment, like, follower or message) that appear without a page refresh.
+- **Stage 5 - Quality, security, deploy and hosting:** the system is tested, secured, and runs online.
+
+Optional extensions, not planned yet: images in posts, user search, and groups.
 
 ---
 
@@ -69,10 +70,41 @@
 
 "Click Author" from the post screen covers the post author and every comment author name. On every screen the browser Back and Forward buttons move through this history without a page reload. The `@alex_ai` badge in the Navbar opens the active user's profile, and the `Back to Feed` / `Return to Feed` links return to the feed. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a link back to the feed (`Back to Feed` on the post and profile screens, `Return to Feed` on all three).
 
-### Future Planned Screens (Stages 2 & 3)
-- `/auth/login` and `/auth/register`: Authentication and onboarding.
-- `/settings`: Profile management and notification preferences.
-- `/notifications`: Mentions, comment alerts, and like activity.
+### Future Planned Screens (Stages 3 and 4)
+Stage 2 adds no screen: the three screens above read from the server, and the post screen gains `Edit` and `Delete` for the current user's own posts and comments. The later screens and the transitions into them:
+
+```text
+ Navbar (every screen once signed in):
+   [ DevPulse ] [ Feed ] [ Messages ] [ Notifications (bell) ] [ @me ] [ Sign out ]
+
+ Signed out ----> /auth/login <----> /auth/register        (Stage 3)
+                   |  email and password, or "Continue with Google"
+                   v
+                 Feed ( / )
+
+ Navbar @me --------------> /settings                      (Stage 3)
+                             edit name, bio, avatar; sign out
+
+ Profile ( /profile/:username )                            (Stage 4)
+   [ Follow / Unfollow ] [ Message ] --> /messages/:username
+   followers and following counts --> /profile/:username/followers
+                                      /profile/:username/following
+                                        (each row opens that profile)
+
+ Navbar Messages ----------> /messages                     (Stage 4)
+                             conversation list --> /messages/:username
+                             (live chat, new messages without a refresh)
+
+ Navbar Notifications -----> /notifications                (Stage 4)
+                             new comment, like, follower, message;
+                             each row opens the post, profile or chat
+```
+
+- `/auth/login` and `/auth/register` (Stage 3): sign-in and sign-up, including with a Google account.
+- `/settings` (Stage 3): edit your own profile, and sign out.
+- `/profile/:username/followers` and `/profile/:username/following` (Stage 4): who follows the user and whom the user follows; the profile gains a `Follow` button.
+- `/messages` and `/messages/:username` (Stage 4): the conversation list and a one-to-one live chat.
+- `/notifications` (Stage 4): comments, likes, new followers and messages, live, with an unread count on the Navbar bell.
 
 ---
 
@@ -118,7 +150,7 @@
    - `bio`: Short professional profile description.
    - `avatarUrl`: Optional HTTPS image URL. If omitted, or if the image fails to load, the UI shows an accessible initials-based fallback badge.
    - `role`: Professional badge (e.g. `AI Research Engineer`, `Junior Frontend Developer`).
-   - `joinedAt`: Month and year the user joined, stored as display text (e.g. `March 2026`) and shown as `Joined` on the profile.
+   - `joinedAt`: The date the user joined, shown as month and year (e.g. `March 2026`) under `Joined` on the profile. Stage 1 stored the display text; from Stage 2 the database stores a date.
 
 2. **Post:** Represents standalone engineering updates or discussions.
    - `id`: Unique post identifier (e.g. `p1`, `p2`).
@@ -141,6 +173,8 @@
    - `postId`: Identifier of the target post.
    - `createdAt`: ISO 8601 timestamp string.
 
+The full Stage 2 database model (types, required and unique fields, indexes, and what is deleted with what) is in `specs/stage-2.md` section 4.2. Later stages add a `Follow` record (follower and followed user, Stage 4), chat `Message` records (Stage 4), `Notification` records (Stage 4), and sign-in data (Stage 3); each stage's spec defines them.
+
 ---
 
 ## 5. Technology Stack & Technical Rationale
@@ -154,4 +188,5 @@
 - **Styling Rationale (Pure Modern CSS, plain global stylesheets):**
   - Zero dependencies on CSS preprocessors or utility frameworks. Design tokens in `src/index.css`, shared components (navbar, avatars, cards, buttons, empty states) in `src/styles/base.css`, and one stylesheet per screen in `src/styles/`.
   - Uses CSS custom properties for cohesive design tokens (colors, spacing, shadows, borders) and Flexbox layouts, with `@media (max-width: 640px)` overrides for phones.
-- **Database (Stage 2 Target): PostgreSQL:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments. The `likes` and `comments` tables stay the source of truth for the counts, with one like per user per post (a unique key on `userId` and `postId`). How the counts are read (counted per request, or a stored count kept in the same transaction as the record) is decided in the Stage 2 spec before coding.
+- **Server (from Stage 2): Node.js 24 + Express:** The course's recommended backend. The server code is TypeScript, run by Node's built-in type stripping, so it needs no separate build tool. It listens on `127.0.0.1` only until Stage 5 puts the system online.
+- **Database (from Stage 2): PostgreSQL on Neon, through Prisma:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments. Neon's free plan means nothing to install locally; Prisma gives the ORM (parameterized queries) and the migrations. The `likes` and `comments` tables stay the source of truth for the counts, with one like per user per post (a unique key on `userId` and `postId`). Decided in `specs/stage-2.md`: no stored counter; every read counts the records in the same query that loads the post.
