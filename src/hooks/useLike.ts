@@ -14,6 +14,8 @@ export function useLike(postId: string, shown: LikeState, onChange: (state: Like
   const [failed, setFailed] = useState(false);
   const lastClick = useRef(0);
   const confirmed = useRef<LikeState | null>(null);
+  // The click whose answer `confirmed` holds: a late answer to an older click must not replace a newer one.
+  const confirmedClick = useRef(0);
   const failTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The latest callback: an answer that arrives after a re-render must not use an old one
   // (on the profile it also adjusts Likes Received from the state shown at that moment).
@@ -35,7 +37,10 @@ export function useLike(postId: string, shown: LikeState, onChange: (state: Like
 
     try {
       const answer = like ? await api.like(postId) : await api.unlike(postId);
-      confirmed.current = answer;
+      if (click > confirmedClick.current) {
+        confirmed.current = answer;
+        confirmedClick.current = click;
+      }
       if (click === lastClick.current) onChangeRef.current(answer);
     } catch {
       if (click !== lastClick.current) return;

@@ -110,6 +110,14 @@
   gap: 0.5rem;
 }
 
+/* "Could not load the tags." with Try again, when only the tag list failed */
+.tags-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .filter-chip {
   flex-shrink: 0; /* keep full label width; chips wrap to the next line instead */
   max-width: 100%; /* a chip never gets wider than the bar */
@@ -332,7 +340,8 @@
 
   /* Touch targets: at least 44x44px on phones */
   .filter-chip,
-  .tag-pill {
+  .tag-pill,
+  .tags-retry {
     display: inline-flex;
     align-items: center;
     justify-content: center;

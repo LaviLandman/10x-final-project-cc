@@ -38,6 +38,10 @@ export const FeedPage: React.FC = () => {
   const handleCreated = (post: EnrichedPost) => {
     if (!selectedTag || post.tags.includes(selectedTag)) feed.addFirst(post);
     // The counts of All Pulses and the tags changed: read them again (a failure keeps the old ones).
+    if (tags.state.status === 'error') {
+      tags.retry();
+      return;
+    }
     api.getTags().then(
       (fresh) => tags.update(() => fresh),
       () => undefined,
@@ -89,6 +93,15 @@ export const FeedPage: React.FC = () => {
             </button>
           )}
         </div>
+        {/* Only the tags failed: the posts still show, so the bar offers its own Try again. */}
+        {tags.state.status === 'error' && feed.state.status !== 'error' && (
+          <p className="form-error tags-error" role="alert">
+            Could not load the tags.
+            <button type="button" onClick={tags.retry} className="btn-text tags-retry">
+              Try again
+            </button>
+          </p>
+        )}
       </div>
 
       {/* Feed Posts Stream */}

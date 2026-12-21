@@ -8,6 +8,7 @@ import { FeedPage } from './pages/FeedPage';
 import { PostDetailPage } from './pages/PostDetailPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { LoadError } from './components/LoadError';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { PageSkeleton } from './components/Skeletons';
 import './index.css';
 import './styles/base.css';
@@ -59,6 +60,16 @@ const AppRoutes: React.FC = () => {
   );
 };
 
+// A screen that fails while rendering shows the error with Try again; the navigation bar stays.
+const GuardedRoutes: React.FC = () => {
+  const { path } = useRouter();
+  return (
+    <ErrorBoundary resetKey={path}>
+      <AppRoutes />
+    </ErrorBoundary>
+  );
+};
+
 export const App: React.FC = () => {
   return (
     <AppProvider>
@@ -66,7 +77,7 @@ export const App: React.FC = () => {
         <div className="app-container">
           <Navbar />
           <main className="main-content">
-            <AppRoutes />
+            <GuardedRoutes />
           </main>
         </div>
       </Router>
