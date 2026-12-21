@@ -62,11 +62,13 @@ Each scenario lists the action and its result. "The current user" is `@alex_ai` 
 | API tests | Node's built-in test runner (`node --test`) and `fetch` | No test library to add. |
 | Frontend | React 19, TypeScript 7, Vite 8 (unchanged) | Stage 1 stack. Vite forwards `/api` to the server during development. |
 
-**Allowed packages.** The reviewer's dependency check accepts only the packages listed here (plus the Stage 1 frontend packages):
-- Runtime (`dependencies`): `express`, `@prisma/client`, and a PostgreSQL driver or Prisma adapter package only if the Prisma version in use requires one.
-- Development (`devDependencies`): `prisma`, `@types/express`, `@types/node`.
+**Allowed packages.** Stage 2 adds only these packages to the Stage 1 frontend packages:
+- Runtime (`dependencies`): `express`, `@prisma/client`, and, only if the Prisma version in use requires a driver adapter, `@prisma/adapter-pg` and `pg`.
+- Development (`devDependencies`): `prisma`, `@types/express`, `@types/node`, and `@types/pg` (only together with `pg`).
 
-The branch that installs a package records its exact version here, and names any driver or adapter package it needed, in the same commit.
+The list that the reviewer enforces is the one in `.claude/agents/code-reviewer.md` (step 4), not this section. A package outside the list needs the user's approval first, and the branch that adds it changes the reviewer file too, so it gets the rule change check. The branch that installs a package records its exact version here in the same commit.
+
+**Node version.** The branch that first runs TypeScript with Node (`feature/db-schema`) sets `engines.node` in `package.json` to `>=24`, so older Node versions without built-in type stripping are refused.
 
 Every new package is vetted before it is installed: security.snyk.io, the npm registry, a search for "<package> <version> malicious", an approved license (MIT, Apache-2.0, BSD, ISC, MPL-2.0), and `npm audit`. Versions are pinned exactly. The frontend still has no runtime library other than React.
 
@@ -231,6 +233,7 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 ### 4.9 Seed
 
 - The seed loads the Stage 1 data: 9 users, 20 posts, 43 comments, 66 likes, with the same ids, texts and tags. Post, comment and like times are set relative to the moment of the first seed, as in Stage 1. Until `feature/frontend-api`, the seed reads `src/data/mockData.ts`, which the screens still use; that branch moves the data file to `prisma/`, so no mock data is left in `src/`.
+- **How Node loads the data file:** Node's type stripping cannot follow the file's current `import { User, Post, Comment, Like } from '../types'` (a folder import; Node stops with `ERR_UNSUPPORTED_DIR_IMPORT`). `feature/db-schema` changes that line to `import type { ... } from '../types'`, which Node removes before running and the screens' build accepts unchanged. The seed imports the data file with its full name and extension (for example `../src/data/mockData.ts`). Checked on Node 24.15.0 with a copy of the file: it loads 9 users and 20 posts.
 - **Run a second time:** every row is written with "insert if missing" by its fixed id. Rows that already exist are left as they are, rows added through the app are kept, and nothing is duplicated. A seeded row that was deleted through the app comes back.
 
 ### 4.10 API tests
@@ -300,7 +303,7 @@ Each criterion is a yes or no question. The results go in `specs/stage-2-checks.
 | AC2-14 | API test: send bad JSON, a huge body, a wrong type and unknown addresses, and check every error body. | Only the codes and messages of section 4.4; none of the listed internal details. |
 | AC2-15 | Clone the repository into a new folder, follow `CLAUDE.md`, add `.env`. | The app opens and shows the seeded feed. |
 | AC2-16 | Run the three commands. | As stated in AC2-16. |
-| AC2-17 | `tests/navigation-headed.sh` with the server running, plus the reviewer's 320px check. | All checks pass; no sideways scrolling. |
+| AC2-17 | With the servers running: `tests/navigation-headed.sh` (its three sizes), then `HEADED=0 SIZES="320x700" tests/navigation-headed.sh`. | All checks pass; no sideways scrolling. |
 | AC2-18 | `lsof -nP -iTCP:3001 -sTCP:LISTEN` while the server runs. | Only `127.0.0.1:3001`. |
 | AC2-19 | `git log --oneline --graph`, the files in `reviews/`, `git ls-remote origin main`. | One merge and one approved report per branch; the remote matches. |
 
