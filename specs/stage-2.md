@@ -58,7 +58,7 @@ Each scenario lists the action and its result. "The current user" is `@alex_ai` 
 | Server runtime | Node.js 24 | The course's recommendation. The server code is TypeScript, run directly by Node's built-in type stripping, so no build step or extra tool is needed for the server. |
 | HTTP framework | Express | The course's recommendation; a small, common library for routes, JSON bodies and error handling. |
 | Database | PostgreSQL on Neon (free plan) | The course's recommendation. Nothing to install on the computer; one database is enough. |
-| ORM and migrations | Prisma | The course's recommendation; it gives both the ORM and the migrations. Its queries are parameterized, so user text never becomes SQL. |
+| ORM and migrations | Prisma 7 with the `@prisma/adapter-pg` driver adapter | The course's recommendation; it gives both the ORM and the migrations. Its queries are parameterized, so user text never becomes SQL. Prisma 7 requires a driver adapter; `@prisma/adapter-pg` is Prisma's standard one for a long-running Node.js server, and it brings the `pg` driver with it. |
 | API tests | Node's built-in test runner (`node --test`) and `fetch` | No test library to add. |
 | Frontend | React 19, TypeScript 7, Vite 8 (unchanged) | Stage 1 stack. Vite forwards `/api` to the server during development. |
 
@@ -68,7 +68,15 @@ Each scenario lists the action and its result. "The current user" is `@alex_ai` 
 
 The list that the reviewer enforces is the one in `.claude/agents/code-reviewer.md` (step 4), not this section. A package outside the list needs the user's approval first, and the branch that adds it changes the reviewer file too, so it gets the rule change check. The branch that installs a package records its exact version here in the same commit.
 
-**Node version.** The branch that first runs TypeScript with Node (`feature/db-schema`) sets `engines.node` in `package.json` to `>=24`, so older Node versions without built-in type stripping are refused.
+**Node version.** The branch that first runs TypeScript with Node (`feature/db-schema`) sets `engines.node` in `package.json` to `>=24` and commits an `.npmrc` with `engine-strict=true`. Without that setting npm only warns; with it, `npm ci` on an older Node version (without built-in type stripping) stops with an error.
+
+**Prisma setup** (from `feature/db-schema`):
+- `prisma.config.ts` holds the schema path, the migrations folder, the seed command, and the database address for the Prisma commands (Prisma 7 reads it there, not from the schema).
+- Prisma 7 no longer loads `.env` by itself. The project uses Node's built-in loader, not the `dotenv` package: `process.loadEnvFile()` in `prisma.config.ts`, and `node --env-file=.env` for the scripts that Node runs.
+- The generated Prisma client is TypeScript, written to `prisma/generated/` (git-ignored). `npm ci` makes it (`postinstall`), and `npm run db:generate` makes it again after a schema change.
+- The TypeScript that Node runs (`prisma/`, and `server/` and `tests/api/` from later branches) is type checked by its own `tsconfig.node.json`. `npm run typecheck` and `npm run build` check both it and the frontend's `tsconfig.json`.
+- Versions installed by `feature/db-schema`: `prisma` 7.10.1 (development), `@prisma/client` 7.10.1, `@prisma/adapter-pg` 7.10.1, `@types/node` 24.19.5 (development). `pg` comes with `@prisma/adapter-pg` and is not listed in `package.json`.
+- `package.json` `overrides` sets `effect` (used only by the Prisma command-line tool, through `@prisma/config`) to 3.22.6: `@prisma/config` 7.10.1 pins `effect` 3.20.0, which `npm audit` reports as high severity (GHSA-7589-6fvf-x4pw, a slow regular expression fixed in 3.22.1). Remove the override when a Prisma release ships a fixed `effect`.
 
 Every new package is vetted before it is installed: security.snyk.io, the npm registry, a search for "<package> <version> malicious", an approved license (MIT, Apache-2.0, BSD, ISC, MPL-2.0), and `npm audit`. Versions are pinned exactly. The frontend still has no runtime library other than React.
 
@@ -124,7 +132,7 @@ Index: (`postId`, `createdAt`).
 | `postId` | text | Required, foreign key to `Post.id`. |
 | `createdAt` | timestamp with time zone | Required, set by the database. |
 
-Unique key: (`userId`, `postId`), so a user likes a post at most once, enforced by the database. A user may like their own post (as in Stage 1).
+Unique key: (`userId`, `postId`), so a user likes a post at most once, enforced by the database. A user may like their own post (as in Stage 1). Index: `postId`, for counting a post's likes.
 
 **What is deleted with what**
 - Deleting a post deletes its comments and its likes (`ON DELETE CASCADE` on `Comment.postId` and `Like.postId`). No comment or like is ever left without its post.
@@ -214,16 +222,18 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 
 | Variable | Required | Use |
 | :--- | :--- | :--- |
-| `DATABASE_URL` | Yes | The Neon connection string, with its password. Used by the server and by the Prisma commands. Never printed, logged or committed. |
+| `DATABASE_URL` | Yes | Neon's pooled connection string (its address contains `-pooler`), with its password. Used by the server, the seed and the API tests. Never printed, logged or committed. |
+| `DATABASE_URL_UNPOOLED` | Yes | Neon's direct connection string ("Connection pooling" off in Neon's Connect dialog), with its password. Used only by the Prisma migration commands, because Prisma Migrate needs a direct connection. Never printed, logged or committed. |
 | `PORT` | No (default `3001`) | The server's port. The server listens on `127.0.0.1` only. |
 
 **Commands.** These are the planned names. Each is added, and documented in `CLAUDE.md`, by the branch that builds it.
 
 | Command | What it does | Added by |
 | :--- | :--- | :--- |
-| `npm run db:migrate` | Applies the migrations to the database in `DATABASE_URL`. | `feature/db-schema` |
+| `npm run db:generate` | Generates the Prisma client into `prisma/generated/` (also run by `npm ci`). | `feature/db-schema` |
+| `npm run db:migrate` | Applies the migrations to the database in `DATABASE_URL_UNPOOLED` (`prisma migrate deploy`). | `feature/db-schema` |
 | `npm run db:seed` | Loads the seed data. Safe to run again (section 4.9). | `feature/db-schema` |
-| `npm run db:reset` | Deletes all data, applies the migrations and runs the seed. Asks before it deletes. | `feature/db-schema` |
+| `npm run db:reset` | Deletes all data, applies the migrations, then runs the seed (Prisma 7 no longer seeds by itself after a reset). Asks before it deletes. | `feature/db-schema` |
 | `npm run dev:server` | Starts the server on `http://127.0.0.1:3001`, restarting on code changes. | `feature/api-posts` |
 | `npm run dev` | Starts the frontend on `http://localhost:3000`; `/api` requests go to the server. | `feature/frontend-api` (the proxy) |
 | `npm run test:api` | Runs the API tests against the database in `DATABASE_URL`. | `feature/api-posts` |
@@ -233,7 +243,9 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 ### 4.9 Seed
 
 - The seed loads the Stage 1 data: 9 users, 20 posts, 43 comments, 66 likes, with the same ids, texts and tags. Post, comment and like times are set relative to the moment of the first seed, as in Stage 1. Until `feature/frontend-api`, the seed reads `src/data/mockData.ts`, which the screens still use; that branch moves the data file to `prisma/`, so no mock data is left in `src/`.
-- **How Node loads the data file:** Node's type stripping cannot follow the file's current `import { User, Post, Comment, Like } from '../types'` (a folder import; Node stops with `ERR_UNSUPPORTED_DIR_IMPORT`). `feature/db-schema` changes that line to `import type { ... } from '../types'`, which Node removes before running and the screens' build accepts unchanged. The seed imports the data file with its full name and extension (for example `../src/data/mockData.ts`). Checked on Node 24.15.0 with a copy of the file: it loads 9 users and 20 posts.
+- **How Node loads the data file:** Node's type stripping cannot follow the file's current `import { User, Post, Comment, Like } from '../types'` (a folder import; Node stops with `ERR_UNSUPPORTED_DIR_IMPORT`). `feature/db-schema` changes that line to `import type { ... } from '../types/index.ts'`: Node removes a type-only import before running, and the explicit file name is what `tsconfig.node.json` (Node's module rules) requires even for a type-only import. The screens' type check and build accept it unchanged. The seed imports the data file with its full name and extension (for example `../src/data/mockData.ts`). Checked on Node 24.15.0 with a copy of the file: it loads 9 users and 20 posts.
+- **Data shape:** `joinedAt` text such as `March 2026` becomes the date of the first day of that month (`2026-03-01`); a missing `avatarUrl` becomes `NULL`.
+- **Output:** at the end the seed prints the row count of each of the four tables, and nothing else from the database (no connection string).
 - **Run a second time:** every row is written with "insert if missing" by its fixed id. Rows that already exist are left as they are, rows added through the app are kept, and nothing is duplicated. A seeded row that was deleted through the app comes back.
 
 ### 4.10 API tests
@@ -320,4 +332,4 @@ Branches, in this order. Each one follows the work cycle in `CLAUDE.md`: spec ch
 5. `feature/frontend-api`: the screens use the API; mock data, `localStorage` and `Reset` removed; edit and delete in the UI; the navigation test updated.
 6. `chore/stage-2-checks`: the full checklist run, recorded in `specs/stage-2-checks.md`, and the submission note.
 
-Before `feature/db-schema` starts, the user creates the Neon project and writes `DATABASE_URL` into `.env` (which is already git-ignored by then). The agent never reads `.env`.
+Before `feature/db-schema` starts, the user creates the Neon project and `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are written into `.env` (which is already git-ignored by then). The agent never reads `.env`.

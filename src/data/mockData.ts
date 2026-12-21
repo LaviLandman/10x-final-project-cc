@@ -1,4 +1,4 @@
-import { User, Post, Comment, Like } from '../types';
+import type { User, Post, Comment, Like } from '../types/index.ts';
 
 /** ISO time a number of hours before the page loaded (fractions allowed). */
 const hoursAgo = (hours: number): string => new Date(Date.now() - hours * 3_600_000).toISOString();

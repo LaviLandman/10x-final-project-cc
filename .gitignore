@@ -33,3 +33,6 @@ project-details/
 .env
 .env.*
 !.env.example
+
+# Generated Prisma client (made by npm ci and npm run db:generate)
+prisma/generated/

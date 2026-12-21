@@ -9,17 +9,22 @@ We are in **Stage 2**: a Node.js server with a REST API and a PostgreSQL databas
 ## How to run it
 
 ```bash
-npm ci            # install exact dependencies from package-lock.json
-test -f .env || cp .env.example .env   # once (never overwrites an existing .env): then write the Neon connection string into DATABASE_URL in .env
+npm ci            # install exact dependencies (Node 24 or newer; also generates the Prisma client)
+test -f .env || cp .env.example .env   # once (never overwrites an existing .env): then write Neon's two connection
+                                       # strings into .env: DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED (direct)
+npm run db:migrate   # apply the migrations to the Neon database (after cloning, and after pulling a new migration)
+npm run db:seed      # load the seed data (safe to run again: nothing is duplicated)
+npm run db:reset     # delete ALL data, re-apply the migrations and re-seed (asks first)
+npm run db:generate  # regenerate the Prisma client after a change to prisma/schema.prisma
 npm run dev       # start the dev server on http://localhost:3000
-npx tsc --noEmit  # type check only
-npm run build     # type check + production build into dist/
+npm run typecheck # type check only: the frontend (tsconfig.json) and the Node code (tsconfig.node.json)
+npm run build     # both type checks + production build into dist/
 npm run preview   # serve the production build on http://localhost:4173
 tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser and npm run dev;
                             # BASE_URL=http://localhost:4173 tests the production build from npm run preview)
 ```
 
-The database, server, and API test commands (`db:migrate`, `db:seed`, `db:reset`, `dev:server`, `test:api`) are planned in `specs/stage-2.md` section 4.8. Each Stage 2 branch adds its commands to this list when it builds them.
+The server and API test commands (`dev:server`, `test:api`) are planned in `specs/stage-2.md` section 4.8. Each Stage 2 branch adds its commands to this list when it builds them.
 
 The navigation test needs `agent-browser`, installed once per machine (not part of `npm ci`; the app runs without it):
 
@@ -37,7 +42,8 @@ agent-browser install                # download Chrome for Testing (on Linux: ag
 - No UI, CSS, or router libraries (no Tailwind, Bootstrap, MUI, `react-router-dom`). The router lives in `src/router/`.
 - Screens never define their own data. In Stage 2 the data comes from the API. The seed data lives in one file, typed with the `User`, `Post`, `Comment`, and `Like` entities in `src/types/` (`src/data/mockData.ts` until `feature/frontend-api` moves it to `prisma/`).
 - The server checks every input, whatever the frontend checked, and answers every error with the status code and message in `specs/stage-2.md`. Error responses never show the connection string, database or Prisma error text, SQL, file paths, or stack traces.
-- The database is reached only through Prisma; never build SQL from user text.
+- The database is reached only through Prisma; never build SQL from user text. A schema change gets a new migration in `prisma/migrations/`; a migration already on `main` is never edited.
+- `npm run db:reset` (and `prisma migrate reset`) deletes all data. The agent runs it only after the user agrees in that moment; Prisma itself refuses it from an AI agent without that consent.
 - Every screen must work at phone (375px), tablet (768px) and desktop width. Nothing may scroll sideways at any width: neither the page nor anything inside it (no rows that swipe sideways).
 - Handle the edge cases: empty lists, long names, long posts, users without an avatar, loading, and a server that fails or does not answer.
 - No personal details in code. No em dashes in text; use a normal hyphen.
@@ -46,7 +52,7 @@ agent-browser install                # download Chrome for Testing (on Linux: ag
 
 - The database connection string and any password or key live only in `.env`, which is git-ignored. `.env.example` lists the variable names with empty values and is committed.
 - Never commit `.env`, and never write a connection string, password, or key into code, specs, reviews, commit messages, logs, or command output.
-- The agent never reads or prints `.env` or `DATABASE_URL`. To check that `.env` exists and is ignored, use `test -f .env` and `git check-ignore .env`.
+- The agent never reads or prints `.env`, `DATABASE_URL` or `DATABASE_URL_UNPOOLED`. To check that `.env` exists and is ignored, use `test -f .env` and `git check-ignore .env`.
 - Before every commit, `git grep "postgresql://"` must show no password.
 - If a secret ever reaches a commit: stop and tell the user. The password must be changed in Neon (Reset password); deleting the file is not enough, because it stays in the history.
 
@@ -59,7 +65,7 @@ Follow these steps for every feature or fix, in this order. Do not skip any.
 3. **Write the spec first.** On the branch, before any code, update the spec in `specs/` with the requirements and acceptance criteria this change needs. The spec change and the checks results (`specs/stage-N-checks.md`) go on the same branch as the code they describe, not on a separate `docs/` branch. A branch with only Markdown changes is for a change that stands alone (for example a correction to a spec).
 4. **Plan and get approval.** Propose a plan: the files to change and what changes in each. Wait for the user to approve it before writing code.
 5. **Build it** on the branch, following the approved plan. Keep the specs in `specs/` in line with what you build.
-6. **Check it yourself:** `npx tsc --noEmit` and `npm run build` must pass, and `npm run test:api` once it exists. Check each acceptance criterion the change touches.
+6. **Check it yourself:** `npm run typecheck` and `npm run build` must pass, and `npm run test:api` once it exists. Check each acceptance criterion the change touches.
 7. **Commit** on the branch with a clear message (`feat(...)`, `fix(...)`, `docs(...)`, `chore(...)`). Ask the user before committing unless they already approved the commit as part of a plan.
 8. **Ask for a code review.** Dispatch the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) on `git diff main...HEAD`. It runs the type check, the build, a dependency check with `npm audit`, the API tests and contract check (once the server exists), a secrets scan, and browser checks at desktop and phone widths. When the branch changes only Markdown (`.md`) files, it does a text-only review instead: it checks every fact, link and command in the changed text against the repository, and skips the type check, build, dependency, browser and navigation checks, except to repeat a run whose result the changed text reports. A branch that changes an instruction file (any file under `.claude/` or `.agents/`, or any `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth; folder and file names in any letter case) is reviewed under `main`'s version of the reviewer instructions: when you dispatch that review, tell the reviewer to take its procedure from `git show main:.claude/agents/code-reviewer.md` and to do its rule change check. The review lists every check the branch removes or narrows. Known limit: the session works from the copies of this file and of the reviewer file that it loaded, which can be the branch's own version or an older one, not necessarily `main`'s. A branch that changes these safeguards can therefore be reviewed under its own rules; the user's go-ahead in step 11 is the last check.
 9. **Save the review.** Save the subagent's report, word for word, to `reviews/<branch-name-without-prefix>-review.md` and commit it on the branch.
@@ -77,4 +83,8 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 - `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
 - `src/` - the app: `pages/` (screens), `components/`, `context/` (state), `router/`, `data/`, `types/`, `styles/`.
 - `.env.example` - the names of the environment variables (`.env` itself is git-ignored).
-- Added by later Stage 2 branches: `server/` (the API server), `prisma/` (schema, migrations, seed), `tests/api/` (API tests).
+- `prisma/` - `schema.prisma` (the data model), `migrations/` (the SQL migrations), `seed.ts`, and `generated/` (the Prisma client; git-ignored, made by `npm ci` and `npm run db:generate`).
+- `prisma.config.ts` - the Prisma command settings (schema, migrations, seed, and the direct database address from `.env`).
+- `tsconfig.node.json` - the type check for the TypeScript that Node runs (`prisma/` now, `server/` and `tests/api/` later); `tsconfig.json` is the frontend's.
+- `.npmrc` - `engine-strict=true`, so `npm ci` stops on a Node version older than 24.
+- Added by later Stage 2 branches: `server/` (the API server), `tests/api/` (API tests).
