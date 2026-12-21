@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useApp } from './context/AppContext';
 import { Router } from './router/Router';
 import { useRouter, matchPath } from './router/useRouter';
 import { Link } from './router/Link';
@@ -7,6 +7,8 @@ import { Navbar } from './components/Navbar';
 import { FeedPage } from './pages/FeedPage';
 import { PostDetailPage } from './pages/PostDetailPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { LoadError } from './components/LoadError';
+import { PageSkeleton } from './components/Skeletons';
 import './index.css';
 import './styles/base.css';
 import './styles/Feed.css';
@@ -15,6 +17,15 @@ import './styles/Profile.css';
 
 const AppRoutes: React.FC = () => {
   const { path } = useRouter();
+  const { me, retryMe } = useApp();
+
+  // The screens need the current user (own posts, the composer), so they wait for GET /api/me.
+  if (me.status === 'loading') {
+    return <PageSkeleton />;
+  }
+  if (me.status === 'error') {
+    return <LoadError headingLevel={1} onRetry={retryMe} />;
+  }
 
   // Route: Feed
   if (path === '/') {

@@ -98,8 +98,8 @@
   color: var(--text-muted);
 }
 
-/* Feed Filters: chips wrap onto as many lines as needed at every width, so all are
-   visible and nothing scrolls sideways */
+/* Feed Filters: All Pulses, the 5 newest tags and "More tags (+N)" (specs/stage-2.md section 4.7).
+   The chips wrap instead of scrolling sideways; collapsed, they take at most two rows on a phone. */
 .feed-filter-bar {
   margin-bottom: 1rem;
 }
@@ -130,6 +130,35 @@
   background-color: var(--accent-primary);
   color: #ffffff;
   border-color: var(--accent-primary);
+}
+
+/* "More tags (+N)" and "Fewer tags": a quieter chip, so it does not read as a tag */
+.filter-chip-more {
+  border-style: dashed;
+  background-color: transparent;
+}
+
+.filter-chip-more:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+/* Load more below a list of posts */
+.load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.load-more-btn {
+  min-width: 10rem;
+}
+
+.load-more-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 /* Feed Stream & Post Cards */
@@ -293,6 +322,12 @@
     flex: 1;
     justify-content: center;
     min-height: 44px;
+  }
+
+  /* The like button sits in a wrapper (for its "not saved" line): the wrapper takes the share */
+  .like-wrapper {
+    flex: 1;
+    align-items: stretch;
   }
 
   /* Touch targets: at least 44x44px on phones */

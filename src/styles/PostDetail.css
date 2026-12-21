@@ -228,3 +228,39 @@
     padding: 0.75rem;
   }
 }
+
+/* Edit of the user's own post: the composer's fields inside the post card */
+.edit-post-form {
+  margin-bottom: 1rem;
+}
+
+.edit-post-form .composer-actions {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.edit-post-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  /* Own post: Edit and Delete get their own row under the like and comment counts */
+  .expanded-post-card .post-actions-bar {
+    flex-wrap: wrap;
+  }
+
+  .owner-actions-end {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  /* Touch targets: at least 44x44px on phones */
+  .btn-text {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

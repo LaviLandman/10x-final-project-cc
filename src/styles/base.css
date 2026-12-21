@@ -101,25 +101,6 @@
   background-color: var(--bg-surface);
 }
 
-.nav-action-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  transition: all 0.2s ease;
-}
-
-.nav-action-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--text-muted);
-}
-
 .nav-profile-pill {
   display: flex;
   align-items: center;
@@ -221,6 +202,173 @@
   background-color: #475569;
 }
 
+/* Red action (Delete in the inline question) */
+.btn-danger {
+  background-color: var(--accent-like);
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #dc2626;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+/* Small text buttons: Edit and Delete on the user's own post or comment */
+.btn-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+
+.btn-text:hover {
+  color: var(--text-primary);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.btn-text-danger:hover {
+  color: var(--accent-like);
+}
+
+.owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.owner-actions-end {
+  margin-left: auto;
+}
+
+/* The inline question before a delete ("Delete this post?") */
+.inline-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--accent-like);
+  border-radius: var(--radius-md);
+  background-color: var(--accent-like-bg);
+}
+
+.inline-confirm-question {
+  font-weight: 600;
+}
+
+.inline-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.inline-confirm .form-error {
+  flex-basis: 100%;
+}
+
+/* A refused or unsaved form, a failed Load more */
+.form-error {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #fca5a5;
+  overflow-wrap: anywhere;
+}
+
+/* The like button and its "Your like was not saved." line under it */
+.like-wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.like-failed {
+  font-size: 0.75rem;
+  color: #fca5a5;
+}
+
+.like-failed:empty {
+  display: none;
+}
+
+/* Loading placeholders (specs/stage-2.md section 4.7): grey shapes, CSS only */
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.skeleton-card:hover {
+  border-color: var(--border-color);
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.skeleton-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.skeleton {
+  display: block;
+  background-color: var(--bg-surface-hover);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-line {
+  height: 0.8rem;
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-tall {
+  height: 1.2rem;
+}
+
+.skeleton-circle {
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+}
+
+.skeleton-w25 { width: 25%; }
+.skeleton-w40 { width: 40%; }
+.skeleton-w60 { width: 60%; }
+.skeleton-w85 { width: 85%; }
+
+/* The navbar's profile pill while the current user loads */
+.skeleton-pill-name {
+  width: 5rem;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
 /* Empty States */
 .empty-state-card {
   text-align: center;
@@ -299,10 +447,6 @@
     display: none;
   }
 
-  .nav-btn-text {
-    display: none;
-  }
-
   .nav-profile-name {
     display: none;
   }
@@ -318,7 +462,6 @@
 
   /* Touch targets: at least 44x44px on phones */
   .btn,
-  .nav-action-btn,
   .nav-profile-pill {
     min-height: 44px;
     min-width: 44px;

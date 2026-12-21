@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { EnrichedComment } from '../types';
+import type { EnrichedComment } from '../types';
+import { useCurrentUser } from '../context/AppContext';
+import { api } from '../api/endpoints';
+import { asApiError } from '../api/client';
 import { CommentCard } from './CommentCard';
-import { useApp } from '../context/AppContext';
 import { SendIcon } from './Icons';
 import { Avatar } from './Avatar';
 
@@ -10,18 +12,34 @@ const MAX_COMMENT_LENGTH = 1000;
 interface CommentListProps {
   postId: string;
   comments: EnrichedComment[];
+  onAdded: (comment: EnrichedComment) => void;
+  onDeleted: (commentId: string) => void;
 }
 
-export const CommentList: React.FC<CommentListProps> = ({ postId, comments }) => {
-  const { currentUser, addComment } = useApp();
+export const CommentList: React.FC<CommentListProps> = ({ postId, comments, onAdded, onDeleted }) => {
+  const currentUser = useCurrentUser();
   const [commentText, setCommentText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim()) return;
+    const text = commentText.trim();
+    if (!text || sending) return;
 
-    addComment(postId, commentText.trim().slice(0, MAX_COMMENT_LENGTH));
-    setCommentText('');
+    setSending(true);
+    setError(null);
+    try {
+      const comment = await api.addComment(postId, text);
+      setCommentText('');
+      onAdded(comment);
+    } catch (err) {
+      // The typed reply stays (specs/stage-2.md section 4.7).
+      const failure = asApiError(err);
+      setError(failure.unreachable ? `${failure.message} Your comment was not saved.` : failure.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -44,22 +62,35 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments }) =>
             maxLength={MAX_COMMENT_LENGTH}
             className="comment-input"
             aria-label="Write a reply"
+            aria-describedby={error ? 'comment-error' : undefined}
           />
           <button
             type="submit"
-            disabled={!commentText.trim()}
+            disabled={!commentText.trim() || sending}
             className="btn btn-primary comment-submit-btn"
-            aria-label="Submit comment"
+            aria-label={sending ? 'Sending...' : 'Submit comment'}
           >
             <SendIcon size={14} />
           </button>
         </div>
       </form>
+      {error && (
+        <p className="form-error" id="comment-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {/* Comments List */}
       <div className="comments-stream">
         {comments.length > 0 ? (
-          comments.map((comment) => <CommentCard key={comment.id} comment={comment} />)
+          comments.map((comment) => (
+            <CommentCard
+              key={comment.id}
+              comment={comment}
+              canDelete={comment.author.id === currentUser.id}
+              onDeleted={onDeleted}
+            />
+          ))
         ) : (
           <div className="empty-comments-notice">
             <span className="empty-comments-icon" aria-hidden="true">💬</span>

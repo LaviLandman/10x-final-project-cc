@@ -1,60 +1,113 @@
 import React, { useState } from 'react';
-import { useApp } from '../context/AppContext';
+import type { EnrichedPost } from '../types';
+import { api } from '../api/endpoints';
+import { useLoad } from '../hooks/useLoad';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { usePostPages } from '../hooks/usePostPages';
 import { CreatePostForm } from '../components/CreatePostForm';
 import { PostCard } from '../components/PostCard';
+import { PostList } from '../components/PostList';
+
+/**
+ * Tags shown before "More tags (+N)" (specs/stage-2.md section 4.7): 3 on phones, where every chip is
+ * 44px high, so the bar stays at two rows; 5 on wider screens. 640px is the phone breakpoint of the CSS.
+ */
+const VISIBLE_TAGS_PHONE = 3;
+const VISIBLE_TAGS_WIDE = 5;
 
 export const FeedPage: React.FC = () => {
-  const { getEnrichedPosts } = useApp();
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [showAllTags, setShowAllTags] = useState(false);
+  const isPhone = useMediaQuery('(max-width: 640px)');
+  const visibleTags = isPhone ? VISIBLE_TAGS_PHONE : VISIBLE_TAGS_WIDE;
 
-  const allPosts = getEnrichedPosts();
+  const tags = useLoad('tags', api.getTags);
+  const feed = usePostPages(`feed:${selectedTag ?? ''}`, (cursor) => api.getPosts({ tag: selectedTag, cursor }));
 
-  // Extract all unique tags
-  const allTags = Array.from(new Set(allPosts.flatMap((p) => p.tags)));
+  const tagList = tags.state.status === 'ready' ? tags.state.data.tags : [];
+  const total = tags.state.status === 'ready' ? tags.state.data.total : null;
 
-  const filteredPosts = selectedTag
-    ? allPosts.filter((p) => p.tags.includes(selectedTag))
-    : allPosts;
+  // Collapsed: the first tags, plus the chosen tag if it is not among them.
+  let shownTags = showAllTags ? tagList : tagList.slice(0, visibleTags);
+  if (!showAllTags && selectedTag && !shownTags.some((t) => t.name === selectedTag)) {
+    const chosen = tagList.find((t) => t.name === selectedTag);
+    if (chosen) shownTags = [...shownTags, chosen];
+  }
+  const hiddenCount = tagList.length - shownTags.length;
+
+  const handleCreated = (post: EnrichedPost) => {
+    if (!selectedTag || post.tags.includes(selectedTag)) feed.addFirst(post);
+    // The counts of All Pulses and the tags changed: read them again (a failure keeps the old ones).
+    api.getTags().then(
+      (fresh) => tags.update(() => fresh),
+      () => undefined,
+    );
+  };
+
+  const retry = () => {
+    if (tags.state.status === 'error') tags.retry();
+    feed.retry();
+  };
 
   return (
     <div className="feed-page">
       <h1 className="visually-hidden">Community feed</h1>
       {/* Interactive Post Composer */}
-      <CreatePostForm />
+      <CreatePostForm onCreated={handleCreated} />
 
       {/* Feed Filters & Controls */}
       <div className="feed-filter-bar">
-        <div className="feed-filter-tags">
+        <div className="feed-filter-tags" id="feed-filter-tags">
           <button
             type="button"
             aria-pressed={selectedTag === null}
             onClick={() => setSelectedTag(null)}
             className={`filter-chip ${selectedTag === null ? 'filter-chip-active' : ''}`}
           >
-            All Pulses ({allPosts.length})
+            All Pulses{total === null ? '' : ` (${total})`}
           </button>
-          {allTags.map((tag) => (
+          {shownTags.map((tag) => (
             <button
               type="button"
-              key={tag}
-              aria-pressed={selectedTag === tag}
-              onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-              className={`filter-chip ${selectedTag === tag ? 'filter-chip-active' : ''}`}
+              key={tag.name}
+              aria-pressed={selectedTag === tag.name}
+              onClick={() => setSelectedTag(selectedTag === tag.name ? null : tag.name)}
+              className={`filter-chip ${selectedTag === tag.name ? 'filter-chip-active' : ''}`}
             >
-              #{tag}
+              #{tag.name}
             </button>
           ))}
+          {tagList.length > visibleTags && (
+            <button
+              type="button"
+              aria-expanded={showAllTags}
+              aria-controls="feed-filter-tags"
+              onClick={() => setShowAllTags((open) => !open)}
+              className="filter-chip filter-chip-more"
+            >
+              {showAllTags ? 'Fewer tags' : `More tags (+${hiddenCount})`}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Feed Posts Stream */}
-      <div className="feed-stream">
-        {filteredPosts.length > 0 ? (
-          filteredPosts.map((post) => <PostCard key={post.id} post={post} />)
-        ) : (
+      <PostList
+        state={feed.state}
+        moreStatus={feed.moreStatus}
+        onRetry={retry}
+        onLoadMore={feed.loadMore}
+        renderPost={(post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            onLikeChange={(like) => feed.changePost(post.id, (p) => ({ ...p, ...like }))}
+          />
+        )}
+        empty={
           <div className="card empty-state-card">
             <div className="empty-state-icon" aria-hidden="true">📡</div>
-            <h3 className="empty-state-title">No pulses found</h3>
+            <h2 className="empty-state-title">No pulses found</h2>
             <p className="empty-state-description">
               {selectedTag
                 ? `No posts currently match the #${selectedTag} topic filter.`
@@ -66,8 +119,8 @@ export const FeedPage: React.FC = () => {
               </button>
             )}
           </div>
-        )}
-      </div>
+        }
+      />
     </div>
   );
 };

@@ -1,29 +1,50 @@
 import React, { useState } from 'react';
-import { useApp } from '../context/AppContext';
+import type { EnrichedPost } from '../types';
+import { useCurrentUser } from '../context/AppContext';
+import { api } from '../api/endpoints';
+import { asApiError } from '../api/client';
 import { Avatar } from './Avatar';
 import { SendIcon } from './Icons';
+import { SUGGESTED_TAGS, TagPicker } from './TagPicker';
 
 const MAX_POST_LENGTH = 2000;
+const DEFAULT_TAGS = ['AI'];
 
-const SUGGESTED_TAGS = ['AI', 'React', 'TypeScript', 'Architecture', 'Quantization', 'WebStandards'];
+interface CreatePostFormProps {
+  /** Called with the saved post, as the server answered it. */
+  onCreated: (post: EnrichedPost) => void;
+}
 
-export const CreatePostForm: React.FC = () => {
-  const { currentUser, createPost } = useApp();
+export const CreatePostForm: React.FC<CreatePostFormProps> = ({ onCreated }) => {
+  const currentUser = useCurrentUser();
   const [content, setContent] = useState('');
-  const [selectedTags, setSelectedTags] = useState<string[]>(['AI']);
+  const [selectedTags, setSelectedTags] = useState<string[]>(DEFAULT_TAGS);
+  const [publishing, setPublishing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const toggleTag = (tag: string) => {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    );
+    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim()) return;
+    const text = content.trim();
+    if (!text || publishing) return;
 
-    createPost(content.trim().slice(0, MAX_POST_LENGTH), selectedTags);
-    setContent('');
+    setPublishing(true);
+    setError(null);
+    try {
+      const post = await api.createPost(text, selectedTags);
+      setContent('');
+      setSelectedTags(DEFAULT_TAGS);
+      onCreated(post);
+    } catch (err) {
+      // The text and the tags stay, so nothing typed is lost (specs/stage-2.md section 4.7).
+      const failure = asApiError(err);
+      setError(failure.unreachable ? `${failure.message} Your post was not saved.` : failure.message);
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const isValid = content.trim().length > 0;
@@ -49,39 +70,22 @@ export const CreatePostForm: React.FC = () => {
           aria-label="Post content"
         />
 
-        {/* Tag selection pills */}
-        <div className="composer-tags-section">
-          <span className="composer-tags-label">Tags:</span>
-          <div className="composer-tags-list">
-            {SUGGESTED_TAGS.map((tag) => {
-              const isSelected = selectedTags.includes(tag);
-              return (
-                <button
-                  type="button"
-                  key={tag}
-                  onClick={() => toggleTag(tag)}
-                  aria-pressed={isSelected}
-                  className={`tag-pill ${isSelected ? 'tag-pill-active' : ''}`}
-                >
-                  #{tag}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <TagPicker options={SUGGESTED_TAGS} selected={selectedTags} onToggle={toggleTag} disabled={publishing} />
+
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
 
         {/* Actions bar */}
         <div className="composer-actions">
           <span className="composer-char-count">
             {content.length} / {MAX_POST_LENGTH} characters
           </span>
-          <button
-            type="submit"
-            disabled={!isValid}
-            className="btn btn-primary"
-          >
+          <button type="submit" disabled={!isValid || publishing} className="btn btn-primary">
             <SendIcon size={14} />
-            <span>Publish Pulse</span>
+            <span>{publishing ? 'Publishing...' : 'Publish Pulse'}</span>
           </button>
         </div>
       </form>

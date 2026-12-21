@@ -1,23 +1,58 @@
-import React from 'react';
-import { useApp } from '../context/AppContext';
+import React, { useState } from 'react';
+import type { EnrichedComment, EnrichedPost } from '../types';
+import { api } from '../api/endpoints';
+import { asApiError } from '../api/client';
+import { useCurrentUser } from '../context/AppContext';
+import { useLoad } from '../hooks/useLoad';
 import { Link } from '../router/Link';
+import { useRouter } from '../router/useRouter';
 import { Avatar } from '../components/Avatar';
 import { CommentList } from '../components/CommentList';
-import { HeartIcon, CommentIcon } from '../components/Icons';
+import { CommentIcon } from '../components/Icons';
 import { BackToFeedLink } from '../components/BackToFeedLink';
+import { LikeButton } from '../components/LikeButton';
+import { EditPostForm } from '../components/EditPostForm';
+import { InlineConfirm } from '../components/InlineConfirm';
+import { LoadError } from '../components/LoadError';
+import { PostDetailSkeleton } from '../components/Skeletons';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 interface PostDetailPageProps {
   postId: string;
 }
 
+interface PostScreenData {
+  post: EnrichedPost;
+  comments: EnrichedComment[];
+}
+
+type Mode = 'view' | 'edit' | 'confirm-delete';
+
 export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
-  const { getPost, getPostComments, toggleLike } = useApp();
+  const currentUser = useCurrentUser();
+  const { navigate } = useRouter();
+  const { state, retry, update } = useLoad<PostScreenData>(`post:${postId}`, async () => {
+    const [post, { comments }] = await Promise.all([api.getPost(postId), api.getComments(postId)]);
+    return { post, comments };
+  });
+  const [mode, setMode] = useState<{ postId: string; mode: Mode }>({ postId, mode: 'view' });
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const post = getPost(postId);
-  const comments = getPostComments(postId);
+  // A new post id starts in view mode (the same screen component shows every post).
+  const currentMode: Mode = mode.postId === postId ? mode.mode : 'view';
+  const setCurrentMode = (next: Mode) => setMode({ postId, mode: next });
 
-  if (!post) {
+  if (state.status === 'loading') {
+    return (
+      <div className="post-detail-page">
+        <BackToFeedLink />
+        <PostDetailSkeleton />
+      </div>
+    );
+  }
+
+  if (state.status === 'error' && state.error.status === 404) {
     return (
       <div className="post-detail-page">
         <BackToFeedLink />
@@ -35,6 +70,49 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
       </div>
     );
   }
+
+  if (state.status === 'error') {
+    return (
+      <div className="post-detail-page">
+        <BackToFeedLink />
+        <LoadError headingLevel={1} onRetry={retry} />
+      </div>
+    );
+  }
+
+  const { post, comments } = state.data;
+  const isOwnPost = post.author.id === currentUser.id;
+  const setPost = (change: (p: EnrichedPost) => EnrichedPost) => update((d) => ({ ...d, post: change(d.post) }));
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await api.deletePost(post.id);
+    } catch (err) {
+      const failure = asApiError(err);
+      if (failure.status !== 404) {
+        setDeleteError(failure.unreachable ? `${failure.message} Nothing was deleted.` : failure.message);
+        setDeleting(false);
+        return;
+      }
+      // 404: the post is gone already, which is what the user asked for.
+    }
+    // The feed replaces this screen in the history, so Back does not return to the deleted post.
+    navigate('/', true);
+  };
+
+  const handleCommentAdded = (comment: EnrichedComment) =>
+    update((d) => ({
+      post: { ...d.post, commentsCount: d.post.commentsCount + 1 },
+      comments: [...d.comments, comment],
+    }));
+
+  const handleCommentDeleted = (commentId: string) =>
+    update((d) => {
+      const comments = d.comments.filter((c) => c.id !== commentId);
+      return { post: { ...d.post, commentsCount: comments.length }, comments };
+    });
 
   return (
     <div className="post-detail-page">
@@ -67,44 +145,79 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
           </Link>
         </header>
 
-        <div className="expanded-post-content">
-          <p>{post.content}</p>
-        </div>
+        {currentMode === 'edit' ? (
+          <EditPostForm
+            post={post}
+            onSaved={(saved) => {
+              setPost(() => saved);
+              setCurrentMode('view');
+            }}
+            onCancel={() => setCurrentMode('view')}
+          />
+        ) : (
+          <>
+            <div className="expanded-post-content">
+              <p>{post.content}</p>
+            </div>
 
-        {post.tags.length > 0 && (
-          <div className="post-tags-container expanded-post-tags">
-            {post.tags.map((tag) => (
-              <span key={tag} className="post-tag">
-                #{tag}
-              </span>
-            ))}
-          </div>
+            {post.tags.length > 0 && (
+              <div className="post-tags-container expanded-post-tags">
+                {post.tags.map((tag) => (
+                  <span key={tag} className="post-tag">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <div className="post-actions-bar">
-          <button
-            type="button"
-            onClick={() => toggleLike(post.id)}
-            className={`action-btn like-btn ${post.isLikedByCurrentUser ? 'like-btn-active' : ''}`}
-            aria-label={`Like post by ${post.author.displayName}`}
-            aria-pressed={post.isLikedByCurrentUser}
-          >
-            <HeartIcon size={18} filled={post.isLikedByCurrentUser} />
-            <span className="action-count">{post.likesCount}</span>
-          </button>
+          <LikeButton post={post} onChange={(like) => setPost((p) => ({ ...p, ...like }))} />
 
           <span className="comment-count-static">
             <CommentIcon size={18} />
             <span className="action-count">{post.commentsCount}</span>
-            <span className="visually-hidden">
-              {post.commentsCount === 1 ? 'comment' : 'comments'}
-            </span>
+            <span className="visually-hidden">{post.commentsCount === 1 ? 'comment' : 'comments'}</span>
           </span>
+
+          {isOwnPost && currentMode === 'view' && (
+            <div className="owner-actions owner-actions-end">
+              <button type="button" onClick={() => setCurrentMode('edit')} className="btn-text">
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteError(null);
+                  setCurrentMode('confirm-delete');
+                }}
+                className="btn-text btn-text-danger"
+              >
+                Delete
+              </button>
+            </div>
+          )}
         </div>
+
+        {isOwnPost && currentMode === 'confirm-delete' && (
+          <InlineConfirm
+            question="Delete this post?"
+            busy={deleting}
+            error={deleteError}
+            onConfirm={handleDelete}
+            onCancel={() => setCurrentMode('view')}
+          />
+        )}
       </article>
 
       {/* Attached Comments Discussion */}
-      <CommentList postId={post.id} comments={comments} />
+      <CommentList
+        postId={post.id}
+        comments={comments}
+        onAdded={handleCommentAdded}
+        onDeleted={handleCommentDeleted}
+      />
     </div>
   );
 };
