@@ -3,7 +3,8 @@
 // Run it with `npm run db:seed` (it reads DATABASE_URL from .env).
 
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/client.ts';
+import { Prisma, PrismaClient } from './generated/client.ts';
+import { isDatabaseUnavailable } from '../server/errors.ts';
 import { INITIAL_COMMENTS, INITIAL_LIKES, INITIAL_POSTS, INITIAL_USERS } from '../src/data/mockData.ts';
 
 const MONTHS = [
@@ -90,8 +91,14 @@ async function main(): Promise<void> {
 
 main()
   .catch((error: unknown) => {
-    // Only the message: never the connection string.
-    console.error('Seed failed:', error instanceof Error ? error.message : String(error));
+    // A fixed message, never the database's error text: it can contain the database host (section 4.9).
+    if (isDatabaseUnavailable(error)) {
+      console.error('Could not reach the database. Check DATABASE_URL in .env.');
+    } else {
+      const name = error instanceof Error ? error.constructor.name : typeof error;
+      const code = error instanceof Prisma.PrismaClientKnownRequestError ? ` ${error.code}` : '';
+      console.error(`Seed failed. ${name}${code}`);
+    }
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());

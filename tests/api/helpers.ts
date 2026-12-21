@@ -1,0 +1,164 @@
+// Shared setup for the API tests (specs/stage-2.md section 4.10).
+// Each test file starts the app in its own process on a free 127.0.0.1 port, uses the database in
+// DATABASE_URL, and deletes exactly the rows it created, also when a test fails.
+
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { createApp } from '../../server/app.ts';
+import { createDb, type Db } from '../../server/db.ts';
+import { CURRENT_USERNAME } from '../../server/currentUser.ts';
+
+export interface Counts {
+  users: number;
+  posts: number;
+  comments: number;
+  likes: number;
+}
+
+export interface Reply {
+  status: number;
+  headers: Headers;
+  text: string;
+  body: any; // parsed JSON, or null when the body is empty or not JSON
+}
+
+export interface TestContext {
+  db: Db;
+  base: string;
+  currentUserId: string;
+  otherUserId: string;
+  /** Sends a request; a plain object body is sent as JSON. */
+  api: (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Reply>;
+  /** Creates a post through the API and records its id for cleanup. */
+  createPost: (content: string, tags?: string[]) => Promise<Reply>;
+  /** Records a post id (created any other way) for cleanup. */
+  track: (postId: string) => void;
+  /**
+   * Deletes the recorded posts (their comments and likes go with them), checks that the four table counts
+   * are back to what they were at the start (AC2-2), then closes the server and Prisma.
+   */
+  finish: () => Promise<void>;
+  countsAtStart: Counts;
+}
+
+/** Marks every post the tests create, so a person can recognize one if a run is ever interrupted. */
+export const TEST_PREFIX = '[api-test]';
+
+export async function counts(db: Db): Promise<Counts> {
+  // One after another, on one connection (see prisma/seed.ts).
+  const users = await db.user.count();
+  const posts = await db.post.count();
+  const comments = await db.comment.count();
+  const likes = await db.like.count();
+  return { users, posts, comments, likes };
+}
+
+export async function start(): Promise<TestContext> {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error('DATABASE_URL is not set. Run the tests with npm run test:api.');
+  const db = createDb(connectionString);
+  const server: Server = await new Promise((resolve, reject) => {
+    const s = createApp(db).listen(0, '127.0.0.1', (error?: Error) => (error ? reject(error) : resolve(s)));
+  });
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}/api`;
+
+  const me = await db.user.findUnique({ where: { username: CURRENT_USERNAME } });
+  const other = await db.user.findFirst({ where: { username: { not: CURRENT_USERNAME } }, orderBy: { id: 'asc' } });
+  assert.ok(me && other, 'the seeded users are missing: run npm run db:seed');
+
+  const created = new Set<string>();
+  const countsAtStart = await counts(db);
+
+  const api: TestContext['api'] = async (method, path, body, headers = {}) => {
+    const init: RequestInit = { method, headers: { ...headers } };
+    if (body !== undefined) {
+      init.body = typeof body === 'string' ? body : JSON.stringify(body);
+      if (typeof body !== 'string') (init.headers as Record<string, string>)['Content-Type'] = 'application/json';
+    }
+    const response = await fetch(base + path, init);
+    const text = await response.text();
+    let parsed: unknown = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = null;
+    }
+    return { status: response.status, headers: response.headers, text, body: parsed };
+  };
+
+  const createPost: TestContext['createPost'] = async (content, tags) => {
+    const reply = await api('POST', '/posts', tags === undefined ? { content } : { content, tags });
+    if (reply.status === 201 && typeof reply.body?.id === 'string') created.add(reply.body.id);
+    return reply;
+  };
+
+  const finish = async (): Promise<void> => {
+    try {
+      if (created.size > 0) await db.post.deleteMany({ where: { id: { in: [...created] } } });
+      assert.deepEqual(await counts(db), countsAtStart, 'the four table counts changed during this test file');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      server.closeAllConnections();
+      await db.$disconnect();
+    }
+  };
+
+  return {
+    db,
+    base,
+    currentUserId: me.id,
+    otherUserId: other.id,
+    api,
+    createPost,
+    track: (postId) => created.add(postId),
+    finish,
+    countsAtStart,
+  };
+}
+
+/** The error shape of section 4.3, with the expected status, code and (optionally) message. */
+export function assertError(reply: Reply, status: number, code: string, message?: string): void {
+  assert.equal(reply.status, status, `expected ${status}, got ${reply.status}: ${reply.text}`);
+  assert.deepEqual(Object.keys(reply.body ?? {}), ['error']);
+  assert.deepEqual(Object.keys(reply.body.error).sort(), ['code', 'message']);
+  assert.equal(reply.body.error.code, code);
+  if (message !== undefined) assert.equal(reply.body.error.message, message);
+  assertNoInternals(reply);
+}
+
+/** No database or Prisma text, SQL, file paths or stack traces in a response (AC2-14). */
+export function assertNoInternals(reply: Reply): void {
+  const forbidden = [/prisma/i, /postgres/i, /neon\.tech/i, /\bselect\b.*\bfrom\b/i, /\binsert into\b/i, /\/Users\//, /node_modules/, /\bat .+:\d+:\d+/, /\.ts\b/, /P\d{4}\b/];
+  for (const pattern of forbidden) assert.doesNotMatch(reply.text, pattern, `response contains ${pattern}`);
+}
+
+export const USER_KEYS = ['avatarUrl', 'bio', 'displayName', 'id', 'joinedAt', 'role', 'username'];
+export const POST_KEYS = ['author', 'commentsCount', 'content', 'createdAt', 'id', 'isLikedByCurrentUser', 'likesCount', 'tags', 'updatedAt'];
+
+export function assertUserShape(user: any): void {
+  assert.deepEqual(Object.keys(user).sort(), USER_KEYS);
+  assert.match(user.joinedAt, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(user.avatarUrl === null || typeof user.avatarUrl === 'string');
+}
+
+export function assertPostShape(post: any): void {
+  assert.deepEqual(Object.keys(post).sort(), POST_KEYS);
+  assertUserShape(post.author);
+  assert.ok(Array.isArray(post.tags));
+  assert.equal(typeof post.likesCount, 'number');
+  assert.equal(typeof post.commentsCount, 'number');
+  assert.equal(typeof post.isLikedByCurrentUser, 'boolean');
+  assert.equal(new Date(post.createdAt).toISOString(), post.createdAt);
+  assert.equal(new Date(post.updatedAt).toISOString(), post.updatedAt);
+}
+
+/** Newest first, then id descending (section 4.6). */
+export function isNewestFirst(posts: { createdAt: string; id: string }[]): boolean {
+  return posts.every((post, i) => {
+    if (i === 0) return true;
+    const prev = posts[i - 1]!;
+    return prev.createdAt > post.createdAt || (prev.createdAt === post.createdAt && prev.id > post.id);
+  });
+}

@@ -78,6 +78,11 @@ The list that the reviewer enforces is the one in `.claude/agents/code-reviewer.
 - Versions installed by `feature/db-schema`: `prisma` 7.10.1 (development), `@prisma/client` 7.10.1, `@prisma/adapter-pg` 7.10.1, `@types/node` 24.19.5 (development). `pg` comes with `@prisma/adapter-pg` and is not listed in `package.json`.
 - `package.json` `overrides` sets `effect` (used only by the Prisma command-line tool, through `@prisma/config`) to 3.22.6: `@prisma/config` 7.10.1 pins `effect` 3.20.0, which `npm audit` reports as high severity (GHSA-7589-6fvf-x4pw, a slow regular expression fixed in 3.22.1). Remove the override when a Prisma release ships a fixed `effect`.
 
+**Server setup** (from `feature/api-posts`):
+- Versions installed by `feature/api-posts`: `express` 5.3.0 and `@types/express` 5.0.6 (development). Vetted on 2026-12-21: no direct vulnerabilities on security.snyk.io, no malware reports, MIT. Together they add 72 packages (MIT, ISC and BSD-3-Clause, none with an install script), and `npm audit` reports 0 vulnerabilities.
+- The server code is in `server/`: `app.ts` builds the Express app (the API tests use it directly), and `index.ts` starts it. Node runs it with `--env-file=.env`; `npm run dev:server` adds Node's built-in `--watch`, so no restart tool is needed.
+- The database connection waits at most 10 seconds (Neon's free plan sleeps when idle and takes a few seconds to wake). The server does not retry by itself; the screens offer `Try again` (section 4.7).
+
 Every new package is vetted before it is installed: security.snyk.io, the npm registry, a search for "<package> <version> malicious", an approved license (MIT, Apache-2.0, BSD, ISC, MPL-2.0), and `npm audit`. Versions are pinned exactly. The frontend still has no runtime library other than React.
 
 The frontend and the backend live in the same repository: the server in `server/`, the database schema, migrations and seed in `prisma/`, the API tests in `tests/api/`.
@@ -105,8 +110,8 @@ All ids are text. Seeded rows keep the Stage 1 ids (`u1`, `p1`, `c1`, `l1` and s
 | `id` | text | Primary key. |
 | `authorId` | text | Required, foreign key to `User.id`. |
 | `content` | text | Required, 1 to 2000 characters after trimming. |
-| `tags` | text array | Required, 0 to 6 tags (rules in section 4.4). |
-| `createdAt` | timestamp with time zone | Required, set by the database when the post is created. |
+| `tags` | text array | Required, 0 to 6 tags (rules in section 4.4). Default: no tags. Prisma creates list columns without `NOT NULL`, so the database itself would accept `NULL`; the Prisma client cannot write it, and the server never does. |
+| `createdAt` | timestamp with time zone | Required, set when the post is created. The server sets it itself, in whole milliseconds (the database's default `now()` keeps microseconds, which the page cursor of section 4.6 cannot carry exactly). |
 | `updatedAt` | timestamp with time zone | Required, set on every edit. Not shown on screen in Stage 2. |
 
 Index: (`createdAt` descending, `id` descending) for the feed pages, and `authorId` for the profile list.
@@ -173,7 +178,16 @@ Notes:
 - **Like and unlike are idempotent.** `PUT` on a post the user already likes, and `DELETE` on a post the user does not like, change nothing and return `200` with the current state. So a double click can never create two likes.
 - **`GET /api/tags`** lists every tag in use with its number of posts, ordered by the newest post that has the tag (the order of the Stage 1 filter bar). `total` is the number of all posts (the `All Pulses (N)` chip).
 - **`:username`** is matched without regard to letter case.
-- **Errors that apply to every endpoint:** `400 INVALID_JSON` (a body that is not valid JSON), `413 PAYLOAD_TOO_LARGE` (a body over 16 KB), `415 UNSUPPORTED_MEDIA_TYPE` (a body that is not JSON), `404 NOT_FOUND` (an unknown `/api` address), `500 INTERNAL_ERROR` (anything unexpected).
+- **`tag` in `GET /api/posts`** matches a post tag exactly as it is stored, letter case included (the names that `GET /api/tags` returns).
+- **Errors that apply to every endpoint:** `400 INVALID_JSON` (a body that is not valid JSON), `400 VALIDATION_ERROR` "Request body must be a JSON object." (valid JSON that is not an object, such as an array or `null`), `413 PAYLOAD_TOO_LARGE` (a body over 16 KB), `415 UNSUPPORTED_MEDIA_TYPE` (a request that has a body whose `Content-Type` is not `application/json`; this also refuses forms that another website posts to the server), `404 NOT_FOUND` (an unknown `/api` address), `503 SERVICE_UNAVAILABLE` "The server cannot reach the database. Please try again." (the database does not answer within 10 seconds), `500 INTERNAL_ERROR` (anything unexpected).
+- **Headers on every response:** `Cache-Control: no-store` (the browser never shows an old copy of the data), `X-Content-Type-Options: nosniff`, and no `X-Powered-By`.
+
+| Code | Message |
+| :--- | :--- |
+| `INVALID_JSON` | "The request body is not valid JSON." |
+| `PAYLOAD_TOO_LARGE` | "The request body is too large (16 KB at most)." |
+| `UNSUPPORTED_MEDIA_TYPE` | "Send the request body as JSON (Content-Type: application/json)." |
+| `NOT_FOUND` (unknown address) | "Unknown API address." |
 
 ### 4.4 Input checks and error messages
 
@@ -192,7 +206,9 @@ The server checks every input, whatever the frontend already checked. The fronte
 | `:id`, `:username` | An id is 1 to 64 letters, digits or `-`; a username follows the `User.username` rule. Anything else is treated as not found. | `404 NOT_FOUND`, "Post not found." / "Comment not found." / "User not found." |
 | Change to someone else's post or comment | Only the author may edit or delete. | `403 FORBIDDEN`, "You can only change your own posts and comments." |
 
-**What error messages never contain:** the connection string, database or Prisma error text, SQL, file paths or stack traces. Unexpected errors are logged on the server console without the connection string and answer `500 INTERNAL_ERROR`, "Something went wrong. Please try again."
+When one request breaks several rules, the first one in this order answers: the body checks that apply to every endpoint (section 4.3: `415`, `413`, `INVALID_JSON`), then not found (`404`), then not the author (`403`), then the input checks of this table (`400`). So someone who may not edit a post never learns which of their inputs would have been refused. Within the input checks, the order is: the body is an object, unknown fields, the edit body has a field, `content`, `tags`.
+
+**What error messages never contain:** the connection string, database or Prisma error text, SQL, file paths or stack traces. Unexpected errors answer `500 INTERNAL_ERROR`, "Something went wrong. Please try again." The server console logs only these unexpected errors (and the `503` database errors), one line each: the method, the address, the error's class name and, for a Prisma error, its code (such as `P2002`). It never logs the error message (a database error message can contain the database host), the connection string or the request body. Ordinary requests are not logged.
 
 User text is stored as typed (trimmed) and shown by React as text, never as HTML, so it cannot run as code in the browser.
 
@@ -204,6 +220,7 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 
 - The feed and the profile list come in pages of 10 posts (the default `limit`), newest first. Posts with the same `createdAt` are ordered by `id`, so the order is stable.
 - `nextCursor` marks the last post of the page; the next request sends it back as `cursor`. It is `null` on the last page. A cursor (not a page number) means a post published between two requests never appears twice or gets skipped.
+- The cursor is an opaque code: the last post's `createdAt` and `id`, encoded as base64url. The next page is every post older than that point (an earlier `createdAt`, or the same `createdAt` and a smaller `id`). Because the code carries both values, it still works after its post is deleted. A code that does not decode to a valid time and id answers `400 VALIDATION_ERROR`, "cursor is not valid." The browser treats the code as text and never reads it.
 - With the seeded data the feed has 2 pages (10 and 10 posts).
 - A post's comments are not paged in Stage 2 (out of scope).
 
@@ -234,9 +251,9 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 | `npm run db:migrate` | Applies the migrations to the database in `DATABASE_URL_UNPOOLED` (`prisma migrate deploy`). | `feature/db-schema` |
 | `npm run db:seed` | Loads the seed data. Safe to run again (section 4.9). | `feature/db-schema` |
 | `npm run db:reset` | Deletes all data, applies the migrations, then runs the seed (Prisma 7 no longer seeds by itself after a reset). Asks before it deletes. | `feature/db-schema` |
-| `npm run dev:server` | Starts the server on `http://127.0.0.1:3001`, restarting on code changes. | `feature/api-posts` |
+| `npm run dev:server` | Starts the server on `http://127.0.0.1:3001` (`node --watch --env-file=.env server/index.ts`), restarting on code changes. | `feature/api-posts` |
 | `npm run dev` | Starts the frontend on `http://localhost:3000`; `/api` requests go to the server. | `feature/frontend-api` (the proxy) |
-| `npm run test:api` | Runs the API tests against the database in `DATABASE_URL`. | `feature/api-posts` |
+| `npm run test:api` | Runs the API tests against the database in `DATABASE_URL` (`node --env-file=.env --test --test-concurrency=1 "tests/api/*.test.ts"`: one test file at a time, so a page test never sees rows that another file is creating). | `feature/api-posts` |
 
 **When the migrations and the seed run:** once after cloning (`npm ci`, then create `.env`, then `npm run db:migrate` and `npm run db:seed`), again after pulling a branch that adds a migration (`npm run db:migrate`), and `npm run db:reset` whenever a clean database is wanted.
 
@@ -245,14 +262,15 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 - The seed loads the Stage 1 data: 9 users, 20 posts, 43 comments, 66 likes, with the same ids, texts and tags. Post, comment and like times are set relative to the moment of the first seed, as in Stage 1. Until `feature/frontend-api`, the seed reads `src/data/mockData.ts`, which the screens still use; that branch moves the data file to `prisma/`, so no mock data is left in `src/`.
 - **How Node loads the data file:** Node's type stripping cannot follow the file's current `import { User, Post, Comment, Like } from '../types'` (a folder import; Node stops with `ERR_UNSUPPORTED_DIR_IMPORT`). `feature/db-schema` changes that line to `import type { ... } from '../types/index.ts'`: Node removes a type-only import before running, and the explicit file name is what `tsconfig.node.json` (Node's module rules) requires even for a type-only import. The screens' type check and build accept it unchanged. The seed imports the data file with its full name and extension (for example `../src/data/mockData.ts`). Checked on Node 24.15.0 with a copy of the file: it loads 9 users and 20 posts.
 - **Data shape:** `joinedAt` text such as `March 2026` becomes the date of the first day of that month (`2026-03-01`); a missing `avatarUrl` becomes `NULL`.
-- **Output:** at the end the seed prints the row count of each of the four tables, and nothing else from the database (no connection string).
+- **Output:** at the end the seed prints the row count of each of the four tables, and nothing else from the database (no connection string). When it fails, it prints a fixed message, never the database's error text (which can contain the database host): "Could not reach the database. Check DATABASE_URL in .env." when the database does not answer, otherwise "Seed failed." with the error's class name and, for a Prisma error, its code.
 - **Run a second time:** every row is written with "insert if missing" by its fixed id. Rows that already exist are left as they are, rows added through the app are kept, and nothing is duplicated. A seeded row that was deleted through the app comes back.
 
 ### 4.10 API tests
 
 - `npm run test:api` runs every test with Node's test runner. The tests start the server in the same process on a free port of `127.0.0.1`, so no server needs to be running.
 - They use the database in `DATABASE_URL` (one database is enough). Each test records the ids of the rows it creates and deletes exactly those rows at the end, even when the test fails. The tests never delete or change seeded rows.
-- They cover every row of the contract in section 4.3, every rule in section 4.4, the pages in section 4.6, and the cascade in section 4.2.
+- They cover every row of the contract in section 4.3, every rule in section 4.4, the pages in section 4.6, and the cascade in section 4.2. Each branch adds the tests for the endpoints it builds.
+- The page tests read the current number of posts first and compute the expected pages from it, so they also pass when the database holds posts created through the app, not only the 20 seeded ones.
 
 ---
 
