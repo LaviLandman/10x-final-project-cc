@@ -1,0 +1,67 @@
+// DevPulse database schema (specs/stage-2.md section 4.2).
+// The database address for the Prisma commands is in prisma.config.ts.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "./generated"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  username    String    @unique
+  displayName String
+  bio         String
+  avatarUrl   String?
+  role        String
+  joinedAt    DateTime  @db.Date
+  posts       Post[]
+  comments    Comment[]
+  likes       Like[]
+}
+
+model Post {
+  id        String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  content   String
+  tags      String[]  @default([])
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
+  comments  Comment[]
+  likes     Like[]
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId])
+}
+
+model Comment {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  content   String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([postId, createdAt])
+}
+
+model Like {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([userId, postId])
+  @@index([postId])
+}
