@@ -12,7 +12,7 @@ This repository is the 10x course final project, now at **Stage 2: Backend and D
 - **Custom client-side router** on the browser History API: a separate URL per screen, working Back/Forward, and deep-link refresh.
 - **Pure CSS**, responsive from 320px phones to wide desktops, with no horizontal scrolling.
 - **Tests:** API tests with Node's built-in test runner (they delete only the rows they create), and a click-through navigation test in a real browser.
-- **Reviewed workflow:** every feature and fix was built on its own branch, reviewed by the `code-reviewer` subagent (report in `reviews/`), and merged with `--no-ff`.
+- **Reviewed workflow:** after the 3 setup commits of 2026-12-16, every feature and fix was built on its own branch, reviewed by the `code-reviewer` subagent (report in `reviews/`), and merged with `--no-ff`.
 
 ## Project Structure
 

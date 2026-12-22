@@ -365,6 +365,6 @@ Branches, in this order. Each one follows the work cycle in `CLAUDE.md`: spec ch
 3. `feature/api-posts`: the server, the posts, tags, users and me endpoints, and their tests.
 4. `feature/api-comments-likes`: the comments and likes endpoints, and their tests.
 5. `feature/frontend-api`: the screens use the API; mock data, `localStorage` and `Reset` removed; edit and delete in the UI; the navigation test updated.
-6. `chore/stage-2-checks`: the full checklist run, recorded in `specs/stage-2-checks.md`, and the submission note.
+6. `chore/stage-2-checks`: the full checklist run, recorded in `specs/stage-2-checks.md`, and the README updated for Stage 2. The submission note is kept outside the repository (in the git-ignored `artifacts/`).
 
 Before `feature/db-schema` starts, the user creates the Neon project and `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are written into `.env` (which is already git-ignored by then). The agent never reads `.env`.

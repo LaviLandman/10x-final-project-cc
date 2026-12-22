@@ -246,11 +246,13 @@ for size in "${SIZE_LIST[@]}"; do
   click 'a.back-btn';                                                  check "12 Back to Feed -> Feed" "/" 1
   click 'a.post-author-link[href="/profile/b_montgomery_wellington"]';  check "13 author link -> long-name profile" "/profile/b_montgomery_wellington" 1
   click 'a.brand-logo';                                                check "14 logo -> Feed" "/" 1
-  click 'a.post-body-link[href="/posts/p3"]';                           check "15 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
+  click 'nav a.nav-link[href="/"]';                                    check "15 Feed link on Feed -> Feed (no new history entry)" "/" 1
+  click 'a.post-body-link[href="/posts/p3"]';                           check "16 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
 
   echo "== $size: 12 x Back, then 12 x Forward =="
   # The chain leaves 13 history entries: / p4 sara / p1 elena p2 elena alex / long-name / p3
-  # (step 06's Back and step 07's click replace the first /posts/p1 entry). 12 x Back walks
+  # (step 06's Back and step 07's click replace the first /posts/p1 entry, and step 15's link to
+  # the screen already shown replaces its entry instead of adding one). 12 x Back walks
   # from p3 to the first Feed, so it covers Back from Sara's profile to /posts/p4.
   back_paths=(/ /profile/b_montgomery_wellington / /profile/alex_ai /profile/elena_dev /posts/p2 /profile/elena_dev
               /posts/p1 / /profile/sara_codes /posts/p4 /)
