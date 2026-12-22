@@ -139,3 +139,118 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: chore/stage-2-checks
+
+- **Reviewed commit:** 6af7d79
+- **Date:** 2026-12-22
+- **Review type:** Full
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 148 passed, 0 failed`)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+- **Procedure source:** the branch changes `.claude/agents/code-reviewer.md`, so I took the procedure, review type and checks from `git show main:.claude/agents/code-reviewer.md`. That copy uses `npx tsc --noEmit` in step 2, has no `overrides` rule and no Environment rule, and names `src/data/mockData.ts` as the seed file in step 6. `git diff 4cffc0a HEAD -- .claude` is empty, so the reviewer file has not changed since Review 1.
+- **Context:**
+  - HEAD is `6af7d79` and `main` is `2b49768`.
+  - `git log --oneline main..HEAD` lists `4cffc0a`, `5b77289` (the Review 1 report) and `6af7d79` (the fixes).
+  - `git diff --name-only --no-renames main...HEAD` lists 11 files, including `package.json`, `package-lock.json`, `src/...` and `tests/navigation-headed.sh`. Because files other than Markdown changed, this is a full review.
+  - `6af7d79` changes `README.md`, `specs/stage-2-checks.md`, `specs/stage-2.md` and `tests/navigation-headed.sh`. It does not touch code under `src/` or `server/`.
+- **TypeScript:**
+  - `npx tsc --noEmit` (main's command): exit 0.
+  - `npm run typecheck` (both configs): exit 0.
+- **Production build:** `npm run build`: exit 0, `51 modules transformed`, `built in 69ms`.
+- **Dependency rules:**
+  - `dependencies`: `@prisma/adapter-pg`, `@prisma/client`, `express`, `react`, `react-dom`.
+  - `devDependencies`: `@types/express`, `@types/node`, `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `prisma`, `typescript`, `vite`.
+  - All of these are on the allowed list, and every version is exact.
+  - `overrides`: `effect` 3.22.6 and `mysql2` 3.27.0. `npm ls mysql2 effect` shows both under `prisma@7.10.1` as `overridden`, and section 4.1 gives a reason for each.
+  - `npm audit`: `found 0 vulnerabilities`, exit 0.
+  - Frontend imports: `react` (29) and `react-dom/client` (1) only.
+- **API tests:** `npm run test:api`: exit 0, `tests 61`, `suites 13`, `pass 61`, `fail 0`. The branch adds or changes no endpoint.
+- **Server security:**
+  - The raw-SQL grep of `server/`, `tests/` and the hand-written `prisma/` files finds 0 matches.
+  - `server/index.ts:7` sets `HOST = '127.0.0.1'`, and line 26 calls `app.listen(port, HOST, ...)`.
+  - `lsof` shows only `127.0.0.1:3001` and `[::1]:3000`.
+  - `git diff --name-status main...HEAD -- prisma/migrations` is empty.
+- **Secrets scan:**
+  - `git ls-files | grep -iE '(^|/)\.env'` lists only `.env.example`, and its values are empty.
+  - `git log --all --oneline -- .env` lists 0 commits.
+  - `test -f .env` passes, and `git check-ignore .env` prints `.env`.
+  - Masked scan of `git grep` and `git log -p --all -S "postgresql://"`: the only user-and-password form is the known one-letter placeholder at `127.0.0.1:1`.
+  - None of the three branch commits adds a line with a user and password (0 each).
+- **Responsive:** main's three-part sideways check on `/`, `/posts/p1`, `/posts/p3`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington` and `/profile/sara_codes`, at 1280x800, 768x1024 and 375x667 (with `innerWidth` confirmed at each size): all 21 runs printed `"none"`.
+- **Touch targets at 375px:**
+  - `get box .like-btn`: 242x44. `.comment-submit-btn`: 44x44. `.back-btn`: 141x44.
+  - Every visible link, button and input on `/posts/p1` measures at least 44x44 (`"all >= 44x44"`). So does every button, card link and nav link on `/`.
+- **Router:**
+  - Click chain: `/` -> `/posts/p1` (via the `snapshot -i` ref) -> `/profile/elena_dev`. Then Back, Back, Forward, Forward: the URL and `<h1>` followed at every step.
+  - Same-path change: I scrolled to y=600 on `/` and clicked `Feed` twice. `scrollY` went to 0, and one `back` left `/` for the previous entry (`/profile/elena_dev`).
+  - `open` plus `reload` on `/posts/p3` and `/profile/b_montgomery_wellington` drew the same screens.
+  - `/posts/nope` shows `Post Not Found`.
+- **Edge cases (375px):**
+  - Long-name `<h1>`: 309x46, right edge 342, scrollWidth equals clientWidth.
+  - Long post `p2`: right edge 346, height 657, no overflow.
+  - `elena_dev` has an initials badge: `role="img"`, `aria-label="Elena Rostova avatar"`, text `ER`.
+  - `sara_codes` shows `0 posts` and `No posts yet`.
+  - `/posts/p3` shows `Discussion (0)` and `No comments yet. Start the conversation!`.
+  - The empty-filter state cannot be reached with the seeded data. Its message is in `FeedPage.tsx:123` (`No pulses found`).
+- **Interaction:**
+  - Like and unlike on `/posts/p1` gave 5, 6, 5. The API afterwards shows `likesCount 5`, `isLikedByCurrentUser false`, the same as before.
+  - `Load more` showed 20 cards and no further button.
+- **Navigation test:**
+  - `HEADED=0 tests/navigation-headed.sh`: exit 0, `RESULT: 148 passed, 0 failed`, no `FAIL` lines. The new step `PASS 15 Feed link on Feed -> Feed (no new history entry)` is followed by `Back 1` to `Back 12` and `Forward 1` to `Forward 12`, all PASS.
+  - `HEADED=0 SIZES="320x700" tests/navigation-headed.sh`: exit 0, `RESULT: 50 passed, 0 failed`.
+- **Console:**
+  - After the router and interaction pass: 26 `[debug]` lines (`[vite] connecting...` and `[vite] connected.`) and 13 `[info]` React DevTools download banners.
+  - A second pass over all 7 routes at 1280 and 375: 28 `[debug]` and 14 `[info]`.
+  - Both passes had 0 warnings and 0 errors, and `errors` was empty. I ignored only the Vite connect lines and the React DevTools banners.
+- **agent-browser notice:** "Chrome 159.0.8154.107 is behind the current stable release 159.0.8154.112 ... run `agent-browser install`". I did not run it, as instructed.
+- **Cleanup:**
+  - `agent-browser --session code-review close`: `Browser closed`.
+  - I started and stopped no servers. Ports 3000 and 3001 belong to the main agent and are still listening. Nothing listens on 4173.
+  - `git status --porcelain` is empty.
+- **Review 1 findings, checked one by one:**
+  1. **Fixed, but stale again.** AC2-16 now dates the "14 commits" to `main` at `2b49768`, and `git log main --oneline -S "postgresql://"` does list 14. The new note "(this branch adds a 15th)" is already wrong: see finding 1.
+  2. **Fixed.** AC2-2 now says "at the end of each test file". `finish()` (`tests/api/helpers.ts:118-121`) compares the counts with the file's start counts. It runs in 5 of the 6 test files (see finding 3).
+  3. **Fixed.** AC2-6 now names the test `its comments and likes made through the API are deleted with it` and its suite (`comments.test.ts:168-169`).
+  4. **Fixed.** AC2-19 now says "the last report in each one's file". The last verdict line in all 28 files in `reviews/` is `APPROVED`. All 6 Stage 2 files end in `APPROVED`, and there are 27 first-parent merges on `main`. `git ls-remote origin refs/heads/main` still returns `2b49768f434044a5ded5ea9e90689cf729c17c1c`.
+  5. **Fixed.** `specs/stage-2.md:368` now names the README update and says the submission note is kept in the git-ignored `artifacts/` (`.gitignore:28`). No Stage 2 note exists there yet. The sentence reads as where the note goes, not as a claim that it exists.
+  6. **Fixed.** `README.md:15`: "after the 3 setup commits of 2026-12-16". `git log main --first-parent --no-merges` lists exactly 3 commits, all dated 2026-12-16.
+  7. **Fixed.** The new step 15 in `tests/navigation-headed.sh:249` clicks `Feed` on `/`. The history comment (13 entries) still matches the 12-entry `back_paths`. My runs repeat the recorded 148 and 50. The claim that the walk "fails from `Back 2` on" without the fix follows from the code: without the fix, a second `/` entry makes `Back 2` land on `/` instead of the long-name profile. I did not undo the fix to rerun it, because this review is read-only.
+- **Text hygiene of the added lines:** 0 em dashes. No non-ASCII outside the README's box-drawing tree. No home paths and no emails. All relative links and anchors in `specs/stage-2-checks.md` resolve.
+
+### Findings & Feedback
+
+**Rule changes** (`git diff main...HEAD -- .claude/agents/code-reviewer.md`. `CLAUDE.md` is unchanged, and no other instruction file changed.)
+
+- New Rules bullet **Environment** (never assign `HOME`, `PATH`, `TMPDIR` or other tool variables): this makes the rules stricter.
+- Step 2 and checklist item 1: `npx tsc --noEmit` becomes `npm run typecheck`. The script is `tsc --noEmit && tsc --noEmit -p tsconfig.node.json`, so it checks more than before.
+- Step 4: new `overrides` rule (only exact pins of transitive dependencies of allowed packages, each with a reason in section 4.1). This makes the rules stricter.
+- Step 6: the seed-file path changes from `src/data/mockData.ts`, which no longer exists, to `prisma/seed-data.ts`. The check itself is the same.
+- Checklist item 2: renamed to "Dependency Rules Compliance". It now also covers the package list, exact versions, overrides, frontend imports and `npm audit`, so it is wider than before.
+- Frontmatter: unchanged. `tools: Read, Grep, Glob, Bash` grants no edit or write tool. Only `.claude/agents/code-reviewer.md` has `name: code-reviewer`.
+- Nothing is removed, narrowed, made optional or moved to the text-only review. The `4cffc0a` commit message says "No check is removed or narrowed", which matches the diff. `6af7d79` does not touch the reviewer file.
+
+**Findings**
+
+1. **Minor.** `specs/stage-2-checks.md:38`: "(this branch adds a 15th, with no connection string)" was already wrong when `6af7d79` was committed. Two branch commits match: `4cffc0a` and `5b77289` (the Review 1 report quotes the scan command). `git log --all --oneline -S "postgresql://"` now lists 16, and each later review commit can add more. Neither branch commit adds a user and password, so this is a wrong count, not a secret. Fix: drop the count, for example "this branch's own commits also match; none adds a user and password".
+2. **Minor.** `tests/navigation-headed.sh:9` still says "A 15-step click chain", but the chain now has 16 steps (`01` to `16`, lines 235-250). `specs/stage-1-checks.md:28` also says the test "now walks Back over its whole 15-step chain". Fix: change the header to 16 steps, and change the stage-1 line to "its whole click chain" (or drop "now"), so that it does not go stale again.
+3. **Minor.** `specs/stage-2-checks.md:24`: "also checks at the end of each test file" is true for 5 of the 6 files. `tests/api/failures.test.ts` uses its own unreachable database and never calls `finish()`, which is correct because it writes no rows. Fix: "at the end of each test file that uses the database".
+
+### Verdict
+
+APPROVED
