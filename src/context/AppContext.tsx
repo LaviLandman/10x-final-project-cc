@@ -23,11 +23,12 @@ const isUsableUser = (value: unknown): value is User =>
 
 /**
  * GET /api/me. The navigation bar sits outside the screens' error boundary, so an answer without the
- * fields it reads counts as a failed request: the whole page shows the error with Try again
+ * fields it reads counts as a failed request: the error with Try again shows in place of the screen
  * (specs/stage-2.md section 4.7), never a blank page.
  */
 const loadMe = async (): Promise<User> => {
   const me: unknown = await api.getMe();
+  // Nothing reads the status of a failed /api/me, so 200 stands for any 2xx here.
   if (!isUsableUser(me)) throw new ApiError(200, UNREACHABLE_CODE, UNREACHABLE_MESSAGE);
   return me;
 };

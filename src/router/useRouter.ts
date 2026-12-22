@@ -75,7 +75,8 @@ export const useRouterState = () => {
   }, []);
 
   const navigate = useCallback((to: string, replace = false) => {
-    if (replace) {
+    // A link to the screen already shown replaces its history entry, so Back is not needed twice.
+    if (replace || to === window.location.pathname) {
       window.history.replaceState({}, '', to);
     } else {
       window.history.pushState({}, '', to);

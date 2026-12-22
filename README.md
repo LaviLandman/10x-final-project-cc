@@ -2,16 +2,17 @@
 
 DevPulse is a focused social network for AI practitioners, software engineers, and indie builders. Members share project milestones, benchmark findings, and architecture discussions, and react through likes and comments.
 
-This repository is **Stage 1: Specification and Frontend** of the 10x course final project. It has three screens (Feed, Post, Profile) running on mock data, with no server or database.
+This repository is the 10x course final project, now at **Stage 2: Backend and Database**. The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). There is no sign-in yet (Stage 3): every request acts as the seeded user `alex_ai`.
 
 ## Highlights
 
-- **React + TypeScript + Vite**, with no third-party UI, CSS, or router libraries.
-- **Custom client-side router** on the browser History API (`pushState`, `popstate`): a separate URL per screen, working Back/Forward, and deep-link refresh.
+- **REST API** on Express 5, run by Node 24 directly from TypeScript (built-in type stripping, no build step for the server). Every input is checked on the server, and every error has a fixed code and message (`specs/stage-2.md` sections 4.3 and 4.4).
+- **PostgreSQL through Prisma 7**: the data model, SQL migrations and a seed of 9 users, 20 posts, 43 comments and 66 likes. Like and comment counts are counted from the rows.
+- **React + TypeScript + Vite** frontend, with no third-party UI, CSS, or router libraries. All server requests go through `src/api/`, with loading placeholders, a `Try again` on every failed request, and optimistic likes.
+- **Custom client-side router** on the browser History API: a separate URL per screen, working Back/Forward, and deep-link refresh.
 - **Pure CSS**, responsive from 320px phones to wide desktops, with no horizontal scrolling.
-- **Bonus interactivity:** write a post, reply to a post, and toggle likes. State is kept in the browser only.
-- **Edge cases covered in the mock data:** a long display name, a long post, a user without an avatar, a user with no posts, and a post with no comments.
-- **Reviewed workflow:** every screen was built on its own branch, reviewed by the `code-reviewer` subagent (report in `reviews/`), and merged with `--no-ff`.
+- **Tests:** API tests with Node's built-in test runner (they delete only the rows they create), and a click-through navigation test in a real browser.
+- **Reviewed workflow:** after the 3 setup commits of 2026-12-16, every feature and fix was built on its own branch, reviewed by the `code-reviewer` subagent (report in `reviews/`), and merged with `--no-ff`.
 
 ## Project Structure
 
@@ -21,45 +22,80 @@ This repository is **Stage 1: Specification and Frontend** of the 10x course fin
 ├── reviews/                      # Saved subagent review report per branch
 ├── specs/
 │   ├── product.md                # Product, community, entities, tech choices
-│   ├── stage-1.md                # Screens, routes, mock data, acceptance criteria
-│   └── stage-1-checks.md         # Checklist results
-├── tests/navigation-headed.sh    # Click-through navigation test (agent-browser)
+│   ├── stage-1.md                # Screens, routes, acceptance criteria
+│   ├── stage-1-checks.md         # Stage 1 checklist results
+│   ├── stage-2.md                # Data model, API contract, acceptance criteria
+│   └── stage-2-checks.md         # Stage 2 checklist results
+├── server/                       # The API server (Express)
+│   ├── app.ts                    # The Express app
+│   ├── index.ts                  # Starts it on 127.0.0.1
+│   ├── routes/                   # The endpoints
+│   ├── validate.ts               # The input checks
+│   └── errors.ts                 # The error answers
+├── prisma/
+│   ├── schema.prisma             # The data model
+│   ├── migrations/               # The SQL migrations
+│   ├── seed.ts                   # Loads the seed data
+│   └── seed-data.ts              # All seed data, in one place
+├── tests/
+│   ├── api/                      # API tests (node --test)
+│   └── navigation-headed.sh      # Click-through navigation test (agent-browser)
 ├── src/
+│   ├── api/                      # Every request to the API server
 │   ├── components/               # Reusable UI (Navbar, PostCard, Avatar, ...)
-│   ├── context/                  # App state (posts, comments, likes)
-│   ├── data/mockData.ts          # All mock data, in one place
+│   ├── context/                  # The current user
+│   ├── hooks/                    # Loading, paging, likes and screen width
 │   ├── pages/                    # Feed, Post Detail, Profile screens
 │   ├── router/                   # Zero-dependency router and Link
 │   ├── styles/                   # Per-screen CSS
-│   └── types/                    # User, Post, Comment, Like
+│   ├── types/                    # User, Post, Comment, Like
+│   └── utils/                    # Date formatting
+├── .env.example                  # The environment variable names (.env is git-ignored)
+├── prisma.config.ts              # Prisma command settings
 ├── index.html
 ├── package.json
-├── tsconfig.json
-└── vite.config.ts
+├── tsconfig.json                 # Frontend type check
+├── tsconfig.node.json            # Type check of the code Node runs
+└── vite.config.ts                # Dev server; forwards /api to 127.0.0.1:3001
 ```
 
 ## Getting Started
 
-Prerequisites: Node.js 20.19+ or 22.12+ (required by Vite 8; tested on Node 24) and npm.
+Prerequisites: Node.js 24 or newer (`.npmrc` sets `engine-strict=true`, so `npm ci` stops on an older Node), npm, and a PostgreSQL database on Neon (the free plan is enough).
 
-Stack: React 19, TypeScript 7, Vite 8. Exact versions are pinned in `package.json`.
+Stack: React 19, TypeScript 7, Vite 8, Express 5, Prisma 7. Exact versions are pinned in `package.json`.
 
 ```bash
 git clone https://github.com/LaviLandman/10x-final-project-cc.git
 cd 10x-final-project-cc
-npm ci            # install the exact locked dependencies
-npm run dev       # http://localhost:3000
+npm ci                                  # install the exact locked dependencies (also generates the Prisma client)
+test -f .env || cp .env.example .env    # then write Neon's two connection strings into .env:
+                                        # DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED (direct)
+npm run db:migrate                      # create the tables
+npm run db:seed                         # load the seed data (safe to run again)
 ```
+
+The app needs both servers, each in its own terminal:
+
+```bash
+npm run dev:server   # the API server on http://127.0.0.1:3001 (restarts on code changes)
+npm run dev          # the app on http://localhost:3000 (/api goes to the API server)
+```
+
+Never commit `.env`: it holds the database password, and the repository is public.
 
 Other commands:
 
 ```bash
-npx tsc --noEmit  # type check
-npm run build     # production build into dist/
-npm run preview   # serve the production build (http://localhost:4173)
+npm run typecheck    # type check the frontend and the Node code
+npm run build        # both type checks + production build into dist/
+npm run preview      # serve the production build (http://localhost:4173; needs npm run dev:server)
+npm run test:api     # API tests against the database in DATABASE_URL
+npm run db:reset     # delete ALL data, re-apply the migrations and re-seed (asks first)
+npm run db:generate  # regenerate the Prisma client after a change to prisma/schema.prisma
 ```
 
-Navigation test in a visible browser window (needs [`agent-browser`](https://www.npmjs.com/package/agent-browser) installed globally, and `npm run dev` running in another terminal). The app itself runs without it. Install it once per machine:
+Navigation test in a visible browser window. It needs [`agent-browser`](https://www.npmjs.com/package/agent-browser) installed globally, and both `npm run dev:server` and `npm run dev` running in other terminals. The app itself runs without it. Install it once per machine:
 
 ```bash
 npm install -g agent-browser@0.45.1   # the version the recorded results used (the unscoped package, not @mastra/agent-browser)
