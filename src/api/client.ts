@@ -9,9 +9,10 @@ export const UNREACHABLE_CODE = 'UNREACHABLE';
 
 /**
  * A request that did not succeed. `status` is the HTTP status, or 0 when no answer came
- * (no connection, or nothing within 10 seconds). `unreachable` is true for no answer, every 5xx
- * and any answer that is not the error shape of section 4.3: the screens then show
- * "Could not reach the server." and never the answer's own text.
+ * (no connection, or nothing within 10 seconds). `unreachable` is true for no answer, every 5xx,
+ * a 4xx without the error body of section 4.3, a 2xx whose body is not JSON, empty (other than
+ * a 204) or null, and a GET /api/me answer without the fields the app reads (AppContext): the
+ * screens then show "Could not reach the server." and never the answer's own text.
  */
 export class ApiError extends Error {
   readonly status: number;
