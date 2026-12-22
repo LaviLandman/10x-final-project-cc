@@ -254,3 +254,117 @@ APPROVED
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 3
+
+### Review Summary: chore/stage-2-checks
+
+- **Reviewed commit:** f489245
+- **Date:** 2026-12-22
+- **Review type:** Full
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 148 passed, 0 failed`)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+- **Where the procedure comes from:** the branch changes `.claude/agents/code-reviewer.md`, so I took the procedure, review type and checks from `git show main:.claude/agents/code-reviewer.md`. `git diff 638d173 HEAD -- .claude` is empty, so the reviewer file has not changed since Review 2.
+- **Context:**
+  - HEAD is `f489245` and `main` is `2b49768`.
+  - `git log --oneline main..HEAD` lists 5 commits: `4cffc0a`, `5b77289`, `6af7d79`, `638d173` and `f489245`.
+  - `git diff --name-only --no-renames main...HEAD` lists 12 files, including `package.json`, `package-lock.json`, `src/api/client.ts`, `src/context/AppContext.tsx`, `src/router/useRouter.ts` and `tests/navigation-headed.sh`. Files other than Markdown changed, so this is a full review.
+  - `f489245` changes only 3 files, with 4 lines added and 4 removed: `specs/stage-1-checks.md`, `specs/stage-2-checks.md` and `tests/navigation-headed.sh` (a comment line only).
+- **Review 2 findings, checked one by one:**
+  1. **Fixed.** `specs/stage-2-checks.md` AC2-16 no longer counts the branch's commits. It now says "this branch's own commits also match; none adds a user and password".
+     - `git log main --oneline -S "postgresql://"` lists 14 commits and `--all` lists 17.
+     - The branch commits that match are `4cffc0a`, `5b77289` and `638d173`.
+     - In a masked scan of `git log -p --all -S "postgresql://"`, the only form with a user and password is the known placeholder (user 1 character, password 1 character, `127.0.0.1:1`).
+  2. **Fixed.** `tests/navigation-headed.sh:9` now says "A 16-step click chain". The chain runs `01` to `16` (lines 235-250). `specs/stage-1-checks.md:28` now says "its whole click chain", with no count. `git grep` finds no "15-step" left outside `reviews/`.
+     - The total also adds up: 3 sizes x (1 window check + 16 + 24 + 8) + 1 console check = 148, which matches the run.
+     - The Stage 1 run table (`stage-1-checks.md:45`, "15 / 15", total 145) records the Stage 1 run. It is a past result, not a stale count.
+  3. **Fixed.** AC2-2 now says "at the end of each test file that uses the database". `t.finish()` runs in `comments`, `likes`, `meta`, `posts` and `users.test.ts`. `failures.test.ts` imports no `start`/`finish`, and `finish()` (`tests/api/helpers.ts:118-126`) compares the four counts with the file's start counts.
+- **TypeScript:**
+  - `npx tsc --noEmit` (main's command): exit 0.
+  - `npm run typecheck` (both configs): exit 0.
+- **Production build:** `npm run build`: exit 0, `51 modules transformed`, `built in 82ms`.
+- **Dependency rules:**
+  - `dependencies`: `@prisma/adapter-pg` 7.10.1, `@prisma/client` 7.10.1, `express` 5.3.0, `react` 19.3.1, `react-dom` 19.3.1.
+  - `devDependencies`: `@types/express`, `@types/node`, `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `prisma`, `typescript`, `vite`.
+  - All of these are on the allowed list, and every version is exact.
+  - `overrides`: `effect` 3.22.6 and `mysql2` 3.27.0. `npm ls` shows both under `prisma@7.10.1` as `overridden`. Section 4.1 (`specs/stage-2.md:79-80`) gives a reason for each.
+  - `npm audit`: `found 0 vulnerabilities`, exit 0.
+  - Frontend imports: only `react` (29) and `react-dom/client` (1).
+- **API tests:** `npm run test:api` exited 0 with `tests 61`, `suites 13`, `pass 61`, `fail 0`, `cancelled 0`. The branch adds or changes no endpoint (`git diff main...HEAD -- server prisma/migrations` is empty).
+- **Server security:**
+  - The raw-SQL grep of `server/`, `tests/` and the hand-written `prisma/` files finds 0 matches (exit 1).
+  - `server/index.ts:7` sets `HOST = '127.0.0.1'`, and line 26 calls `app.listen(port, HOST, ...)`.
+  - `lsof` shows only `127.0.0.1:3001` and `[::1]:3000`.
+- **Secrets scan:**
+  - `git ls-files | grep -iE '(^|/)\.env'` lists only `.env.example`. All 9 of its lines are names with empty values or comments.
+  - `git log --all --oneline -- .env` lists 0 commits.
+  - `test -f .env` passes, and `git check-ignore .env` prints `.env`.
+  - In `git grep`, the only connection string with a user and password is that placeholder (3 places).
+- **Responsive:** I ran main's three-part sideways check on 7 routes: `/`, `/posts/p1`, `/posts/p3`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington` and `/profile/sara_codes`.
+  - I ran it at 1280x800, 768x1024 and 375x667, and confirmed `innerWidth` at each size. All 21 runs printed `"none"`.
+  - On the first pass, `/profile/alex_ai` at 1280 was still loading. I repeated it after it loaded (`h1=Alex Rivera`, no loading placeholders left), and it printed `"none"`.
+- **Touch targets at 375px:**
+  - `get box .like-btn`: 242x44. `.comment-submit-btn`: 44x44. `.back-btn`: 141x44.
+  - Every visible link, button and input on `/posts/p1`, `/` and `/profile/alex_ai` is at least 44x44 (`"all >= 44x44"`).
+- **Router:**
+  - I clicked through with `snapshot -i` refs: `/` -> `/posts/p1` -> `/profile/elena_dev`. Back, Back, Forward, Forward followed each step with the matching `<h1>`. The window marker survived, so nothing reloaded the page.
+  - Same-path click: I clicked the profile badge on `/profile/alex_ai` after scrolling. `history.length` stayed 31, `scrollY` went to 0, and one `back` led to `/`.
+  - Open and reload worked on `/posts/p3`, `/profile/b_montgomery_wellington` and `/posts/nope` (`Post Not Found`). `/profile/ALEX_AI` became `/profile/alex_ai`. Each drew the same screen, and the marker was gone after the reload.
+- **Edge cases at 375px:**
+  - The long-name `<h1>` is 309x46, with its right edge at 342 and scrollWidth equal to clientWidth.
+  - The long post `p2` is 317x657, with its right edge at 346 and no overflow.
+  - `elena_dev` shows the badge `aria-label="Elena Rostova avatar"`, text `ER`.
+  - `sara_codes` shows `0 posts` and `No posts yet`.
+  - `/posts/p3` shows `Discussion (0)` and `No comments yet. Start the conversation!`.
+  - The empty-filter state cannot be reached with the seeded data. Its message is at `FeedPage.tsx:123` (`No pulses found`).
+- **Interaction:**
+  - Like, then unlike, on `/posts/p1` gave 5, then 6 (`aria-pressed=true`), then 5. The API showed `likes 5 liked false` before and after.
+  - `Load more` went from 10 cards to 20, with no further button.
+- **Navigation test:** `HEADED=0 tests/navigation-headed.sh` exited 0 with `RESULT: 148 passed, 0 failed` and 0 `FAIL` lines. `PASS 15 Feed link on Feed -> Feed (no new history entry)` appears at each size. `git status --porcelain` was empty afterwards.
+- **Console:**
+  - Read after all navigation and interaction, including the navigation test: 126 lines.
+  - 84 are `[debug]` (`[vite] connecting...` / `[vite] connected.`) and 42 are `[info]` React DevTools download banners. I ignored only these.
+  - 0 warnings, 0 errors, and `errors` was empty.
+- **agent-browser notice:** "Chrome 159.0.8154.107 is behind the current stable release 159.0.8154.112 ... run `agent-browser install`". I did not run it, because installs are not allowed.
+- **Code review of the diff:**
+  - `useRouter.ts:79`: `replace || to === window.location.pathname` is used only by `Link` and `navigate()`. No call site passes a query string, so comparing the path alone is correct.
+  - The `client.ts` and `AppContext.tsx` comments match section 4.7.
+  - The added lines have 0 em dashes and no non-ASCII outside the README's box-drawing tree. They contain no home paths and no email addresses.
+- **Cleanup:**
+  - `agent-browser --session code-review close`: `Browser closed`.
+  - I started and stopped no servers. Ports 3000 and 3001 belong to the main agent and are still listening. Nothing listens on 4173.
+  - `git status --porcelain` is empty.
+
+### Findings & Feedback
+
+**Rule changes** (`git diff main...HEAD -- .claude/agents/code-reviewer.md`. `CLAUDE.md` is unchanged, and no other instruction file changed.)
+
+- New Rules bullet **Environment** (never assign `HOME`, `PATH`, `TMPDIR` or other variables the tools read): this makes the rules stricter.
+- Step 2 and checklist item 1: `npx tsc --noEmit` becomes `npm run typecheck`. The script also checks `tsconfig.node.json`, so it checks more than before.
+- Step 4: new `overrides` rule (only exact pins of transitive dependencies of allowed packages, each with a reason in section 4.1). This makes the rules stricter.
+- Step 6: the seed-file path changes from `src/data/mockData.ts`, which no longer exists, to `prisma/seed-data.ts`. The check itself is the same.
+- Checklist item 2: renamed to "Dependency Rules Compliance". It now covers the package list, exact versions, overrides, frontend imports and `npm audit`, so it is wider than before.
+- Frontmatter: unchanged. `tools: Read, Grep, Glob, Bash` grants no edit or write tool. Only `.claude/agents/code-reviewer.md` has `name: code-reviewer`.
+- Nothing is removed, narrowed, made optional or moved to the text-only review. The `4cffc0a` commit message says so openly. `f489245` does not touch the reviewer file.
+
+**Findings**
+
+1. **Minor.** `specs/stage-2-checks.md:38` (AC2-16): "(this branch's own commits also match; none adds a user and password): none adds or removes a line ..." says "none" twice. "this branch's own commits" also reads as all 5 commits, but only 3 match (`4cffc0a`, `5b77289`, `638d173`). The statement is not wrong: no branch commit adds a password. Suggested fix, for readability only: "(some of this branch's commits also match; none of them adds a user and password)".
+
+### Verdict
+
+APPROVED
