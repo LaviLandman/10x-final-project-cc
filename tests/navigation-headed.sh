@@ -6,7 +6,7 @@
 #      browser window really has that size (window.innerWidth and innerHeight).
 #      Before any size: the API answers through the page's address ($BASE_URL/api/health), and
 #      the seeded posts the chain clicks (p1 to p4) are on the first feed page.
-#   1. A 15-step click chain through Feed, Post and Profile screens, every profile included.
+#   1. A 16-step click chain through Feed, Post and Profile screens, every profile included.
 #   2. 12 x browser Back, then 12 x Forward, along the whole chain.
 #   3. 8 direct links (5 real screens, 3 Not Found cases), each opened and then refreshed;
 #      a marker is set after the open, so the step proves the refresh really reloaded.
