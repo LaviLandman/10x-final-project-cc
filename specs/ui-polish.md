@@ -46,3 +46,35 @@ Branch `fix/stage-1-ui-followups`. These are the open items of the "Known follow
 | UP-2 | In `agent-browser`, emulate a tablet with `set device "iPad"` and then `set device "iPad Pro"`, and confirm that `matchMedia('(pointer: coarse)').matches` is `true` (`set viewport` turns the touch emulation off again). Measure the tag controls on `/`, in the edit form and in the tags error (`/api/tags` blocked). Repeat without emulation at 768px and 1280px. | 44px or more with touch; about 25 to 28px with a mouse. |
 | UP-3 | With both servers running, create a post with that tag through `POST /api/posts` on `127.0.0.1:3001`. Measure at each width, then delete the post through `DELETE /api/posts/:id` and check the counts (9 users, 20 posts, 43 comments, 66 likes). | Nothing wider than its container; "..." where cut; the counts are back. |
 | UP-4 | Run the commands and the navigation test, then read the console. | All pass; 0 warnings, 0 errors. |
+
+## 2. Touch targets on tablets
+
+Branch `fix/touch-targets-tablet`. Section 1.2 made the tag controls 44x44px on any touch screen. The checks of that branch listed the other controls that were still smaller on a touch tablet ([`ui-polish-checks.md`](ui-polish-checks.md), "Other controls on a touch tablet"). This section covers them.
+
+### 2.1 Rule
+
+- On a touch screen of any width (`pointer: coarse`, section 1.2), every link and button is at least 44x44px, as on phones. This covers:
+  - the navigation bar: the logo, the `Feed` link and the profile pill;
+  - the post cards: the like and comment buttons;
+  - the post page: `Back to Feed`, `Edit` and `Delete`, the comment author links, and the comment send button;
+  - the feed: the composer's `Publish Pulse` button and `Load more`;
+  - every other `.btn` (for example `Try again`, `Cancel`, and the buttons of the inline delete question).
+- On a touch screen the comment input is at least 44px tall.
+- Only the size changes. The tablet layout stays as it is: the navigation bar keeps the `@alex_ai` label, and the like and comment buttons do not stretch across the card as they do on phones.
+- With a mouse, above 640px wide, every control keeps its current size. Phones (640px wide or less) are unchanged.
+
+### 2.2 Acceptance criteria
+
+| ID | Criterion |
+| :--- | :--- |
+| UP-5 | With the `iPad` (820px) and `iPad Pro` (1024px) emulations, no visible link or button on `/`, `/posts/p1` (the current user's post: `Edit`, `Delete`, the delete question, the edit form), `/posts/p2` (another user's post) and `/profile/alex_ai` is smaller than 44x44px, and the comment input is at least 44px tall. Links inside running text, if any, are listed and named. |
+| UP-6 | With a mouse at 768px and 1280px, every control measured in UP-5 has the same size as on `main`. At 375px and 320px every control has the same size as on `main`. |
+| UP-7 | No regressions: `npm run typecheck`, `npm run build` and `npm run test:api` pass; `tests/navigation-headed.sh` passes at its three sizes and at 320x700; nothing scrolls sideways at the `iPad` and `iPad Pro` emulations; the console shows 0 warnings and 0 errors. |
+
+### 2.3 How to test
+
+| ID | Steps | Expected |
+| :--- | :--- | :--- |
+| UP-5 | In `agent-browser`, `set device "iPad"` and then `set device "iPad Pro"`, and confirm that `matchMedia('(pointer: coarse)').matches` is `true`. On each route, read the size of every visible `a`, `button` and the comment input. On `/posts/p1`, open the delete question (then `Cancel`) and the edit form (then `Cancel`); nothing is saved. | Every link and button 44x44px or more; the comment input 44px tall or more. |
+| UP-6 | Measure the same controls on `main` and on the branch without emulation at 768, 1280, 375 and 320px. | The two lists are identical. |
+| UP-7 | Run the commands and the navigation test, check `scrollWidth` against the viewport width at both emulations, and read the console. | All pass; no sideways scroll; 0 warnings, 0 errors. |

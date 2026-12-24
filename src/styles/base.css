@@ -459,8 +459,11 @@
     padding: 1rem;
     border-radius: var(--radius-md);
   }
+}
 
-  /* Touch targets: at least 44x44px on phones */
+/* Touch targets: at least 44x44px on phones, and on a touch screen of any width
+   (specs/ui-polish.md section 2). With a mouse above 640px the controls keep their size. */
+@media (max-width: 640px), (pointer: coarse) {
   .btn,
   .nav-profile-pill {
     min-height: 44px;
