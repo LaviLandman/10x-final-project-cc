@@ -72,12 +72,12 @@ npm error notsup Actual:   {"node":"v24.15.0","npm":"11.14.1"}
 
 ## Known non-secret matches
 
-The secrets scans (`git grep "postgresql://"` and `git log -p --all -S "postgresql://"`) match one example with a user and password: a placeholder with a one-letter user and a one-letter password at `127.0.0.1:1`. It is quoted in three places, all in review reports:
+The secrets scans (`git grep "postgresql://"` and `git log -p --all -S "postgresql://"`) match two placeholder forms with a user and password, both described below and both only in review reports. The first is a placeholder with a one-letter user and a one-letter password at `127.0.0.1:1`, quoted in three places:
 - `reviews/api-posts-review.md` lines 53 and 108;
 - `reviews/api-comments-likes-review.md` line 99.
 
 It is not a secret. Each of these places was checked with every letter and digit masked, and each has that one-letter form.
 
-After Stage 2, review reports also quote a second placeholder. When a reviewer describes its own scan, it may quote the search pattern: the scheme, then the literal word "user" as the user and the literal word "password" as the password, with no host (for example `reviews/spec-index-wording-review.md` line 66 and `reviews/reviewer-ui-polish-scope-review.md` line 61). Such a match is not a secret either, wherever it appears in `reviews/`, as long as the user and the password are exactly those two words.
+After Stage 2, review reports also quote a second placeholder. When a reviewer describes its own scan, it may quote the search pattern: the scheme, then the literal word "user" as the user and the literal word "password" as the password, with no host (for example `reviews/spec-index-wording-review.md` line 66 and `reviews/reviewer-ui-polish-scope-review.md` line 61). Such a match is not a secret either, wherever it appears in `reviews/`, as long as the user and the password are exactly those two words and no host follows.
 
 Any match not covered in this section would be a finding.
