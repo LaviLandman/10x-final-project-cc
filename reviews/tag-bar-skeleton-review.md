@@ -102,3 +102,48 @@ APPROVED
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 3
+
+### Review Summary: feature/tag-bar-skeleton
+
+- **Reviewed commit:** 64269f4
+- **Date:** 2026-12-24
+- **Review type:** Full (re-review limited to the changes since Review 2 at 8301568; only Markdown changed since then, so the changed text got the text-only checks)
+- **TypeScript:** PASS (Review 2 result at 8301568 stands; app code unchanged since then, not re-run)
+- **Production Build:** PASS (Review 2 result at 8301568 stands; app code unchanged since then, not re-run)
+- **Dependency Rules & `npm audit`:** PASS (unchanged since 805ae3a; Review 1 result stands)
+- **API Tests (`npm run test:api`) & Contract:** PASS (unchanged since 805ae3a; Review 1 result stands)
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS (Review 1 and 2 results stand; no code change)
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (Review 1: `RESULT: 148 passed, 0 failed`; no code change since then, not re-run)
+- **Router & Deep Links:** PASS (Review 1 result stands; no code change)
+- **Edge Cases Tested:** PASS (Review 1 and 2 results stand; no code change)
+- **Console Hygiene:** PASS (Review 2 result stands; no code change)
+- **Text Accuracy (text-only review):** PASS (text checks on the lines changed since 8301568)
+
+### Evidence
+
+- **Scope:** `git log --oneline 8301568..HEAD` lists only `64269f4` (the fix) and `77ef6ff` (Review 2 report). `git diff 8301568 HEAD --stat`: `reviews/tag-bar-skeleton-review.md` +45, `specs/ui-polish.md` 1 line changed (+1/-1). `git diff --name-only --no-renames 8301568 HEAD` lists only those 2 `.md` files.
+- **App code unchanged:** `git diff --stat 8301568 HEAD -- src server prisma tests index.html package.json package-lock.json vite.config.ts 'tsconfig*.json'` is empty. So the type check and build that Review 2 ran at 8301568, and the earlier results that Review 2 carried forward, apply to HEAD unchanged. Per the caller's scope, no server was started and no check was re-run.
+- **The spec change is one word:** `git diff --word-diff 8301568 HEAD -- specs/ui-polish.md` shows a single change on line 88, `[-gets-]{+can get+}`: "the bar can get shorter when the chips arrive". Nothing else in the file changed.
+- **The new sentence is true:** `src/pages/FeedPage.tsx:75` renders `<TagChipsSkeleton count={visibleTags + 1} />` whatever the tag count. `FeedPage.tsx:88` shows the `More tags` button only when `tagList.length > visibleTags`. `visibleTags` is 3 at `(max-width: 640px)` and 5 otherwise (lines 16-17, 22-23). With 5 or fewer tags (3 or fewer on phones), the bar has 1 item fewer after load than during loading, so it can need fewer rows. Review 2 measured both outcomes. At 1280px the bar went from 64.4px to 28.2px with 3 or 5 tags, so it got shorter. At 375px with 3 tags it was 96px before and after, so it stayed the same. "Can get shorter" covers both outcomes. The old "gets shorter" did not.
+- **No other stale claim:** `grep -rniE 'shorter|shrink|taller|height of the bar|bar (gets|becomes)' specs/` matches only `specs/ui-polish.md:88` (the fixed line) and `specs/stage-1-checks.md:212`. That second match is an old commit subject ("stop filter chips shrinking") about chip width, not about the bar's height. `git grep -niE 'gets shorter|shrinks' -- ':!reviews'` prints nothing.
+- **Saved Review 2 report (spot-checked facts):** `git diff 805ae3a 8301568 -U0` has 63 added lines, as the report says. `git show 8301568:reviews/tag-bar-skeleton-review.md` has its one `postgresql://` line at line 35, as the report says. That line describes the grep and holds no credential. The commit date of 8301568 is 2026-12-24, which matches the report date. The file's headings are `## Review 1` (line 7) and `## Review 2` (line 63), so the format is the same in both.
+- **Text hygiene (the 46 added lines since 8301568):** 0 non-ASCII characters (`LC_ALL=C grep -c '[^ -~]'` gives `0`), 0 em dashes, 0 home folder paths, 0 email addresses. 2 added lines contain `postgresql://`. Both are in the saved Review 2 text, and both only describe the scan. Neither has a user or password.
+- **Secrets:** `git grep -nE 'postgresql://[^:@/ ]+:[^@ ]+@'` (exit 0) matches only these:
+  - `reviews/api-comments-likes-review.md:99`, `reviews/api-posts-review.md:53,108`: the one-letter placeholder at `127.0.0.1:1`.
+  - `reviews/reviewer-ui-polish-scope-review.md:61,155`, `reviews/spec-index-wording-review.md:66`: the literal `user:password` search pattern with no host.
+
+  `specs/stage-2-checks.md` "Known non-secret matches" (lines 73-83) covers all of these. None of them is in a file this branch changes. I did not read `.env` and did not print any environment value.
+- **Working tree:** I changed no files. My only temporary file is outside the repository, in the session scratchpad.
+
+### Findings & Feedback
+
+1. **None blocking, none minor.** The fix in `specs/ui-polish.md:88` resolves Review 2's finding 1 exactly as suggested. It agrees with `FeedPage.tsx` and with the Review 2 measurements. No other place in `specs/` says the bar always gets shorter or shrinks.
+
+### Verdict
+
+APPROVED
