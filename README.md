@@ -25,7 +25,9 @@ This repository is the 10x course final project, now at **Stage 2: Backend and D
 │   ├── stage-1.md                # Screens, routes, acceptance criteria
 │   ├── stage-1-checks.md         # Stage 1 checklist results
 │   ├── stage-2.md                # Data model, API contract, acceptance criteria
-│   └── stage-2-checks.md         # Stage 2 checklist results
+│   ├── stage-2-checks.md         # Stage 2 checklist results
+│   ├── ui-polish.md              # Screen changes after Stage 2
+│   └── ui-polish-checks.md       # Their checklist results
 ├── server/                       # The API server (Express)
 │   ├── app.ts                    # The Express app
 │   ├── index.ts                  # Starts it on 127.0.0.1

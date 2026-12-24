@@ -28,7 +28,7 @@ This document specifies the screens, client-side routing, mock data architecture
    - Content: Multi-paragraph plain-text body (line breaks preserved).
    - Tags: Category pills.
    - Action Bar: Like button (interactive with live count update) and Comment count badge (clicking navigates to `/posts/:id`).
-5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first pulse; with an active tag filter that matches nothing it offers a `Clear filter` button. In Stage 1 neither state can be reached through the UI (posts cannot be deleted, `Reset` restores the 20 mock posts, and filter chips only list tags that exist), so they are tested by editing browser storage: an empty post list (`[]`) for the no-posts state, and a post with an extra tag, selected and then removed with `Reset`, for the filter state.
+5. **Empty State:** Icon, title, and message. With no posts it invites the user to publish the first post (wording: [`ui-polish.md`](ui-polish.md) section 1.1); with an active tag filter that matches nothing it offers a `Clear filter` button. In Stage 1 neither state can be reached through the UI (posts cannot be deleted, `Reset` restores the 20 mock posts, and filter chips only list tags that exist), so they are tested by editing browser storage: an empty post list (`[]`) for the no-posts state, and a post with an extra tag, selected and then removed with `Reset`, for the filter state.
 
 #### Screen 2: Post Detail Screen (`/posts/:id`)
 1. **Back Navigation Header:** `< Back to Feed` link providing direct return to `/`. It always goes to the feed, even when the post was opened from a profile: this is a deliberate choice, and the browser's Back button returns to the profile.
@@ -60,6 +60,7 @@ This document specifies the screens, client-side routing, mock data architecture
 
 ### 2.1 Viewport Breakpoints
 - **Mobile (<= 640px):** Single column of full-width cards, every link and button at least 44x44px, wrapped metadata headers, and a Navbar with icon-only `Reset` and profile buttons.
+- **Touch screens (any width):** the tag controls are also at least 44x44px; see [`ui-polish.md`](ui-polish.md) section 1.2.
 - **Tablet / Desktop (> 640px):** The same single column, centered in an `800px` max-width container, with a Navbar that shows the `Reset` and `@alex_ai` text labels.
 
 ### 2.2 Mobile Phone Specific Adaptations

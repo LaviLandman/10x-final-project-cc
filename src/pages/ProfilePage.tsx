@@ -147,7 +147,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
               <div className="empty-state-icon" aria-hidden="true">📝</div>
               <h3 className="empty-state-title">No posts yet</h3>
               <p className="empty-state-description">
-                {shownUser.displayName} hasn't published any pulses to the community feed yet.
+                {shownUser.displayName} hasn't published any posts to the community feed yet.
               </p>
             </div>
           }
