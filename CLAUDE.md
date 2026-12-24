@@ -4,7 +4,7 @@
 
 DevPulse is a small social network for people who build software and AI tools. Members post updates, like posts, comment, and look at each other's profiles.
 
-We are in **Stage 2**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. There is no sign-in yet (Stage 3). The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
+**Stage 2 is complete**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. Before Stage 3, small UI changes follow in `specs/ui-polish.md`. There is no sign-in yet (Stage 3). The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
 
 ## How to run it
 
@@ -79,7 +79,7 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 
 ## Where things are
 
-- `specs/` - product spec, Stage 1 and Stage 2 specs, and checklist results (`stage-1-checks.md`; `stage-2-checks.md` at the end of Stage 2).
+- `specs/` - product spec, Stage 1 and Stage 2 specs, and checklist results (`stage-1-checks.md`; `stage-2-checks.md` at the end of Stage 2). `ui-polish.md` holds the UI changes made after Stage 2 (section 1: the Stage 1 UI follow-ups), and `ui-polish-checks.md` their check results.
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent.
 - `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
