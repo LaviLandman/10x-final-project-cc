@@ -345,7 +345,6 @@
     padding: 0.45rem 1rem;
     flex: 1;
     justify-content: center;
-    min-height: 44px;
   }
 
   /* The like button sits in a wrapper (for its "not saved" line): the wrapper takes the share */
@@ -356,7 +355,7 @@
 }
 
 /* Touch targets: at least 44x44px on phones, and on a touch screen of any width
-   (specs/ui-polish.md section 1.2). With a mouse above 640px the tag controls stay compact. */
+   (specs/ui-polish.md sections 1.2 and 2). With a mouse above 640px these controls stay compact. */
 @media (max-width: 640px), (pointer: coarse) {
   .filter-chip,
   .tag-pill,
@@ -364,6 +363,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* The like and comment buttons */
+  .action-btn {
     min-height: 44px;
     min-width: 44px;
   }

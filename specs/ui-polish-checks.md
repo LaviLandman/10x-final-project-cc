@@ -21,9 +21,9 @@ Results of the acceptance criteria in [`ui-polish.md`](ui-polish.md), run by the
 
 The first UP-3 run at 320px failed in the edit form. The page scrolled sideways because the pill list (`.composer-tags-list`) stayed 307px wide, the width of its widest pill, inside a 262px form. A flex item cannot get narrower than its content unless `min-width: 0` allows it. With `min-width: 0` on the list, it measured 262px, the long pill was cut with "...", and the whole UP-3 run passed.
 
-### Other controls on a touch tablet (not changed)
+### Other controls on a touch tablet (not changed here)
 
-For the record, and out of scope for this branch ([`ui-polish.md`](ui-polish.md) section 1.2 covers the tag controls only). On the `iPad` emulation (820px, touch), these controls are under 44px in one dimension:
+For the record, and out of scope for this branch ([`ui-polish.md`](ui-polish.md) section 1.2 covers the tag controls only). On the `iPad` emulation (820px, touch), these controls are under 44px in one dimension. Section 2 below (`fix/touch-targets-tablet`) made them 44px.
 
 - **Navigation bar:** the logo (138x39), the `Feed` link (58x38) and the profile pill (111x38).
 - **Post cards:** the like and comment buttons (53 to 55 x 29 to 32).
@@ -33,3 +33,21 @@ For the record, and out of scope for this branch ([`ui-polish.md`](ui-polish.md)
   - the comment input (622x30) and its send button (32x32);
   - the comment author links (22px tall).
 - **Feed:** the composer's `Publish Pulse` button (148x35) and `Load more` (160x37).
+
+## 2. Touch targets on tablets (`fix/touch-targets-tablet`)
+
+- **Date:** 2026-12-24
+- **Code checked:** branch `fix/touch-targets-tablet`, made from `main` at `5f8bf5d`, with the changes of this branch before they were committed.
+- **Tools:** the same as in section 1. The touch emulation was `set device "iPad"` and `set device "iPad Pro"`; on both, `matchMedia('(pointer: coarse)').matches` was `true`. The mouse and phone sizes were measured with `set viewport` (768x800, 1280x800, 375x667, 320x700), where it was `false`.
+- **How the sizes were read:** a script read the size of every visible `a`, `button` and the comment input on `/`, `/posts/p1`, `/posts/p2` and `/profile/alex_ai`, and on `/posts/p1` also with the delete question open and with the edit form open (both closed again with `Cancel`). Each list was read after the loading placeholders were gone. The baseline was read before the stylesheets changed, so with the CSS of `main`.
+- **Data:** the seed data, unchanged: 9 users, 20 posts, 43 comments, 66 likes before and after, and the row fingerprint of the four tables was the same before and after `npm run test:api`.
+
+| ID | Result | Evidence |
+| :--- | :--- | :--- |
+| UP-5 | PASS | **Before**, on `iPad` and `iPad Pro`, the controls under 44px were: 25 on `/`, 11 on `/posts/p1`, 9 on `/posts/p2`, 10 on `/profile/alex_ai`, 11 with the delete question open and 11 with the edit form open. They are the kinds listed under "Other controls on a touch tablet" above, plus `Cancel`, `Delete` and `Save` (36.6px tall) in the delete question and the edit form. **After**, on both emulations, in all 6 page states, 0 controls were under 44x44px. The smallest of each kind (the same at 820 and 1024px):<br>- **Navigation bar:** logo 138x44, `Feed` 58x44, profile pill 111x44.<br>- **Post cards:** like and comment buttons from 53x44.<br>- **Post page:** `Back to Feed` 141x44, `Edit` 45x44, `Delete` 62x44, comment author links 44px tall (from 132px wide), send button 44x44, comment input 44px tall.<br>- **Feed:** `Publish Pulse` 148x44, `Load more` 160x44.<br>- **Delete question and edit form:** `Delete` 81x44, `Cancel` 85x44, `Save` 69x44.<br>No link sits inside running text. On every page state `scrollWidth` equalled the viewport width (820 and 1024). |
+| UP-6 | PASS | The lists read with the branch CSS were identical, line by line, to the baseline: 139 lines at 768 and at 1280px, 137 at 375 and at 320px, the page width included. |
+| UP-7 | PASS | `npm run typecheck`: passed. `npm run build`: `51 modules transformed`. `npm run test:api`: `tests 61`, `pass 61`, `fail 0`. `HEADED=0 tests/navigation-headed.sh`: `RESULT: 148 passed, 0 failed`. `HEADED=0 SIZES="320x700" tests/navigation-headed.sh`: `RESULT: 50 passed, 0 failed`. Both runs: `console: 0 warnings, 0 errors`. |
+
+### Seen during the checks
+
+On a touch tablet the comment author link is now 44px tall with its text centered, as on phones, so the name and handle sit a little lower next to the avatar than with a mouse. In a screenshot of `/posts/p1` at 820px nothing overlaps.

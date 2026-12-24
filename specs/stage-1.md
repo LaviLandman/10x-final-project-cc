@@ -60,7 +60,7 @@ This document specifies the screens, client-side routing, mock data architecture
 
 ### 2.1 Viewport Breakpoints
 - **Mobile (<= 640px):** Single column of full-width cards, every link and button at least 44x44px, wrapped metadata headers, and a Navbar with icon-only `Reset` and profile buttons.
-- **Touch screens (any width):** the tag controls are also at least 44x44px; see [`ui-polish.md`](ui-polish.md) section 1.2.
+- **Touch screens (any width):** every link and button is also at least 44x44px; see [`ui-polish.md`](ui-polish.md) sections 1.2 (the tag controls) and 2 (every other control).
 - **Tablet / Desktop (> 640px):** The same single column, centered in an `800px` max-width container, with a Navbar that shows the `Reset` and `@alex_ai` text labels.
 
 ### 2.2 Mobile Phone Specific Adaptations

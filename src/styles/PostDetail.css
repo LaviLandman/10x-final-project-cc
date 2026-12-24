@@ -208,18 +208,6 @@
     padding: 1rem;
   }
 
-  /* Touch targets: at least 44x44px on phones */
-
-  .comment-author-link {
-    min-height: 44px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
-  .comment-input {
-    min-height: 44px;
-  }
-
   .discussion-section {
     padding: 1rem;
   }
@@ -257,8 +245,22 @@
     justify-content: flex-end;
     margin-left: 0;
   }
+}
 
-  /* Touch targets: at least 44x44px on phones */
+/* Touch targets: at least 44x44px on phones, and on a touch screen of any width
+   (specs/ui-polish.md section 2). With a mouse above 640px the controls keep their size. */
+@media (max-width: 640px), (pointer: coarse) {
+  .comment-author-link {
+    min-height: 44px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .comment-input {
+    min-height: 44px;
+  }
+
+  /* Edit and Delete */
   .btn-text {
     min-height: 44px;
     min-width: 44px;
