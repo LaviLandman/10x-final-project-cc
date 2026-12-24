@@ -78,3 +78,31 @@ Branch `fix/touch-targets-tablet`. Section 1.2 made the tag controls 44x44px on 
 | UP-5 | In `agent-browser`, `set device "iPad"` and then `set device "iPad Pro"`, and confirm that `matchMedia('(pointer: coarse)').matches` is `true`. On each route, read the size of every visible `a`, `button` and the comment input. On `/posts/p1`, open the delete question (then `Cancel`) and the edit form (then `Cancel`); nothing is saved. | Every link and button 44x44px or more; the comment input 44px tall or more. |
 | UP-6 | Measure the same controls on `main` and on the branch without emulation at 768, 1280, 375 and 320px. | The two lists are identical. |
 | UP-7 | Run the commands and the navigation test, check `scrollWidth` against the viewport width at both emulations, and read the console. | All pass; no sideways scroll; 0 warnings, 0 errors. |
+
+## 3. Tag bar placeholders
+
+Branch `feature/tag-bar-skeleton`. The feed loads its posts (`/api/posts`) and its tag list (`/api/tags`) with two requests. While the tag list loads, the filter bar used to show only `All Pulses`; when the tags arrived, the chips appeared at once and pushed the posts down. The loading rule is in [`stage-2.md`](stage-2.md) section 4.7.
+
+### 3.1 Rule
+
+- While `/api/tags` loads (the first time, and after `Try again` in `Could not load the tags.`), the filter bar shows `All Pulses` (without a count, as now) followed by grey chip placeholders: one for each tag that will show (3 at 640px or less, 5 on wider screens) and one for the `More tags (+N)` button. The number is fixed, because the number of tags is not known while they load: with 5 tags or fewer (3 or fewer on phones) there is no `More tags` button, and the bar can get shorter when the chips arrive.
+- The placeholders have the size of a filter chip: the same height (about 28px with a mouse above 640px, 44px on phones and touch screens, section 1.2 and section 2) and widths close to the seeded tag names. They pulse like the other placeholders and stand still under `prefers-reduced-motion: reduce`.
+- They are not controls: they cannot be clicked or focused, and screen readers skip them (`aria-hidden="true"`). The feed's own `Loading...` status stays the only loading text.
+- When the tags arrive, the placeholders are replaced by the chips. When the tags fail, they are replaced by `Could not load the tags.` and `Try again`, as now.
+- After a new post is published, the tag list is read again in the background without placeholders, as now: the old chips stay until the new ones arrive. Only if the tag list had failed does publishing load it again with placeholders, as `Try again` does.
+
+### 3.2 Acceptance criteria
+
+| ID | Criterion |
+| :--- | :--- |
+| UP-8 | With `/api/tags` held back, the filter bar shows `All Pulses` and 4 placeholders at 375px and 320px, and 6 at 768px and 1280px. They pulse, are not focusable, are hidden from screen readers, and stand still under reduced motion. After the tags arrive, no placeholder remains. |
+| UP-9 | With the seed data, the height of the filter bar with placeholders differs from its height with the chips by at most one chip row, at 375, 768 and 1280px and on the `iPad` emulation, so the first post moves by at most that much when the tags arrive. |
+| UP-10 | No regressions: `npm run typecheck`, `npm run build` and `npm run test:api` pass; `tests/navigation-headed.sh` passes at its three sizes and at 320x700; the tags error (`/api/tags` blocked) still shows `Could not load the tags.` and `Try again`; nothing scrolls sideways; the console shows 0 warnings and 0 errors. |
+
+### 3.3 How to test
+
+| ID | Steps | Expected |
+| :--- | :--- | :--- |
+| UP-8 | In `agent-browser`, open `/profile/alex_ai`, replace `window.fetch` in the page with one that holds back requests to `/api/tags`, then click `Feed` (a client-side navigation, so the replaced `fetch` stays). Count the placeholders, read their `aria-hidden`, `tabindex` and `animation-name`, and repeat with `set media` for reduced motion. Then let the held request go. | As in UP-8. |
+| UP-9 | At each size, read the height of `.feed-filter-bar` while the tags are held back and after they arrive. | The difference is at most one chip row (about 36px with a mouse, 52px on phones and touch screens, gaps included). |
+| UP-10 | Run the commands and the navigation test, block `/api/tags` with `network route --abort`, and read the console. | All pass; the error line and `Try again` show; 0 warnings, 0 errors. |

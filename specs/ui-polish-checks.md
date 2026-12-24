@@ -51,3 +51,26 @@ For the record, and out of scope for this branch ([`ui-polish.md`](ui-polish.md)
 ### Seen during the checks
 
 On a touch tablet the comment author link is now 44px tall with its text centered, as on phones, so the name and handle sit a little lower next to the avatar than with a mouse. In a screenshot of `/posts/p1` at 820px nothing overlaps.
+
+## 3. Tag bar placeholders (`feature/tag-bar-skeleton`)
+
+- **Date:** 2026-12-24
+- **Code checked:** branch `feature/tag-bar-skeleton`, made from `main` at `a068bca`, with the changes of this branch before they were committed.
+- **Tools:** the same as in section 1.
+- **Holding the tag list back:** `agent-browser` can block or mock a request but not delay it. So each check opened `/profile/alex_ai`, replaced `window.fetch` in the page with one that keeps requests to `/api/tags` waiting (all other requests go through), and clicked `Feed`. The feed loads inside the same page, so its tag request waited while the posts loaded. The check then read the bar, let the held request go, and read it again.
+- **Data:** the seed data, unchanged; nothing was saved.
+
+| ID | Result | Evidence |
+| :--- | :--- | :--- |
+| UP-8 | PASS | While the tags were held: `All Pulses` (no count) and 6 placeholders at 1280x800, 768x800, `iPad` and `iPad Pro`; 4 at 375x667 and 320x700. Every placeholder had `aria-hidden="true"`, none could get focus (`tabIndex` -1), and `animation-name` was `skeleton-pulse`; with `set media dark reduced-motion` it was `none`. Sizes: 96, 112, 96, 112, 96 and 128px wide (4 on phones: 96, 112, 96, 128), 28.2px tall with a mouse above 640px and 44px on phones and the two touch emulations, the height of the chips. After the request went through: 0 placeholders, 7 chips (5 on phones) and `All Pulses (20)`. |
+| UP-9 | PASS | Height of the filter bar while the tags were held, then after they arrived: 1280px 64.4 and 64.4; 768px 64.4 and 64.4; 375px 96 and 96; 320px 148 and 148; `iPad` and `iPad Pro` 96 and 96. The first post did not move at any size (for example 500px from the top at 1280 and 768, 621 at 375, 560 on the iPads). |
+| UP-10 | PASS | `npm run typecheck`: passed. `npm run build`: `51 modules transformed`. `npm run test:api`: `tests 61`, `pass 61`, `fail 0`, and the row fingerprint of the four tables was the same before and after. `HEADED=0 tests/navigation-headed.sh`: `RESULT: 148 passed, 0 failed`. `HEADED=0 SIZES="320x700" tests/navigation-headed.sh`: `RESULT: 50 passed, 0 failed`. Both runs: `console: 0 warnings, 0 errors`. With `/api/tags` blocked (`network route --abort`) at 1280px, the bar showed `Could not load the tags.` and `Try again`, 0 placeholders, and the 10 posts. After the block was lifted, `Try again` showed the 6 placeholders until the (held) request answered, then the 7 chips and `All Pulses (20)`. Apart from the blocked request itself, the console had no warning or error. `scrollWidth` equalled the viewport width at every size above. |
+
+### Found and fixed during the checks
+
+- The first placeholders were 32.4px tall, not 28.2px like the chips, and they stretched `All Pulses` to 32.4px too. A `span` takes the page's line height, a `button` does not; `line-height: normal` on the placeholder fixed it.
+- With the first widths (92 and 108px, 128px for the last), the 6 placeholders fit on one row of the 768px wide tag row at 1280px and on the iPads, while the real chips need two, so the bar grew by one row when the tags arrived. The 5 tag chips shown at 1280px with the seed data are 50 to 125px wide (101px on average); with 96 and 112px the placeholders wrap like the chips at every size measured.
+
+### Not checked in the browser
+
+After a new post is published, the tag list is read again without placeholders (section 3.1). Checking it in the browser means publishing a post, so it was checked in the code: `handleCreated` in `src/pages/FeedPage.tsx` calls `api.getTags()` and replaces the list with `tags.update`, and only `tags.retry` puts the tag list back into its loading state: after `Try again`, or after publishing while the tag list had failed (then there are no old chips to keep).

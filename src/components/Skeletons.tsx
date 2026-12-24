@@ -75,3 +75,18 @@ export const ProfileSkeleton: React.FC = () => (
     <PostCardShape />
   </div>
 );
+
+/**
+ * The tag chips of the feed's filter bar while the tag list loads (specs/ui-polish.md section 3):
+ * grey chip shapes, not controls, hidden from screen readers. The feed's own "Loading..." is the
+ * only loading text. Each holds a non-breaking space so it gets the height of a line of chip text.
+ */
+export const TagChipsSkeleton: React.FC<{ count: number }> = ({ count }) => (
+  <>
+    {Array.from({ length: count }, (_, i) => (
+      <span key={i} className="skeleton skeleton-chip" aria-hidden="true">
+        {'\u00a0'}
+      </span>
+    ))}
+  </>
+);
