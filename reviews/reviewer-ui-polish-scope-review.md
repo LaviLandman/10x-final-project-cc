@@ -104,3 +104,103 @@ The intent is confirmed. The branch removes, narrows, makes optional or moves no
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: chore/reviewer-ui-polish-scope
+
+- **Reviewed commit:** 1f5768a
+- **Date:** 2026-12-24
+- **Review type:** Text-only (only Markdown files changed). The branch changes instruction files, so I took the procedure from `main`'s reviewer file (`git show main:.claude/agents/code-reviewer.md`) and did the rule change check.
+- **TypeScript:** SKIPPED (text-only change)
+- **Production Build:** SKIPPED (text-only change)
+- **Dependency Rules & `npm audit`:** SKIPPED (text-only change)
+- **API Tests (`npm run test:api`) & Contract:** SKIPPED (text-only change)
+- **Security & Secrets Scan:** SKIPPED (text-only change). The text hygiene secrets checks and a masked scan of every credential-shaped match (tree and full history) were still run.
+- **Responsive Layout (desktop, 768px and 375px):** SKIPPED (text-only change)
+- **Navigation Test (`tests/navigation-headed.sh`):** SKIPPED (text-only change)
+- **Router & Deep Links:** SKIPPED (text-only change)
+- **Edge Cases Tested:** SKIPPED (text-only change)
+- **Console Hygiene:** SKIPPED (text-only change)
+- **Text Accuracy (text-only review):** PASS
+
+### Evidence
+
+- **Context:**
+  - Branch `chore/reviewer-ui-polish-scope`, HEAD `1f5768a`. `main` and the merge base are both `cd05e95`.
+  - `git log --oneline main..HEAD` shows 3 commits: `208007f` (the reviewed change), `41e9d6c` (Review 1 report), `1f5768a` (fix for Review 1 finding 2).
+  - `git diff --stat main...HEAD`: 5 files changed, 115 insertions, 5 deletions.
+  - `git status --short` printed nothing, so the working tree is clean.
+- **Review type:** `git diff --name-only --no-renames main...HEAD` printed:
+  ```
+  .claude/agents/code-reviewer.md
+  CLAUDE.md
+  README.md
+  reviews/reviewer-ui-polish-scope-review.md
+  specs/stage-2-checks.md
+  ```
+  - Every file ends in `.md`, so this is a text-only review.
+  - `.claude/agents/code-reviewer.md` and `CLAUDE.md` are instruction files, so `main`'s reviewer file was the procedure. `git show main:.claude/agents/code-reviewer.md | diff - .claude/agents/code-reviewer.md` differs on line 25 only, so the procedure is the same as the branch's apart from the spec list.
+- **Request 5, rest of the branch unchanged since Review 1:**
+  - `git diff 208007f 1f5768a --stat`: only `reviews/reviewer-ui-polish-scope-review.md` (106 insertions) and `specs/stage-2-checks.md` (4 insertions, 2 deletions).
+  - `git show --stat 41e9d6c`: only the review file. `git show --stat 1f5768a`: only `specs/stage-2-checks.md`.
+  - The changes to `.claude/agents/code-reviewer.md`, `CLAUDE.md` and `README.md` are therefore exactly the ones Review 1 checked at `208007f`.
+- **Request 1, every credential-shaped match is covered:**
+  - `git grep -nE 'postgresql://[^:@/ ]+:[^@ ]+@'` matches 5 lines: `reviews/api-comments-likes-review.md:99`, `reviews/api-posts-review.md:53`, `reviews/api-posts-review.md:108`, `reviews/reviewer-ui-polish-scope-review.md:61`, `reviews/spec-index-wording-review.md:66`.
+  - Masked view (every letter and digit replaced by `x`): the first three are `xxxxxxxxxx://x:x@xxx.x.x.x:x`. The last two are `xxxxxxxxxx://xxxx:xxxxxxxx@`, followed by a quote or the end of the line, so there is no host.
+  - Per-line classification with `grep -oE`/`grep -oF` (counts only, nothing printed):
+    - The 3 listed lines each have `oneLetter127=1` (a one-letter user, a one-letter password, `127.0.0.1:1`) and `userPassword=0`.
+    - The 2 new lines each have `userPassword=1` (literal `postgresql://user:password@`) and `oneLetter127=0`.
+    - Each line has exactly 1 credential-shaped match. `api-comments-likes-review.md:99` has 2 scheme occurrences, but only 1 is credential-shaped.
+  - Full history: `git log -p --all -S 'postgresql://'` gives 5 added or removed credential-shaped matches: `oneLetter127=3 userPassword=2 other=0`.
+  - Every match is one of the two placeholders the section describes.
+- **Request 2, cited line numbers:**
+  - `reviews/spec-index-wording-review.md` line 66 and `reviews/reviewer-ui-polish-scope-review.md` line 61 are exactly the two `userPassword=1` lines above.
+  - Line 61 of the Review 1 report is the bullet quoting `sed -n 66p ... | grep -cF '<pattern>'`, which is a reviewer quoting its own search pattern, as the section says.
+- **Request 4, the lines 1f5768a adds:**
+  - 4 added lines. `postgresql://` occurrences: `0`. The new paragraph says "the scheme" instead of writing it out.
+  - Non-ASCII bytes (`LC_ALL=C grep -c $'[\x80-\xff]'`): `0`, so there are no em dashes. Home folder paths: `0`. Email addresses: `0`. The commit message has 0 non-ASCII bytes.
+  - Lines added in `41e9d6c` (106): 4 scheme occurrences, which are the Review 1 report quoting its own scan. Only line 61 is credential-shaped, and it is covered above. Non-ASCII, home paths and emails: `0`.
+  - `git grep -c 'postgresql://'` totals 57 on the branch and 53 on `main`. The difference of 4 is exactly the 4 occurrences in the new review file.
+- **Secrets hygiene:**
+  - `test -f .env`: exists. `git check-ignore .env`: prints `.env`.
+  - `git ls-files | grep -iE '(^|/)\.env'`: only `.env.example`. `git log --all --oneline -- .env`: 0 lines.
+- **Facts in the changed text:**
+  - "After Stage 2" for the second placeholder was confirmed in Review 1 (line 64 of the report): the line dates to `7229e3c`, which descends from `cbf4ccb`, the 2026-12-22 merge of `chore/stage-2-checks`.
+  - The commit message of `1f5768a` matches its diff: the placeholder rule is now general within `reviews/`, and the closing line reads "Any match not covered in this section would be a finding."
+- **Links and commands:** the 1f5768a lines add no links and no commands. The paths they name (`reviews/spec-index-wording-review.md`, `reviews/reviewer-ui-polish-scope-review.md`) are tracked.
+- **GitHub:** `git ls-remote origin` returns `cd05e95` for `main`, the same as local `main`. The branch is not on the remote.
+
+### Findings & Feedback
+
+**Rule changes**
+
+The branch removes, narrows, makes optional or moves no reviewer check.
+
+- `.claude/agents/code-reviewer.md`:
+  - Unchanged since Review 1. Its 1 changed line (line 25) only adds `specs/ui-polish.md` to the specs to compare against.
+  - Frontmatter is identical to `main`: `name: code-reviewer`, `tools: Read, Grep, Glob, Bash`. It grants no edit or write tool.
+  - It is still the only agent file. The only tracked instruction files are `.claude/agents/code-reviewer.md` and `CLAUDE.md`.
+- `CLAUDE.md`:
+  - Unchanged since Review 1. Workflow step 3 adds `specs/ui-polish-checks.md` as a destination for check results and removes nothing.
+  - Line 82 ("Where things are") is a wording update.
+- `specs/stage-2-checks.md` "Known non-secret matches" (request 3). This is not an instruction file, but it was assessed here as asked:
+  - **Before:** an exemption for one listed line (spec-index-wording-review.md:66).
+  - **After:** a general exemption for any line in `reviews/` that quotes the scheme followed by exactly the words `user` and `password` with no host.
+  - **Narrow:** it is limited to `reviews/` and to those two exact words. It does not cover any other user, password, host or folder.
+  - **Closing rule kept:** "Any match not covered in this section would be a finding" still holds. It now sits after both placeholders, which fixes Review 1 finding 2.
+  - **Reviewer rule still governs:** the reviewer file's own rule ("show no password (an example without a password is fine)") still decides. A checks file cannot relax it.
+  - **Stated openly:** the commit message of `1f5768a` says the rule is now general.
+  - **Not a weakening:** none beyond the exact two-word placeholder, so nothing is Blocking.
+
+**Other findings**
+
+1. **Minor:** `specs/stage-2-checks.md:81` names "with no host" when it describes the pattern. The condition at the end of the sentence restates only "as long as the user and the password are exactly those two words". A reader could take a `user:password@somehost` line as covered. Suggested fix (optional): end the sentence with "as long as the user and the password are exactly those two words and no host follows".
+2. **Minor:** `specs/stage-2-checks.md:75` still says the scans "match one example with a user and password ... quoted in three places". With line 81 the section now covers two placeholders in five places. The section is accurate as a whole, because line 81 says "a second placeholder". Suggested fix (optional): change line 75 to say the scans match two placeholder forms, described below.
+3. **Note (no action):** Review 1 finding 1 (the commit message wording of `208007f`) stays as it is, by the user's choice. It is a commit message, so it cannot change without rewriting history.
+
+### Verdict
+
+APPROVED
