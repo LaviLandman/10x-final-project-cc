@@ -69,7 +69,7 @@ On a touch tablet the comment author link is now 44px tall with its text centere
 ### Found and fixed during the checks
 
 - The first placeholders were 32.4px tall, not 28.2px like the chips, and they stretched `All Pulses` to 32.4px too. A `span` takes the page's line height, a `button` does not; `line-height: normal` on the placeholder fixed it.
-- With the first widths (92 and 108px, 128px for the last), the 6 placeholders fit on one row of the 768px wide tag row at 1280px and on the iPads, while the real chips need two, so the bar grew by one row when the tags arrived. The seeded tag chips are 50 to 125px wide (101px on average); with 96 and 112px the placeholders wrap like the chips at every size measured.
+- With the first widths (92 and 108px, 128px for the last), the 6 placeholders fit on one row of the 768px wide tag row at 1280px and on the iPads, while the real chips need two, so the bar grew by one row when the tags arrived. The 5 tag chips shown at 1280px with the seed data are 50 to 125px wide (101px on average); with 96 and 112px the placeholders wrap like the chips at every size measured.
 
 ### Not checked in the browser
 

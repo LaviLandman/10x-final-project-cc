@@ -159,7 +159,8 @@
 }
 
 /* A filter chip's placeholder while the tags load (specs/ui-polish.md section 3): the chip's text
-   size, padding and shape, with widths close to the seeded tag names */
+   size, padding and shape, with widths close to the seeded tag names. The width rules below count
+   the span siblings in .feed-filter-tags: the placeholders must stay its only span children. */
 .skeleton-chip {
   flex-shrink: 0;
   font-size: 0.8rem;
