@@ -77,8 +77,9 @@ export const FeedPage: React.FC = () => {
               aria-pressed={selectedTag === tag.name}
               onClick={() => setSelectedTag(selectedTag === tag.name ? null : tag.name)}
               className={`filter-chip ${selectedTag === tag.name ? 'filter-chip-active' : ''}`}
+              title={`#${tag.name}`}
             >
-              #{tag.name}
+              <span className="chip-label">#{tag.name}</span>
             </button>
           ))}
           {tagList.length > visibleTags && (
@@ -120,11 +121,11 @@ export const FeedPage: React.FC = () => {
         empty={
           <div className="card empty-state-card">
             <div className="empty-state-icon" aria-hidden="true">📡</div>
-            <h2 className="empty-state-title">No pulses found</h2>
+            <h2 className="empty-state-title">No posts found</h2>
             <p className="empty-state-description">
               {selectedTag
                 ? `No posts currently match the #${selectedTag} topic filter.`
-                : 'The community feed is currently clear. Be the first to publish a pulse!'}
+                : 'The community feed is currently clear. Be the first to publish a post!'}
             </p>
             {selectedTag && (
               <button type="button" onClick={() => setSelectedTag(null)} className="btn btn-secondary">

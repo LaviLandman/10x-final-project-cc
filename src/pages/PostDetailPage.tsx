@@ -61,7 +61,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
           <div className="empty-state-icon" aria-hidden="true">⚠️</div>
           <h1 className="empty-state-title">Post Not Found</h1>
           <p className="empty-state-description">
-            The requested pulse (ID: <code>{postId}</code>) does not exist or has been removed.
+            The requested post (ID: <code>{postId}</code>) does not exist or has been removed.
           </p>
           <Link to="/" className="btn btn-primary">
             Return to Feed
@@ -163,7 +163,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
             {post.tags.length > 0 && (
               <div className="post-tags-container expanded-post-tags">
                 {post.tags.map((tag) => (
-                  <span key={tag} className="post-tag">
+                  <span key={tag} className="post-tag" title={`#${tag}`}>
                     #{tag}
                   </span>
                 ))}

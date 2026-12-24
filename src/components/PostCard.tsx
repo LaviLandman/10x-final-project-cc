@@ -48,7 +48,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onLikeChange }) => {
       {post.tags.length > 0 && (
         <div className="post-tags-container">
           {post.tags.map((tag) => (
-            <span key={tag} className="post-tag">
+            <span key={tag} className="post-tag" title={`#${tag}`}>
               #{tag}
             </span>
           ))}

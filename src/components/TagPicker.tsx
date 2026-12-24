@@ -28,8 +28,9 @@ export const TagPicker: React.FC<TagPickerProps> = ({ options, selected, onToggl
             aria-pressed={isSelected}
             disabled={disabled || (!isSelected && selected.length >= MAX_TAGS)}
             className={`tag-pill ${isSelected ? 'tag-pill-active' : ''}`}
+            title={`#${tag}`}
           >
-            #{tag}
+            <span className="chip-label">#{tag}</span>
           </button>
         );
       })}
