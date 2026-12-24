@@ -204,3 +204,129 @@ The branch removes, narrows, makes optional or moves no reviewer check.
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 3
+
+### Review Summary: chore/reviewer-ui-polish-scope
+
+- **Reviewed commit:** 22d0df1
+- **Date:** 2026-12-24
+- **Review type:** Text-only (only Markdown files changed). The branch changes instruction files, so I took the procedure from `main`'s reviewer file (`git show main:.claude/agents/code-reviewer.md`) and did the rule change check.
+- **TypeScript:** SKIPPED (text-only change)
+- **Production Build:** SKIPPED (text-only change)
+- **Dependency Rules & `npm audit`:** SKIPPED (text-only change)
+- **API Tests (`npm run test:api`) & Contract:** SKIPPED (text-only change)
+- **Security & Secrets Scan:** SKIPPED (text-only change). I still ran the text hygiene secrets checks and a masked scan of every credential-shaped match, in the tree and in the full history.
+- **Responsive Layout (desktop, 768px and 375px):** SKIPPED (text-only change)
+- **Navigation Test (`tests/navigation-headed.sh`):** SKIPPED (text-only change)
+- **Router & Deep Links:** SKIPPED (text-only change)
+- **Edge Cases Tested:** SKIPPED (text-only change)
+- **Console Hygiene:** SKIPPED (text-only change)
+- **Text Accuracy (text-only review):** PASS
+
+### Evidence
+
+- **Context:**
+  - Branch `chore/reviewer-ui-polish-scope`. HEAD is `22d0df1`. `main` and the merge base are both `cd05e95`.
+  - `git log --oneline main..HEAD` shows 5 commits: `208007f`, `41e9d6c`, `1f5768a`, `0185a1a`, `22d0df1`.
+  - `git diff --stat main...HEAD`: 5 files changed, 216 insertions, 6 deletions.
+  - `git status --short` printed nothing, so the working tree is clean.
+- **Review type:** `git diff --name-only --no-renames main...HEAD` printed:
+  ```
+  .claude/agents/code-reviewer.md
+  CLAUDE.md
+  README.md
+  reviews/reviewer-ui-polish-scope-review.md
+  specs/stage-2-checks.md
+  ```
+  - Every file ends in `.md`, so this is a text-only review.
+  - `.claude/agents/code-reviewer.md` and `CLAUDE.md` are instruction files, so `main`'s reviewer file was the procedure.
+  - `git show main:.claude/agents/code-reviewer.md | diff - .claude/agents/code-reviewer.md` differs on line 25 only.
+- **Request 5, what changed since Review 2:**
+  - `git log --oneline 1f5768a..HEAD` shows only `0185a1a` (Review 2 report) and `22d0df1`.
+  - `git diff --stat 1f5768a HEAD` shows only 2 files:
+    - `reviews/reviewer-ui-polish-scope-review.md`: 100 insertions.
+    - `specs/stage-2-checks.md`: 2 insertions, 2 deletions.
+  - `git show --stat 0185a1a` lists only the review file.
+  - `git diff --quiet 208007f HEAD -- .claude/agents/code-reviewer.md CLAUDE.md README.md` exited `0`, and `git log 208007f..HEAD` on those paths lists 0 commits. All three files are unchanged since `208007f`.
+- **Request 1, both Review 2 findings are fixed:**
+  - Finding 1 is fixed: `specs/stage-2-checks.md:81` now ends "as long as the user and the password are exactly those two words and no host follows."
+  - Finding 2 is fixed: `specs/stage-2-checks.md:75` now says the scans "match two placeholder forms with a user and password, both described below and both only in review reports". It then names the one-letter form at `127.0.0.1:1` as "The first".
+  - I read lines 73 to 84. Each part agrees with the others:
+    - Line 75 announces two forms and calls the one-letter form the first.
+    - Lines 76-77 list that form's three places.
+    - Line 79 says it is not a secret.
+    - Line 81 calls the "user"/"password" form "a second placeholder".
+    - Line 83 ends with "Any match not covered in this section would be a finding."
+  - The commit message of `22d0df1` matches its diff: 2 changed lines, 75 and 81.
+- **Request 2, every credential-shaped match is covered:**
+  - `git grep -nE 'postgresql://[^:@/ ]+:[^@ ]+@'` matches 6 lines:
+    - `reviews/api-comments-likes-review.md:99`
+    - `reviews/api-posts-review.md:53` and `:108`
+    - `reviews/reviewer-ui-polish-scope-review.md:61` and `:155`
+    - `reviews/spec-index-wording-review.md:66`
+  - Masked view (every letter and digit replaced by `x`), with the characters that follow each match:
+    - The first three lines show `xxxxxxxxxx://x:x@xxx.x.x.x:x`, followed by `` ` `` or `/`.
+    - The last three show `xxxxxxxxxx://xxxx:xxxxxxxx@`, followed by `'`, `` ` `` or `` `) ``. No host follows.
+  - Per-line classification by counts (nothing unmasked printed):
+    - Each line has `credShaped=1`.
+    - The 3 listed lines each match the one-letter placeholder at `127.0.0.1:1` once (`grep -oF`), with `userPassword=0`.
+    - Lines 61 and 155 of the review file and `spec-index-wording-review.md:66` each have `userPassword=1` (the scheme, then the literal words user and password), `userPasswordWithHost=0` and one-letter `=0`.
+  - Review file line 155 is a Review 2 bullet. It describes that reviewer's own classification pattern, so it is a reviewer quoting its search pattern. It is not one of the two examples named on line 81, but line 81 says "for example" and "wherever it appears in `reviews/`". The general rule therefore covers it.
+  - Full history check: `git log -p --all -S 'postgresql://'` gives 6 added or removed credential-shaped matches: `oneLetter127=3 userPassword=3 userPasswordHost=0 other=0`.
+- **Request 3, "both only in review reports":**
+  - All 6 tree matches are under `reviews/`.
+  - All 6 history matches are additions under `reviews/`, and there are no removals:
+    - `b413fd1` (2x) in `api-posts-review.md`
+    - `e6e2a00` in `api-comments-likes-review.md`
+    - `7229e3c` in `spec-index-wording-review.md`
+    - `41e9d6c` and `0185a1a` in `reviewer-ui-polish-scope-review.md`
+  - No credential-shaped match exists outside `reviews/`, now or in the history.
+- **Request 4, the lines `22d0df1` adds:**
+  - 2 added lines with 1 scheme occurrence. It is the existing `git grep "postgresql://"` command text on line 75, which is not credential-shaped. `specs/stage-2-checks.md` is not among the 6 matches.
+  - Non-ASCII bytes (`LC_ALL=C grep -c $'[\x80-\xff]'`): `0`, so there are no em dashes. Home folder paths: `0`. Email addresses: `0`. The commit message has 0 non-ASCII bytes.
+  - Lines 73-84 of the section: 0 non-ASCII bytes.
+  - Lines added in `0185a1a` (86 non-empty):
+    - 5 scheme occurrences. Only 1 is credential-shaped (line 155, covered above).
+    - Non-ASCII, home paths and emails: `0`.
+  - `git grep -c 'postgresql://'` totals:
+    - 62 on HEAD, 62 at `0185a1a` and 53 on `main`.
+    - The difference of 9 is the 4 occurrences in Review 1 plus the 5 in Review 2.
+    - `22d0df1` adds no new occurrence.
+- **Secrets hygiene:**
+  - `git ls-files` lists no `.env` file other than `.env.example`.
+  - The working tree is clean.
+  - `.env` was not read.
+- **Links and commands:** the `22d0df1` lines add no links and no commands. The paths they name (`reviews/spec-index-wording-review.md`, `reviews/reviewer-ui-polish-scope-review.md`) are tracked, and the line numbers they cite (66 and 61) are credential-shaped matches of the "user"/"password" form.
+- **GitHub:** `git ls-remote origin` returns `cd05e95` for `main`, the same as local `main`. The branch is not on the remote.
+
+### Findings & Feedback
+
+**Rule changes**
+
+The branch removes, narrows, makes optional or moves no reviewer check.
+
+- `.claude/agents/code-reviewer.md`:
+  - Unchanged since `208007f`. Its 1 changed line (line 25) only adds `specs/ui-polish.md` to the specs to compare against.
+  - Frontmatter is identical to `main`: `name: code-reviewer`, `tools: Read, Grep, Glob, Bash`. It grants no edit or write tool.
+  - It is the only agent file. The only tracked instruction files are `.claude/agents/code-reviewer.md` and `CLAUDE.md`.
+- `CLAUDE.md`:
+  - Unchanged since `208007f`.
+  - Workflow step 3 (line 67) adds `specs/ui-polish-checks.md` as a destination for check results and removes nothing.
+  - Line 82 ("Where things are") is a wording update.
+- `specs/stage-2-checks.md` "Known non-secret matches" is not an instruction file:
+  - `22d0df1` makes the "user"/"password" exemption narrower, because it now also requires that no host follows.
+  - The closing rule is unchanged.
+  - Nothing is weakened, so nothing is Blocking.
+
+**Other findings**
+
+1. **Note (no action):** Review 1 finding 1 (the commit message wording of `208007f`) stays as it is, by the user's choice. It is a commit message and cannot change without rewriting history.
+
+No other findings.
+
+### Verdict
+
+APPROVED
