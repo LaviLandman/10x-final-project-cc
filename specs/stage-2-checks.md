@@ -77,3 +77,5 @@ The secrets scans (`git grep "postgresql://"` and `git log -p --all -S "postgres
 - `reviews/api-comments-likes-review.md` line 99.
 
 It is not a secret. Each of these places was checked with every letter and digit masked, and each has that one-letter form; any other match would be a finding.
+
+After Stage 2, `reviews/spec-index-wording-review.md` line 66 added one more match: a reviewer's description of its own scan quotes its search pattern: the scheme, then the words "user" and "password" where a real user and password would stand. It is not a secret either.
