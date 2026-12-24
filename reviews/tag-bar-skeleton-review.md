@@ -57,3 +57,48 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 APPROVED
+
+---
+
+## Review 2
+
+### Review Summary: feature/tag-bar-skeleton
+
+- **Reviewed commit:** 8301568
+- **Date:** 2026-12-24
+- **Review type:** Full (re-review limited to the changes since Review 1 at 805ae3a)
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS (unchanged since 805ae3a; Review 1 result stands)
+- **API Tests (`npm run test:api`) & Contract:** PASS (unchanged since 805ae3a; no server, prisma or test file changed; Review 1 result stands)
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS (CSS change is comment-only; Review 1 result stands)
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (Review 1: `RESULT: 148 passed, 0 failed`; no code change since then, not re-run)
+- **Router & Deep Links:** PASS (Review 1 result stands; no code change)
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+- **Scope:** `git log --oneline 805ae3a..HEAD` lists only `8301568` (the fixes) and `8419996` (Review 1 report). `git diff 805ae3a HEAD --stat`: `reviews/tag-bar-skeleton-review.md` +59, `specs/ui-polish-checks.md` 1 line, `specs/ui-polish.md` 1 line, `src/styles/Feed.css` +2/-1. `git diff 805ae3a HEAD --stat -- package.json package-lock.json src/pages src/components server prisma tests` is empty.
+- **CSS is comment-only:** `git diff 805ae3a HEAD -U0 -- src` changes exactly 3 lines, all inside the `/* ... */` comment above `.skeleton-chip`. No rule, selector or value changed.
+- **TypeScript:** `npm run typecheck` (both `tsc --noEmit` runs) exited 0.
+- **Build:** `npm run build` exited 0: `51 modules transformed`, `built in 69ms`.
+- **Fix 1 (`specs/ui-polish-checks.md:72`):** at 1280x800 on `/`, the 5 collapsed tag chips measure `#AI` 49.8, `#Quantization` 115.1, `#Benchmarking` 125.2, `#Architecture` 113.3, `#TypeScript` 103.8 px. That is 50 to 125px, average 101.4px, as the new text says. After clicking `More tags (+13)`, all 18 tag chips measure 49.8 to 127.1px, average 90.2px, so scoping the sentence to "the 5 tag chips shown at 1280px" was needed and is now correct.
+- **Fix 2 (`specs/ui-polish.md:88`):** `FeedPage.tsx:75` renders `<TagChipsSkeleton count={visibleTags + 1} />` whatever the tag count, and `FeedPage.tsx:88` shows the More button only when `tagList.length > visibleTags`, with `visibleTags` 3 at `(max-width: 640px)` and 5 otherwise (lines 16-23). So "the number is fixed" and "with 5 tags or fewer (3 or fewer on phones) there is no `More tags` button" match the code. The claim "the bar gets shorter" does not always hold; see finding 1.
+- **Bar height measurements (browser only, `network route` mock of `/api/tags`; no data written):** real seed data at 1280x800: bar 64.4px. Mocked 3 tags at 1280: 28.2px. Mocked 5 tags at 1280: 28.2px (no More button). Mocked 3 tags at 375: 96px (no More button). With the real request held at 375x800: 4 placeholders and bar 96px; after release, 0 placeholders, `All Pulses (20)`, 3 chips and `More tags (+15)`, bar 96px.
+- **Fix 3 (`src/styles/Feed.css:161-163`):** the comment is accurate. `:nth-of-type(even)` and `:last-of-type` count `span` siblings. The only direct children of `#feed-filter-tags` are the `button`s and the placeholder `span`s (`FeedPage.tsx:65-98`). The `chip-label` spans sit inside the buttons (line 85), so they are not siblings.
+- **Text hygiene (the 63 added lines since 805ae3a):** 0 non-ASCII characters, 0 em dashes, 0 home folder paths, 0 email addresses. 1 line contains `postgresql://`. It is in the saved Review 1 text (`reviews/tag-bar-skeleton-review.md:35`) and only describes the grep command. It holds no credential.
+- **Secrets:** `git grep -n "postgresql://"` matches only rule text, review text, `specs/` command text, `tests/api/failures.test.ts:14` (no user part) and the known placeholders already listed in `specs/stage-2-checks.md` "Known non-secret matches". There is no password. `.env` was not read.
+- **Console:** in session `code-review-tagbar2`, after all of the navigation above (including the mocked and held tag requests), `console` showed only the `Download the React DevTools` info banner and the `[vite] connecting...` / `[vite] connected.` debug lines. `errors` printed nothing.
+- **Cleanup and data:** `agent-browser --session code-review-tagbar2 close` printed `Browser closed`, and the network routes were removed before that. I did not start or stop either server: `/api/tags` still answers with `"total":20` and `localhost:3000` returns 200. Only GET requests were sent, and no data was created or changed. `git status --short` is empty.
+
+### Findings & Feedback
+
+1. **`specs/ui-polish.md:88` (Minor; a wrong fact as worded, fix before merge).** "there is no `More tags` button, and the bar gets shorter when the chips arrive" is not always true. With 3 mocked tags (`AI`, `Quantization`, `Benchmarking`) at 375px, the bar is 96px with the 4 placeholders and still 96px with the chips. It gets shorter only when the chips need fewer rows (for example 64.4px to 28.2px at 1280px with 3 or 5 tags). Suggested fix: "and the bar can get shorter when the chips arrive". Review 1's finding 2 used the same word "shrinks", so the wording came from there.
+2. **No other issues found.** Fixes 1 and 3 match their findings and the repository exactly.
+
+### Verdict
+
+APPROVED
