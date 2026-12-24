@@ -79,7 +79,7 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 
 ## Where things are
 
-- `specs/` - product spec, Stage 1 and Stage 2 specs, and checklist results (`stage-1-checks.md`; `stage-2-checks.md` at the end of Stage 2).
+- `specs/` - product spec, Stage 1 and Stage 2 specs, and checklist results (`stage-1-checks.md`; `stage-2-checks.md` at the end of Stage 2). `ui-polish.md` holds the UI changes made after Stage 2 (section 1: the Stage 1 UI follow-ups), and `ui-polish-checks.md` their check results.
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent.
 - `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
