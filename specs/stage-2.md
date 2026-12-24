@@ -27,7 +27,7 @@ A community member reads, writes, edits and deletes posts, comments and likes th
 - Putting the system online (Stage 5). The server and the frontend run on the developer's computer.
 - Images in posts, user search and groups (optional extensions, not planned yet).
 - Editing a comment, editing a profile, pages for comments (a post's comments come back in one list).
-- The Stage 1 UI follow-ups in `specs/stage-1-checks.md` about the "pulse" wording, the size of the tag controls on touch tablets, and long tags (done after Stage 2, [`ui-polish.md`](ui-polish.md) section 1).
+- The Stage 1 UI follow-ups in `specs/stage-1-checks.md` about the "pulse" wording, the size of the tag controls on touch screens, and long tags (done after Stage 2, [`ui-polish.md`](ui-polish.md) section 1).
 
 ---
 
