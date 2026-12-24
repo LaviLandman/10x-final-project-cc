@@ -64,7 +64,7 @@ Follow these steps for every feature or fix, in this order. Do not skip any.
 
 1. **Start from `main`.** Make sure it is clean and up to date.
 2. **Make a branch** for the one feature or fix, for example `feature/api-posts` or `fix/avatar-fallback`. Never write feature code directly on `main`.
-3. **Write the spec first.** On the branch, before any code, update the spec in `specs/` with the requirements and acceptance criteria this change needs. The spec change and the checks results (`specs/stage-N-checks.md`) go on the same branch as the code they describe, not on a separate `docs/` branch. A branch with only Markdown changes is for a change that stands alone (for example a correction to a spec).
+3. **Write the spec first.** On the branch, before any code, update the spec in `specs/` with the requirements and acceptance criteria this change needs. The spec change and the checks results (`specs/stage-N-checks.md`, or `specs/ui-polish-checks.md` for a change described in `specs/ui-polish.md`) go on the same branch as the code they describe, not on a separate `docs/` branch. A branch with only Markdown changes is for a change that stands alone (for example a correction to a spec).
 4. **Plan and get approval.** Propose a plan: the files to change and what changes in each. Wait for the user to approve it before writing code.
 5. **Build it** on the branch, following the approved plan. Keep the specs in `specs/` in line with what you build.
 6. **Check it yourself:** `npm run typecheck`, `npm run build` and `npm run test:api` must pass. Check each acceptance criterion the change touches.
@@ -79,7 +79,7 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 
 ## Where things are
 
-- `specs/` - product spec, Stage 1 and Stage 2 specs, and checklist results (`stage-1-checks.md`; `stage-2-checks.md` at the end of Stage 2). `ui-polish.md` holds the UI changes made after Stage 2 (section 1: the Stage 1 UI follow-ups), and `ui-polish-checks.md` their check results.
+- `specs/` - product spec, Stage 1 and Stage 2 specs, and checklist results (`stage-1-checks.md` and `stage-2-checks.md`). `ui-polish.md` holds the UI changes made after Stage 2 (section 1: the Stage 1 UI follow-ups), and `ui-polish-checks.md` their check results.
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent.
 - `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
