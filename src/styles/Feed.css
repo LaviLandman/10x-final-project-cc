@@ -158,6 +158,27 @@
   background-color: transparent;
 }
 
+/* A filter chip's placeholder while the tags load (specs/ui-polish.md section 3): the chip's text
+   size, padding and shape, with widths close to the seeded tag names */
+.skeleton-chip {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  line-height: normal; /* as in the chip buttons, not the page text */
+  padding: 0.35rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  width: 6rem;
+}
+
+.skeleton-chip:nth-of-type(even) {
+  width: 7rem;
+}
+
+/* The last one stands for "More tags (+N)" */
+.skeleton-chip:last-of-type {
+  width: 8rem;
+}
+
 .filter-chip-more:hover {
   background-color: var(--bg-surface-hover);
   border-color: var(--text-muted);
@@ -371,5 +392,10 @@
   .action-btn {
     min-height: 44px;
     min-width: 44px;
+  }
+
+  /* The tag chip placeholders keep the height of the chips they stand for */
+  .skeleton-chip {
+    min-height: 44px;
   }
 }

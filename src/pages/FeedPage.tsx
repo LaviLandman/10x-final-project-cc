@@ -7,6 +7,7 @@ import { usePostPages } from '../hooks/usePostPages';
 import { CreatePostForm } from '../components/CreatePostForm';
 import { PostCard } from '../components/PostCard';
 import { PostList } from '../components/PostList';
+import { TagChipsSkeleton } from '../components/Skeletons';
 
 /**
  * Tags shown before "More tags (+N)" (specs/stage-2.md section 4.7): 3 on phones, where every chip is
@@ -70,6 +71,8 @@ export const FeedPage: React.FC = () => {
           >
             All Pulses{total === null ? '' : ` (${total})`}
           </button>
+          {/* While the tags load: one placeholder per tag that will show, and one for "More tags" */}
+          {tags.state.status === 'loading' && <TagChipsSkeleton count={visibleTags + 1} />}
           {shownTags.map((tag) => (
             <button
               type="button"
