@@ -85,7 +85,7 @@ Branch `feature/tag-bar-skeleton`. The feed loads its posts (`/api/posts`) and i
 
 ### 3.1 Rule
 
-- While `/api/tags` loads (the first time, and after `Try again` in `Could not load the tags.`), the filter bar shows `All Pulses` (without a count, as now) followed by grey chip placeholders: one for each tag that will show (3 at 640px or less, 5 on wider screens) and one for the `More tags (+N)` button. The number is fixed, because the number of tags is not known while they load: with 5 tags or fewer (3 or fewer on phones) there is no `More tags` button, and the bar gets shorter when the chips arrive.
+- While `/api/tags` loads (the first time, and after `Try again` in `Could not load the tags.`), the filter bar shows `All Pulses` (without a count, as now) followed by grey chip placeholders: one for each tag that will show (3 at 640px or less, 5 on wider screens) and one for the `More tags (+N)` button. The number is fixed, because the number of tags is not known while they load: with 5 tags or fewer (3 or fewer on phones) there is no `More tags` button, and the bar can get shorter when the chips arrive.
 - The placeholders have the size of a filter chip: the same height (about 28px with a mouse above 640px, 44px on phones and touch screens, section 1.2 and section 2) and widths close to the seeded tag names. They pulse like the other placeholders and stand still under `prefers-reduced-motion: reduce`.
 - They are not controls: they cannot be clicked or focused, and screen readers skip them (`aria-hidden="true"`). The feed's own `Loading...` status stays the only loading text.
 - When the tags arrive, the placeholders are replaced by the chips. When the tags fail, they are replaced by `Could not load the tags.` and `Try again`, as now.
