@@ -20,12 +20,12 @@ test('GET /api/health answers 200 ok when the database answers', async () => {
   assert.deepEqual(reply.body, { status: 'ok' });
 });
 
-test('GET /api/me without a token is still the seeded user alex_ai, with the email field', async () => {
+test('GET /api/me is the signed-in user, with the email field; a visitor gets 401', async () => {
   const reply = await t.api('GET', '/me');
   assert.equal(reply.status, 200);
   assert.deepEqual(Object.keys(reply.body).sort(), ME_KEYS);
-  assert.equal(reply.body.username, 'alex_ai');
   assert.equal(reply.body.id, t.currentUserId);
+  assertError(await t.visitor('GET', '/me'), 401, 'UNAUTHENTICATED', 'Sign in to do this.');
 });
 
 test('GET /api/tags counts every tag in use, ordered by the newest post that has it', async () => {

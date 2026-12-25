@@ -1,7 +1,7 @@
 // GET/POST /api/posts and GET/PATCH/DELETE /api/posts/:id (specs/stage-2.md sections 4.3 and 4.4).
 
 import { Router } from 'express';
-import type { CurrentUser } from '../currentUser.ts';
+import { signedInUser, viewer } from '../currentUser.ts';
 import type { Db } from '../db.ts';
 import { forbidden, isRecordGone, MESSAGES, notFound } from '../errors.ts';
 import { findPostAuthorId } from '../lookups.ts';
@@ -20,22 +20,21 @@ import {
 
 const POST_FIELDS = ['content', 'tags'] as const;
 
-export function postsRouter(db: Db, currentUser: CurrentUser): Router {
+export function postsRouter(db: Db): Router {
   const router = Router();
 
   router.get('/posts', async (req, res) => {
     const limit = readLimit(req.query.limit);
     const cursor = readCursor(req.query.cursor);
     const tag = readTagQuery(req.query.tag);
-    const me = await currentUser(res);
-    res.json(await readPostPage(db, tag ? { tags: { has: tag } } : {}, limit, cursor, me.id));
+    res.json(await readPostPage(db, tag ? { tags: { has: tag } } : {}, limit, cursor, viewer(res)?.id));
   });
 
   router.post('/posts', async (req, res) => {
     const body = readBody(req.body, POST_FIELDS);
     const content = readPostContent(body.content);
     const tags = body.tags === undefined ? [] : readTags(body.tags);
-    const me = await currentUser(res);
+    const me = signedInUser(res);
     const post = await db.post.create({
       // createdAt in whole milliseconds, so the page cursor carries it exactly (section 4.2).
       data: { authorId: me.id, content, tags, createdAt: new Date() },
@@ -47,8 +46,7 @@ export function postsRouter(db: Db, currentUser: CurrentUser): Router {
   router.get('/posts/:id', async (req, res) => {
     const { id } = req.params;
     if (!isValidId(id)) throw notFound(MESSAGES.postNotFound);
-    const me = await currentUser(res);
-    const post = await db.post.findUnique({ where: { id }, include: postInclude(me.id) });
+    const post = await db.post.findUnique({ where: { id }, include: postInclude(viewer(res)?.id) });
     if (!post) throw notFound(MESSAGES.postNotFound);
     res.json(toPost(post));
   });
@@ -57,7 +55,7 @@ export function postsRouter(db: Db, currentUser: CurrentUser): Router {
   router.patch('/posts/:id', async (req, res) => {
     const { id } = req.params;
     const authorId = await findPostAuthorId(db, id);
-    const me = await currentUser(res);
+    const me = signedInUser(res);
     if (authorId !== me.id) throw forbidden();
     const body = readBody(req.body, POST_FIELDS);
     if (body.content === undefined && body.tags === undefined) editEmpty();
@@ -79,7 +77,7 @@ export function postsRouter(db: Db, currentUser: CurrentUser): Router {
   router.delete('/posts/:id', async (req, res) => {
     const { id } = req.params;
     const authorId = await findPostAuthorId(db, id);
-    const me = await currentUser(res);
+    const me = signedInUser(res);
     if (authorId !== me.id) throw forbidden();
     try {
       // Its comments and likes go with it (ON DELETE CASCADE, section 4.2).

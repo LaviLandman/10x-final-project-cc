@@ -6,6 +6,10 @@
   background-color: var(--bg-surface);
 }
 
+.feed-page > .sign-in-invite {
+  margin-bottom: 1.5rem;
+}
+
 .composer-header {
   display: flex;
   align-items: center;

@@ -30,6 +30,9 @@ async function captureErrors(run: () => Promise<void>): Promise<string[]> {
   return lines;
 }
 
+/** A token of a user who exists only in the stand-in databases below. */
+const signedIn = async () => bearer(await createTokens(TEST_JWT_SECRET).issue('u-me'));
+
 describe('the database cannot be reached: 503 on every endpoint', () => {
   let db: Db;
   let app: Served;
@@ -64,9 +67,10 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
       ['PUT', '/posts/p1/like'],
       ['DELETE', '/posts/p1/like'],
     ];
+    const token = await signedIn();
     const lines = await captureErrors(async () => {
       for (const [method, path, body] of requests) {
-        assertError(await app.api(method, path, body), 503, 'SERVICE_UNAVAILABLE', UNAVAILABLE_TEXT);
+        assertError(await app.api(method, path, body, path.startsWith('/auth') ? {} : token), 503, 'SERVICE_UNAVAILABLE', UNAVAILABLE_TEXT);
       }
     });
     assert.equal(lines.length, requests.length);
@@ -103,11 +107,6 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
     assertError(await app.api('GET', '/posts/bad_id'), 404, 'NOT_FOUND', 'Post not found.');
     assertError(await app.api('GET', '/users/bad-name'), 404, 'NOT_FOUND', 'User not found.');
     assertError(await app.api('GET', '/posts/%ZZ/comments'), 404, 'NOT_FOUND', 'Post not found.');
-    assertError(await app.api('POST', '/posts/bad_id/comments', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
-    assertError(await app.api('PUT', '/posts/%ZZ/like'), 404, 'NOT_FOUND', 'Post not found.');
-    assertError(await app.api('DELETE', '/posts/%ZZ/like'), 404, 'NOT_FOUND', 'Post not found.');
-    assertError(await app.api('DELETE', '/comments/%ZZ'), 404, 'NOT_FOUND', 'Comment not found.');
-    assertError(await app.api('DELETE', '/comments/bad_id'), 404, 'NOT_FOUND', 'Comment not found.');
   });
 });
 
@@ -121,7 +120,7 @@ describe('a post or comment deleted at the same moment: 404, not logged (section
   const db = {
     user: { findUnique: async () => me },
     post: { findUnique: async () => ({ authorId: me.id }), update: gone('P2025'), delete: gone('P2025') },
-    comment: { findUnique: async () => ({ authorId: me.id }), create: gone('P2003'), delete: gone('P2025') },
+    comment: { findUnique: async () => ({ authorId: me.id, post: { authorId: me.id } }), create: gone('P2003'), delete: gone('P2025') },
     like: { createMany: gone('P2003') },
   };
   let app: Served;
@@ -134,13 +133,23 @@ describe('a post or comment deleted at the same moment: 404, not logged (section
     await app.close();
   });
 
+  test('a malformed id in a write is 404', async () => {
+    const token = await signedIn();
+    assertError(await app.api('POST', '/posts/bad_id/comments', { content: 'x' }, token), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('PUT', '/posts/%ZZ/like', undefined, token), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('DELETE', '/posts/%ZZ/like', undefined, token), 404, 'NOT_FOUND', 'Post not found.');
+    assertError(await app.api('DELETE', '/comments/%ZZ', undefined, token), 404, 'NOT_FOUND', 'Comment not found.');
+    assertError(await app.api('DELETE', '/comments/bad_id', undefined, token), 404, 'NOT_FOUND', 'Comment not found.');
+  });
+
   test('like, comment, comment delete, post edit and post delete answer 404', async () => {
+    const token = await signedIn();
     const lines = await captureErrors(async () => {
-      assertError(await app.api('PUT', '/posts/p1/like'), 404, 'NOT_FOUND', 'Post not found.');
-      assertError(await app.api('POST', '/posts/p1/comments', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
-      assertError(await app.api('DELETE', '/comments/c1'), 404, 'NOT_FOUND', 'Comment not found.');
-      assertError(await app.api('PATCH', '/posts/p1', { content: 'x' }), 404, 'NOT_FOUND', 'Post not found.');
-      assertError(await app.api('DELETE', '/posts/p1'), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('PUT', '/posts/p1/like', undefined, token), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('POST', '/posts/p1/comments', { content: 'x' }, token), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('DELETE', '/comments/c1', undefined, token), 404, 'NOT_FOUND', 'Comment not found.');
+      assertError(await app.api('PATCH', '/posts/p1', { content: 'x' }, token), 404, 'NOT_FOUND', 'Post not found.');
+      assertError(await app.api('DELETE', '/posts/p1', undefined, token), 404, 'NOT_FOUND', 'Post not found.');
     });
     assert.deepEqual(lines, []);
   });

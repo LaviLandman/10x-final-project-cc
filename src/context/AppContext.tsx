@@ -12,9 +12,12 @@ import { useRouter } from '../router/useRouter';
  * opens (specs/stage-3.md section 4.7). Every screen loads its own posts, comments and profiles.
  */
 interface AppContextType {
-  me: Loaded<Me>;
+  /** The signed-in user; null for a visitor, who is never asked for. */
+  me: Loaded<Me | null>;
   retryMe: () => void;
   isSignedIn: boolean;
+  /** Changes with every sign-in, sign-out and ended session: the screens then start again. */
+  sessionCount: number;
   /** The server ended the session, and the sign-in screen says so. */
   sessionEnded: boolean;
   signIn: (session: Session) => void;
@@ -42,7 +45,9 @@ const loadMe = async (): Promise<Me> => {
   return me;
 };
 
-/** Grows with every sign-in, sign-out and ended session. The user is already known after a sign-in. */
+const VISITOR: Loaded<null> = { status: 'ready', data: null };
+
+/** `count` grows with every sign-in, sign-out and ended session. The user is already known after a sign-in. */
 interface SessionState {
   count: number;
   isSignedIn: boolean;
@@ -54,9 +59,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [session, setSession] = useState<SessionState>(() => ({ count: 0, isSignedIn: getToken() !== null, user: null }));
   const [sessionEnded, setSessionEnded] = useState(false);
 
-  // A new session is a new key, so the screens unmount and load again as the new user.
-  const { user } = session;
-  const { state, retry } = useLoad(`me:${session.count}`, () => (user ? Promise.resolve(user) : loadMe()));
+  // Without a token there is no one to ask for.
+  const { isSignedIn, user } = session;
+  const { state, retry } = useLoad<Me | null>(`me:${session.count}`, () =>
+    user || !isSignedIn ? Promise.resolve(user) : loadMe(),
+  );
 
   const signIn = useCallback((answer: Session) => {
     if (typeof answer.token !== 'string' || !isUsableUser(answer.user)) throw unusable();
@@ -86,8 +93,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [onSignInPage]);
 
   const value = useMemo(
-    () => ({ me: state, retryMe: retry, isSignedIn: session.isSignedIn, sessionEnded, signIn, signOut }),
-    [state, retry, session.isSignedIn, sessionEnded, signIn, signOut],
+    () => ({
+      me: isSignedIn ? state : VISITOR,
+      retryMe: retry,
+      isSignedIn,
+      sessionCount: session.count,
+      sessionEnded,
+      signIn,
+      signOut,
+    }),
+    [state, retry, isSignedIn, session.count, sessionEnded, signIn, signOut],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
@@ -100,11 +115,20 @@ export const useApp = (): AppContextType => {
   return context;
 };
 
-/** The current user. Only for components that App renders after GET /api/me has answered. */
-export const useCurrentUser = (): Me => {
+/** The signed-in user, or null for a visitor. Only for components that App renders after `me` is ready. */
+export const useViewer = (): Me | null => {
   const { me } = useApp();
   if (me.status !== 'ready') {
-    throw new Error('useCurrentUser is used before the current user has loaded');
+    throw new Error('useViewer is used before the current user has loaded');
   }
   return me.data;
+};
+
+/** The signed-in user. Only for components that a visitor never sees. */
+export const useCurrentUser = (): Me => {
+  const viewer = useViewer();
+  if (viewer === null) {
+    throw new Error('useCurrentUser is used without a signed-in user');
+  }
+  return viewer;
 };

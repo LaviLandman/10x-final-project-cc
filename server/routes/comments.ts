@@ -1,7 +1,7 @@
 // GET/POST /api/posts/:id/comments and DELETE /api/comments/:id (specs/stage-2.md sections 4.3 and 4.4).
 
 import { Router } from 'express';
-import type { CurrentUser } from '../currentUser.ts';
+import { signedInUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
 import { forbidden, isParentGone, isRecordGone, MESSAGES, notFound } from '../errors.ts';
 import { OLDEST_FIRST, toComment } from '../serialize.ts';
@@ -10,7 +10,7 @@ import { findPostAuthorId } from '../lookups.ts';
 
 const COMMENT_FIELDS = ['content'] as const;
 
-export function commentsRouter(db: Db, currentUser: CurrentUser): Router {
+export function commentsRouter(db: Db): Router {
   const router = Router();
 
   router.get('/posts/:id/comments', async (req, res) => {
@@ -26,7 +26,7 @@ export function commentsRouter(db: Db, currentUser: CurrentUser): Router {
     await findPostAuthorId(db, postId);
     const body = readBody(req.body, COMMENT_FIELDS);
     const content = readCommentContent(body.content);
-    const me = await currentUser(res);
+    const me = signedInUser(res);
     try {
       const comment = await db.comment.create({
         // createdAt in whole milliseconds, as for posts (section 4.2).
@@ -40,16 +40,16 @@ export function commentsRouter(db: Db, currentUser: CurrentUser): Router {
     }
   });
 
-  // Order of the checks (section 4.4): not found, then not the author.
+  // The comment's author, and the author of the post it is on (specs/stage-3.md section 4.6).
   router.delete('/comments/:id', async (req, res) => {
     const { id } = req.params;
     if (!isValidId(id)) throw notFound(MESSAGES.commentNotFound);
-    const comment = await db.comment.findUnique({ where: { id }, select: { authorId: true } });
+    const comment = await db.comment.findUnique({ where: { id }, select: { authorId: true, post: { select: { authorId: true } } } });
     if (!comment) throw notFound(MESSAGES.commentNotFound);
-    const me = await currentUser(res);
-    if (comment.authorId !== me.id) throw forbidden();
+    const me = signedInUser(res);
+    if (comment.authorId !== me.id && comment.post.authorId !== me.id) throw forbidden(MESSAGES.forbiddenComment);
     try {
-      await db.comment.delete({ where: { id, authorId: me.id } });
+      await db.comment.delete({ where: { id } });
     } catch (error) {
       if (isRecordGone(error)) throw notFound(MESSAGES.commentNotFound); // deleted in the meantime
       throw error;

@@ -1,7 +1,7 @@
 // GET /api/health and GET /api/tags (specs/stage-2.md section 4.3), GET /api/me (specs/stage-3.md section 4.4).
 
 import { Router } from 'express';
-import type { CurrentUser } from '../currentUser.ts';
+import { signedInUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
 import { invalidToken, MESSAGES, logError } from '../errors.ts';
 import { NEWEST_FIRST, toMe } from '../serialize.ts';
@@ -24,11 +24,11 @@ export function healthRouter(db: Db): Router {
   return router;
 }
 
-export function metaRouter(db: Db, currentUser: CurrentUser): Router {
+export function metaRouter(db: Db): Router {
   const router = Router();
 
   router.get('/me', async (_req, res) => {
-    const { id } = await currentUser(res);
+    const { id } = signedInUser(res);
     const me = await db.user.findUnique({ where: { id }, omit: { email: false } });
     if (!me) throw invalidToken(); // deleted in the meantime
     res.json(toMe(me));

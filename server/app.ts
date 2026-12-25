@@ -3,7 +3,7 @@
 import express, { type Express, type RequestHandler } from 'express';
 import type { Db } from './db.ts';
 import { ApiError, MESSAGES, errorHandler } from './errors.ts';
-import { authenticate, currentUserLoader } from './currentUser.ts';
+import { authenticate, signInToWrite } from './currentUser.ts';
 import { authRouter } from './routes/auth.ts';
 import { commentsRouter } from './routes/comments.ts';
 import { likesRouter } from './routes/likes.ts';
@@ -52,7 +52,6 @@ export function createApp(db: Db, { jwtSecret }: AppOptions): Express {
   app.set('query parser', 'simple'); // ?a=1&a=2 becomes an array, which the input checks refuse
 
   const tokens = createTokens(jwtSecret);
-  const currentUser = currentUserLoader(db);
 
   app.use(securityHeaders);
   app.use(requireJsonBody);
@@ -60,11 +59,12 @@ export function createApp(db: Db, { jwtSecret }: AppOptions): Express {
   app.use('/api', healthRouter(db));
   app.use('/api/auth', authRouter(db, tokens));
   app.use('/api', authenticate(db, tokens)); // every address below refuses a bad token
-  app.use('/api', metaRouter(db, currentUser));
-  app.use('/api', postsRouter(db, currentUser));
-  app.use('/api', usersRouter(db, currentUser));
-  app.use('/api', commentsRouter(db, currentUser));
-  app.use('/api', likesRouter(db, currentUser));
+  app.use('/api', signInToWrite);
+  app.use('/api', metaRouter(db));
+  app.use('/api', postsRouter(db));
+  app.use('/api', usersRouter(db));
+  app.use('/api', commentsRouter(db));
+  app.use('/api', likesRouter(db));
   app.use(unknownAddress);
   app.use(errorHandler);
   return app;

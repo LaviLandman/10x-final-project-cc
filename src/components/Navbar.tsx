@@ -30,8 +30,8 @@ export const Navbar: React.FC = () => {
             Feed
           </Link>
 
-          {/* Quick Profile Pill: a placeholder of the same size until GET /api/me answers */}
-          {me.status === 'ready' ? (
+          {/* Quick Profile Pill: a placeholder of the same size until GET /api/me answers; none for a visitor */}
+          {isSignedIn && (me.status === 'ready' && me.data ? (
             <Link
               to={`/profile/${me.data.username}`}
               className="nav-profile-pill"
@@ -46,7 +46,7 @@ export const Navbar: React.FC = () => {
               <span className="skeleton skeleton-circle avatar-sm" />
               <span className="skeleton skeleton-line nav-profile-name skeleton-pill-name" />
             </span>
-          )}
+          ))}
 
           {!isSignedIn && (
             <>

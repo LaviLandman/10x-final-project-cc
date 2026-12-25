@@ -8,7 +8,6 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from '../../server/app.ts';
 import { createDb, type Db } from '../../server/db.ts';
-import { CURRENT_USERNAME } from '../../server/currentUser.ts';
 
 export interface Counts {
   users: number;
@@ -27,10 +26,14 @@ export interface Reply {
 export interface TestContext {
   db: Db;
   base: string;
+  /** The user this test file signed up: `api` sends their token. */
   currentUserId: string;
+  /** A seeded user, for content that belongs to someone else. */
   otherUserId: string;
-  /** Sends a request; a plain object body is sent as JSON. */
+  /** Sends a request as the signed-in test user, unless the headers have an Authorization of their own. */
   api: Api;
+  /** Sends a request without a token. */
+  visitor: Api;
   /** Creates a post through the API and records its id for cleanup. */
   createPost: (content: string, tags?: string[]) => Promise<Reply>;
   /** Records a post id (created any other way) for cleanup. */
@@ -146,36 +149,38 @@ export async function start(): Promise<TestContext> {
 
   // Every sign-up that succeeds is recorded here, also one that a test expected to be refused.
   const createdUsers = new Set<string>();
-  const api: Api = async (method, path, body, headers) => {
+  const visitor: Api = async (method, path, body, headers) => {
     const reply = await send(method, path, body, headers);
     if (path === '/auth/register' && reply.status === 201) createdUsers.add(reply.body.user.id);
     return reply;
   };
 
-  const me = await db.user.findUnique({ where: { username: CURRENT_USERNAME } });
-  const other = await db.user.findFirst({ where: { username: { not: CURRENT_USERNAME } }, orderBy: { id: 'asc' } });
-  assert.ok(me && other, 'the seeded users are missing: run npm run db:seed');
+  const other = await db.user.findFirst({ where: { posts: { some: {} } }, orderBy: { id: 'asc' } });
+  assert.ok(other, 'the seeded users are missing: run npm run db:seed');
 
   const created = new Set<string>();
   const countsAtStart = await counts(db);
 
-  const createPost: TestContext['createPost'] = async (content, tags) => {
-    const reply = await api('POST', '/posts', tags === undefined ? { content } : { content, tags });
-    if (reply.status === 201 && typeof reply.body?.id === 'string') created.add(reply.body.id);
-    return reply;
-  };
-
   const signUp: TestContext['signUp'] = async (fields = {}) => {
     const values = { ...newSignUp(), ...fields };
-    const reply = await api('POST', '/auth/register', values);
+    const reply = await visitor('POST', '/auth/register', values);
     assert.equal(reply.status, 201, 'the test user could not sign up');
     const { token, user } = reply.body as { token: string; user: { id: string } };
     return {
       ...values,
       id: user.id,
       token,
-      api: (method, path, body, headers = {}) => api(method, path, body, { ...bearer(token), ...headers }),
+      api: (method, path, body, headers = {}) => visitor(method, path, body, { ...bearer(token), ...headers }),
     };
+  };
+
+  const me = await signUp();
+  const { api } = me;
+
+  const createPost: TestContext['createPost'] = async (content, tags) => {
+    const reply = await api('POST', '/posts', tags === undefined ? { content } : { content, tags });
+    if (reply.status === 201 && typeof reply.body?.id === 'string') created.add(reply.body.id);
+    return reply;
   };
 
   const finish = async (): Promise<void> => {
@@ -195,6 +200,7 @@ export async function start(): Promise<TestContext> {
     currentUserId: me.id,
     otherUserId: other.id,
     api,
+    visitor,
     createPost,
     track: (postId) => created.add(postId),
     signUp,

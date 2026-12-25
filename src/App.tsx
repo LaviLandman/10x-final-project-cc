@@ -40,7 +40,8 @@ const AppRoutes: React.FC = () => {
     return <Redirect to={signInAddress('login', path, search)} />;
   }
 
-  // The screens need the current user (own posts, the composer), so they wait for GET /api/me.
+  // The screens need to know who is signed in (own posts, the composer), so they wait for GET /api/me.
+  // A visitor waits for nothing.
   if (me.status === 'loading') {
     return <PageSkeleton />;
   }
@@ -89,8 +90,10 @@ const AppRoutes: React.FC = () => {
 // Any navigation clears the error, also a link to the screen already shown.
 const GuardedRoutes: React.FC = () => {
   const { path, navigation } = useRouter();
+  const { sessionCount } = useApp();
+  // The key: nothing that one user loaded stays on the screen for the next one.
   return (
-    <ErrorBoundary resetKey={`${navigation}:${path}`}>
+    <ErrorBoundary key={sessionCount} resetKey={`${navigation}:${path}`}>
       <AppRoutes />
     </ErrorBoundary>
   );

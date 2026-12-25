@@ -67,3 +67,20 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 - A page that Back restored from the browser's memory was still signed in after a sign-out.
 - A long name without spaces made the feed, a post with that user's comment and their empty profile scroll sideways. The styles are older, but only sign-up lets a person choose such a name.
 - A late sign-in answer acted after the person had left the form; Back had to be pressed twice after a sign-in; `next` was lost with an expired token; the focus was lost after a refused form.
+
+## 3. Permissions (`feature/permissions`)
+
+- **Date:** 2026-12-26.
+- **Code checked:** branch `feature/permissions`, made from `main` at `7ac64f6`, with the changes of this branch before they were committed.
+- **Tools:** Node 24.15.0, `agent-browser` 0.45.1, headless. The API server ran with a temporary random `JWT_SECRET`.
+- **Users:** as in section 2.
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Type check, build, audit | PASS | No errors; `npm audit`: `found 0 vulnerabilities`. |
+| API tests | PASS | `tests 111`, `pass 111`, `fail 0`. The fingerprint of all rows was the same before and after. |
+| Every row of section 4.6 that exists so far | PASS | `tests/api/permissions.test.ts`: a visitor (`401`), a user who may not (`403`) and a user who may, with the rows compared before and after a refusal. The file's last test compares its table, and a list of the reads that are open to everyone, with all routes of the server. |
+| The tests notice a missing check | PASS | `permissions.test.ts` alone: with the three ownership checks taken out of the code, 5 tests fail; with the sign-in checks taken out, 9 fail. Both were put back. |
+| Visitor's screens | PASS | At 320x700 and 1280x800: no request to `/api/me`, no composer, reply box, `Edit` or `Delete`; the invitation shows instead. A click on like opens the sign-in screen, and signing up there leads back to the post. |
+| Signed-in screens | PASS | `Edit` and `Delete` on the user's own post only. On that post, another user's comment has `Delete`, and it works. After `Sign out`, nothing shows as liked. |
+| Navigation test | PASS | As a visitor: `54 passed, 0 failed` and `console: 0 warnings, 0 errors` at 320x700, 375x667, 768x1024 and 1280x800. The chain no longer clicks the profile pill, which a visitor does not have; the signed-in run of AC3-18 is part of `chore/stage-3-checks`. |
