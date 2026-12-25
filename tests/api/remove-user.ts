@@ -1,5 +1,5 @@
 // npm run test:remove-user -- <username> (specs/stage-3.md section 4.11): deletes a user that was signed up
-// for a check in the browser, with their posts, comments and likes. It refuses every other user.
+// for a check in the browser, with their posts, comments, likes and follows. It refuses every other user.
 
 import { pathToFileURL } from 'node:url';
 import { INITIAL_USERS } from '../../prisma/seed-data.ts';

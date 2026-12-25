@@ -89,7 +89,21 @@ export interface TagList {
 /** GET /api/users/:username. */
 export interface UserProfile {
   user: User;
-  stats: { postsCount: number; likesReceived: number };
+  stats: { postsCount: number; likesReceived: number; followersCount: number; followingCount: number };
+  isFollowedByCurrentUser: boolean;
+}
+
+/** The answer to a follow or an unfollow. */
+export interface FollowState {
+  followersCount: number;
+  isFollowedByCurrentUser: boolean;
+}
+
+/** The fields of PATCH /api/me (specs/stage-3.md section 4.4). */
+export interface ProfileFields {
+  displayName: string;
+  bio: string;
+  avatarUrl: string | null;
 }
 
 /** The answer to a like or an unlike. */

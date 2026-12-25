@@ -22,6 +22,8 @@ interface AppContextType {
   sessionEnded: boolean;
   signIn: (session: Session) => void;
   signOut: () => void;
+  /** The user as the server saved them after a profile change. */
+  updateMe: (me: Me) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -61,7 +63,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Without a token there is no one to ask for.
   const { isSignedIn, user } = session;
-  const { state, retry } = useLoad<Me | null>(`me:${session.count}`, () =>
+  const { state, retry, update } = useLoad<Me | null>(`me:${session.count}`, () =>
     user || !isSignedIn ? Promise.resolve(user) : loadMe(),
   );
 
@@ -76,6 +78,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSession((s) => ({ count: s.count + 1, isSignedIn: false, user: null }));
     navigate('/');
   }, [navigate]);
+
+  const updateMe = useCallback(
+    (me: Me) => {
+      if (!isUsableUser(me)) throw unusable();
+      update(() => me);
+    },
+    [update],
+  );
 
   useEffect(() => {
     setSessionEndedHandler(() => {
@@ -101,8 +111,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       sessionEnded,
       signIn,
       signOut,
+      updateMe,
     }),
-    [state, retry, isSignedIn, session.count, sessionEnded, signIn, signOut],
+    [state, retry, isSignedIn, session.count, sessionEnded, signIn, signOut, updateMe],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };

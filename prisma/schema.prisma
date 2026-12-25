@@ -29,6 +29,20 @@ model User {
   posts        Post[]
   comments     Comment[]
   likes        Like[]
+  following    Follow[]  @relation("follower")
+  followers    Follow[]  @relation("followed")
+}
+
+/// The migration also has a check that Prisma cannot describe: nobody follows themselves.
+model Follow {
+  followerId String
+  follower   User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followedId String
+  followed   User     @relation("followed", fields: [followedId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([followerId, followedId])
+  @@index([followedId])
 }
 
 model Post {

@@ -28,8 +28,9 @@ export function authenticate(db: Db, tokens: Tokens): RequestHandler {
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * A visitor changes nothing: every request that is not a read needs a sign-in, whatever its address (/api/auth is mounted before this). A new
- * endpoint is so protected before anyone thinks of it, and a visitor cannot learn which posts exist.
+ * A visitor changes nothing: every request that is not a read needs a sign-in, whatever its address
+ * (/api/auth is mounted before this). A new endpoint is so protected before anyone thinks of it, and
+ * a visitor cannot learn which posts exist.
  */
 export const signInToWrite: RequestHandler = (req, res, next) => {
   if (!READS.has(req.method) && viewer(res) === null) throw unauthenticated();

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import type { LikeState } from '../types';
+import type { FollowState, LikeState } from '../types';
 import { api } from '../api/endpoints';
 import { useViewer } from '../context/AppContext';
 import { useLoad } from '../hooks/useLoad';
@@ -7,6 +7,7 @@ import { usePostPages } from '../hooks/usePostPages';
 import { Link } from '../router/Link';
 import { useRouter } from '../router/useRouter';
 import { BackToFeedLink } from '../components/BackToFeedLink';
+import { FollowButton } from '../components/FollowButton';
 import { Avatar } from '../components/Avatar';
 import { PostCard } from '../components/PostCard';
 import { PostList } from '../components/PostList';
@@ -75,7 +76,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
     );
   }
 
-  const { user: shownUser, stats } = profile.state.data;
+  const { user: shownUser, stats, isFollowedByCurrentUser } = profile.state.data;
 
   const isOwnProfile = viewer?.id === shownUser.id;
 
@@ -87,6 +88,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
       profile.update((d) => ({ ...d, stats: { ...d.stats, likesReceived: Math.max(0, d.stats.likesReceived + delta) } }));
     }
   };
+
+  const handleFollowChange = ({ followersCount, isFollowedByCurrentUser }: FollowState) =>
+    profile.update((d) => ({ ...d, stats: { ...d.stats, followersCount }, isFollowedByCurrentUser }));
 
   return (
     <div className="profile-page">
@@ -112,10 +116,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
 
         {shownUser.bio && <p className="profile-bio">{shownUser.bio}</p>}
 
-        {isOwnProfile && (
+        {isOwnProfile ? (
           <Link to="/settings" className="btn btn-secondary profile-settings-link">
             Settings
           </Link>
+        ) : (
+          <FollowButton key={shownUser.id} user={shownUser} isFollowed={isFollowedByCurrentUser} onChange={handleFollowChange} />
         )}
 
         {/* Stats Metrics Bar: counted by the server over all of the user's posts */}
@@ -127,6 +133,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
           <div className="profile-stat-item">
             <dt className="stat-label">Likes Received</dt>
             <dd className="stat-value">{stats.likesReceived}</dd>
+          </div>
+          <div className="profile-stat-item">
+            <dt className="stat-label">{stats.followersCount === 1 ? 'Follower' : 'Followers'}</dt>
+            <dd className="stat-value">{stats.followersCount}</dd>
+          </div>
+          <div className="profile-stat-item">
+            <dt className="stat-label">Following</dt>
+            <dd className="stat-value">{stats.followingCount}</dd>
           </div>
           <div className="profile-stat-item">
             <dt className="stat-label">Joined</dt>

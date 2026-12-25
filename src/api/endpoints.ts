@@ -5,12 +5,15 @@ import { request } from './client';
 import type {
   EnrichedComment,
   EnrichedPost,
+  FollowState,
   LikeState,
   Me,
   PostPage,
+  ProfileFields,
   Session,
   SignUpFields,
   TagList,
+  User,
   UserProfile,
 } from '../types';
 
@@ -30,10 +33,13 @@ export const api = {
   signUp: (fields: SignUpFields) => request<Session>('POST', '/auth/register', fields),
   signIn: (email: string, password: string) => request<Session>('POST', '/auth/login', { email, password }),
   getMe: () => request<Me>('GET', '/me'),
+  updateMe: (fields: ProfileFields) => request<Me>('PATCH', '/me', fields),
+  getSuggestions: () => request<{ users: User[] }>('GET', '/me/suggestions'),
   getTags: () => request<TagList>('GET', '/tags'),
 
   getPosts: (options: { tag?: string | null; cursor?: string | null }) =>
     request<PostPage>('GET', `/posts${query({ tag: options.tag, cursor: options.cursor })}`),
+  getFollowingPosts: (cursor?: string | null) => request<PostPage>('GET', `/feed${query({ cursor })}`),
   getPost: (id: string) => request<EnrichedPost>('GET', `/posts/${segment(id)}`),
   createPost: (content: string, tags: string[]) => request<EnrichedPost>('POST', '/posts', { content, tags }),
   updatePost: (id: string, changes: { content?: string; tags?: string[] }) =>
@@ -52,4 +58,7 @@ export const api = {
   getUser: (username: string) => request<UserProfile>('GET', `/users/${segment(username)}`),
   getUserPosts: (username: string, cursor?: string | null) =>
     request<PostPage>('GET', `/users/${segment(username)}/posts${query({ cursor })}`),
+
+  follow: (username: string) => request<FollowState>('PUT', `/users/${segment(username)}/follow`),
+  unfollow: (username: string) => request<FollowState>('DELETE', `/users/${segment(username)}/follow`),
 };

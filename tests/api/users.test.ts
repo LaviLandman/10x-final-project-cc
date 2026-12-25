@@ -17,13 +17,16 @@ after(async () => {
 test('profile: the user and stats counted from the rows', async () => {
   const reply = await t.api('GET', '/users/alex_ai');
   assert.equal(reply.status, 200);
-  assert.deepEqual(Object.keys(reply.body).sort(), ['stats', 'user']);
+  assert.deepEqual(Object.keys(reply.body).sort(), ['isFollowedByCurrentUser', 'stats', 'user']);
   assertUserShape(reply.body.user);
   const { id } = reply.body.user;
   assert.deepEqual(reply.body.stats, {
     postsCount: await t.db.post.count({ where: { authorId: id } }),
     likesReceived: await t.db.like.count({ where: { post: { authorId: id } } }),
+    followersCount: await t.db.follow.count({ where: { followedId: id } }),
+    followingCount: await t.db.follow.count({ where: { followerId: id } }),
   });
+  assert.equal(reply.body.isFollowedByCurrentUser, false);
 });
 
 test('the username is matched without regard to letter case', async () => {
