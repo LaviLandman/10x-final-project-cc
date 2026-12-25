@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { EnrichedPost } from '../types';
 import { api } from '../api/endpoints';
 import { useLoad } from '../hooks/useLoad';
@@ -34,6 +34,7 @@ export const FeedPage: React.FC = () => {
 
   const tags = useLoad('tags', api.getTags);
   const isPersonal = view === 'following';
+  const activeView = useRef<HTMLButtonElement>(null);
   const feed = usePostPages(isPersonal ? 'following' : `feed:${selectedTag ?? ''}`, (cursor) =>
     isPersonal ? api.getFollowingPosts(cursor) : api.getPosts({ tag: selectedTag, cursor }),
   );
@@ -58,6 +59,11 @@ export const FeedPage: React.FC = () => {
   const chooseView = (next: typeof view) => {
     feed.clearNew();
     setView(next);
+  };
+
+  const showFollowedPosts = () => {
+    activeView.current?.focus(); // The button that was clicked goes away
+    feed.retry();
   };
 
   const handleCreated = (post: EnrichedPost) => {
@@ -94,6 +100,7 @@ export const FeedPage: React.FC = () => {
             <button
               type="button"
               key={name}
+              ref={view === name ? activeView : undefined}
               aria-pressed={view === name}
               onClick={() => chooseView(name)}
               className={`feed-view ${view === name ? 'feed-view-active' : ''}`}
@@ -171,7 +178,7 @@ export const FeedPage: React.FC = () => {
         )}
         empty={
           isPersonal ? (
-            <EmptyFollowingFeed onFollowed={feed.retry} />
+            <EmptyFollowingFeed onShowPosts={showFollowedPosts} />
           ) : (
             <div className="card empty-state-card">
               <div className="empty-state-icon" aria-hidden="true">📡</div>

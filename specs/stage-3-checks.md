@@ -96,11 +96,17 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | :--- | :--- | :--- |
 | Migration | PASS | `npm run db:migrate` applied `20261226010000_follow`, which only adds a table. `prisma migrate diff` between the database and the schema: `No difference detected`. |
 | Type check, build, audit | PASS | No errors; `npm audit`: `found 0 vulnerabilities`. |
-| API tests | PASS | `tests 131`, `pass 131`, `fail 0`. The fingerprint of all rows of the older tables was the same before and after, and the tests compare the number of follows. |
+| API tests | PASS | `tests 132`, `pass 132`, `fail 0`. The fingerprint of all rows of the older tables was the same before and after, and the tests compare the number of follows. |
 | Profile editing (AC3-13) | PASS | API: the new name shows on the user's posts and comments; every wrong value is refused and changes nothing. In the app: an `http://` picture link shows the server's message; after `Save` the navigation bar shows the new initials at once; the name `<b>New</b>` shows as text. |
-| Follow (AC3-14) | PASS | API: a double follow, also at the same moment, leaves one row; following yourself is refused by the server and by the database. In the app: `Follow` in the empty feed loads that person's posts; `Following` on the profile unfollows, the count goes down by one, and the personal feed is empty again. |
+| Follow (AC3-14) | PASS | API: a double follow, also at the same moment, leaves one row; following yourself is refused by the server and by the database. In the app: `Follow` in the empty feed, then `Show their posts`, loads that person's posts; `Following` on the profile unfollows, the count goes down by one, and the personal feed is empty again. |
 | Personal feed (AC3-15) | PASS | API: 12 posts in pages of 10 and 2, newest first, without the reader's own posts. In the app: an empty feed shows the message and 3 people. A post published there shows in `Everyone`. |
 | Failed follow, double click | PASS | A failed request leaves `Follow` and shows the message. Two clicks during a slow answer end as one follow, and the button keeps the focus. |
 | Visitor | PASS | `Follow` opens the sign-in screen and signing up leads back to the profile. |
-| Widths | PASS | The profile, the feed, the empty personal feed and `/settings` at 320, 375, 768 and 1280px: nothing scrolls sideways; at 320 and 375px the new buttons, links and fields are at least 44x44px. |
+| Widths | PASS | The profile, the feed, the empty personal feed and `/settings` at 320, 375, 768 and 1280px, with a 32-character username of `m` too: nothing scrolls sideways, also not on a post with that user's comment; at 320 and 375px the new buttons, links and fields are at least 44x44px. |
 | Navigation test | PASS | `54 passed, 0 failed` and `console: 0 warnings, 0 errors` at the four sizes. |
+
+### Found and fixed in code review 1
+
+- A username of 32 wide letters made the feed and the profile scroll sideways on phones. The styles are older, but only sign-up lets a person choose such a name.
+- An unusable answer to `Save` on `/settings` blanked the page; it now shows the message.
+- `Saved.` could show over text typed after the click. A follow in the empty feed reloaded whatever list was shown when the answer came; the list now stays until `Show their posts`. Line breaks in a description show.

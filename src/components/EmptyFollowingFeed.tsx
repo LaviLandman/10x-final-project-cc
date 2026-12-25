@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { api } from '../api/endpoints';
 import { useLoad } from '../hooks/useLoad';
 import { Link } from '../router/Link';
 import { Avatar } from './Avatar';
 import { FollowButton } from './FollowButton';
 
-/** The personal feed without posts: a message and up to 3 people to follow (specs/stage-3.md section 4.7). */
-export const EmptyFollowingFeed: React.FC<{ onFollowed: () => void }> = ({ onFollowed }) => {
+/**
+ * The personal feed without posts: a message and up to 3 people to follow (specs/stage-3.md section 4.7).
+ * The list stays after a follow, so several people can be followed; `onShowPosts` then loads the feed.
+ */
+export const EmptyFollowingFeed: React.FC<{ onShowPosts: () => void }> = ({ onShowPosts }) => {
+  const [followed, setFollowed] = useState<readonly string[]>([]);
   const { state, retry } = useLoad('suggestions', api.getSuggestions);
   const users = state.status === 'ready' ? state.data.users : [];
 
@@ -28,10 +32,21 @@ export const EmptyFollowingFeed: React.FC<{ onFollowed: () => void }> = ({ onFol
                   <span className="suggestion-username">@{user.username}</span>
                 </span>
               </Link>
-              <FollowButton user={user} isFollowed={false} onChange={onFollowed} />
+              <FollowButton
+                user={user}
+                isFollowed={followed.includes(user.id)}
+                onChange={({ isFollowedByCurrentUser }) =>
+                  setFollowed((ids) => (isFollowedByCurrentUser ? [...ids, user.id] : ids.filter((id) => id !== user.id)))
+                }
+              />
             </li>
           ))}
         </ul>
+      )}
+      {followed.length > 0 && (
+        <button type="button" onClick={onShowPosts} className="btn btn-primary">
+          Show their posts
+        </button>
       )}
       {state.status === 'error' && (
         <p className="form-error" role="alert">

@@ -123,7 +123,8 @@ describe('a post or comment deleted at the same moment: 404, not logged (section
   const gone = (code: string) => () =>
     Promise.reject(new Prisma.PrismaClientKnownRequestError('gone', { code, clientVersion: Prisma.prismaVersion.client }));
   const db = {
-    user: { findUnique: async () => me },
+    user: { findUnique: async ({ where }: { where: { username?: string } }) => (where.username ? { ...me, id: 'u-other' } : me), update: gone('P2025') },
+    follow: { createMany: gone('P2003') },
     post: { findUnique: async () => ({ authorId: me.id }), update: gone('P2025'), delete: gone('P2025') },
     comment: { findUnique: async () => ({ authorId: me.id, post: { authorId: me.id } }), create: gone('P2003'), delete: gone('P2025') },
     like: { createMany: gone('P2003') },
@@ -145,6 +146,15 @@ describe('a post or comment deleted at the same moment: 404, not logged (section
     assertError(await app.api('DELETE', '/posts/%ZZ/like', undefined, token), 404, 'NOT_FOUND', 'Post not found.');
     assertError(await app.api('DELETE', '/comments/%ZZ', undefined, token), 404, 'NOT_FOUND', 'Comment not found.');
     assertError(await app.api('DELETE', '/comments/bad_id', undefined, token), 404, 'NOT_FOUND', 'Comment not found.');
+  });
+
+  test('a follow of a user deleted in the meantime is 404; a profile edit of a deleted user is 401', async () => {
+    const token = await signedIn();
+    const lines = await captureErrors(async () => {
+      assertError(await app.api('PUT', '/users/other/follow', undefined, token), 404, 'NOT_FOUND', 'User not found.');
+      assertError(await app.api('PATCH', '/me', { bio: 'x' }, token), 401, 'INVALID_TOKEN');
+    });
+    assert.deepEqual(lines, []);
   });
 
   test('like, comment, comment delete, post edit and post delete answer 404', async () => {

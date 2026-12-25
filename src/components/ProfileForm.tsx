@@ -14,11 +14,13 @@ export const ProfileForm: React.FC = () => {
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
+  const changedSinceSubmit = useRef(false);
   const bioId = useId();
 
-  /** Any change takes "Saved." away. */
+  /** Any change takes "Saved." away, also one typed while the answer is on its way. */
   const change = (set: (value: string) => void) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     set(e.target.value);
+    changedSinceSubmit.current = true;
     setStatus((s) => (s === 'saved' ? 'idle' : s));
   };
 
@@ -26,11 +28,12 @@ export const ProfileForm: React.FC = () => {
     e.preventDefault();
     if (busy.current) return;
     busy.current = true;
+    changedSinceSubmit.current = false;
     setStatus('saving');
     setError(null);
     try {
       updateMe(await api.updateMe({ displayName, bio, avatarUrl: avatarUrl.trim() || null }));
-      setStatus('saved');
+      setStatus(changedSinceSubmit.current ? 'idle' : 'saved');
     } catch (err) {
       setError(asApiError(err).message);
       setStatus('idle');

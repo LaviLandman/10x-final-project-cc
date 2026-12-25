@@ -332,6 +332,8 @@
 .post-author-username {
   font-size: 0.825rem;
   color: var(--text-muted);
+  min-width: 0;
+  overflow-wrap: anywhere; /* 32 characters without a space */
 }
 
 .post-meta-sub {

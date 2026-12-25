@@ -79,7 +79,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     navigate('/');
   }, [navigate]);
 
-  const updateMe = useCallback((me: Me) => update(() => me), [update]);
+  const updateMe = useCallback(
+    (me: Me) => {
+      if (!isUsableUser(me)) throw unusable();
+      update(() => me);
+    },
+    [update],
+  );
 
   useEffect(() => {
     setSessionEndedHandler(() => {

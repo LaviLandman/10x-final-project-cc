@@ -72,6 +72,8 @@
   font-size: 0.95rem;
   color: var(--text-muted);
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere; /* 32 characters without a space */
 }
 
 .profile-role-pill {
@@ -88,6 +90,7 @@
   font-size: 1rem;
   line-height: 1.6;
   color: var(--text-secondary);
+  white-space: pre-line;
   overflow-wrap: break-word;
   word-break: break-word;
 }
