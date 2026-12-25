@@ -19,7 +19,7 @@ const VISIBLE_TAGS_WIDE = 5;
 export const FeedPage: React.FC = () => {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [showAllTags, setShowAllTags] = useState(false);
-  // The post just published, until its fade ends: a later tag filter must not play it again.
+  // The post just published, until its fade ends or the tag filter changes: a filter must not play it.
   const [newPostId, setNewPostId] = useState<string | null>(null);
   const isPhone = useMediaQuery('(max-width: 640px)');
   const visibleTags = isPhone ? VISIBLE_TAGS_PHONE : VISIBLE_TAGS_WIDE;
@@ -37,6 +37,11 @@ export const FeedPage: React.FC = () => {
     if (chosen) shownTags = [...shownTags, chosen];
   }
   const hiddenCount = tagList.length - shownTags.length;
+
+  const chooseTag = (tag: string | null) => {
+    setNewPostId(null);
+    setSelectedTag(tag);
+  };
 
   const handleCreated = (post: EnrichedPost) => {
     if (!selectedTag || post.tags.includes(selectedTag)) {
@@ -71,7 +76,7 @@ export const FeedPage: React.FC = () => {
           <button
             type="button"
             aria-pressed={selectedTag === null}
-            onClick={() => setSelectedTag(null)}
+            onClick={() => chooseTag(null)}
             className={`filter-chip ${selectedTag === null ? 'filter-chip-active' : ''}`}
           >
             All Pulses{total === null ? '' : ` (${total})`}
@@ -83,7 +88,7 @@ export const FeedPage: React.FC = () => {
               type="button"
               key={tag.name}
               aria-pressed={selectedTag === tag.name}
-              onClick={() => setSelectedTag(selectedTag === tag.name ? null : tag.name)}
+              onClick={() => chooseTag(selectedTag === tag.name ? null : tag.name)}
               className={`filter-chip ${selectedTag === tag.name ? 'filter-chip-active' : ''}`}
               title={`#${tag.name}`}
             >
@@ -138,7 +143,7 @@ export const FeedPage: React.FC = () => {
                 : 'The community feed is currently clear. Be the first to publish a post!'}
             </p>
             {selectedTag && (
-              <button type="button" onClick={() => setSelectedTag(null)} className="btn btn-secondary">
+              <button type="button" onClick={() => chooseTag(null)} className="btn btn-secondary">
                 Clear filter
               </button>
             )}

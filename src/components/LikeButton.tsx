@@ -10,10 +10,13 @@ interface LikeButtonProps {
 
 /** The like button with its optimistic count and the "not saved" line (specs/stage-2.md section 4.7). */
 export const LikeButton: React.FC<LikeButtonProps> = ({ post, onChange }) => {
-  const { toggle, failed } = useLike(post.id, post, onChange);
-  // True after the user's own like: only then the heart moves, not on a post that was liked already
-  // (specs/ui-polish.md section 4).
+  // True after the user's own like, until the post shows as not liked: only then the heart moves, not on
+  // a post that was liked already or when a late answer arrives (specs/ui-polish.md section 4).
   const [justLiked, setJustLiked] = useState(false);
+  const { toggle, failed } = useLike(post.id, post, (state) => {
+    if (!state.isLikedByCurrentUser) setJustLiked(false);
+    onChange(state);
+  });
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
