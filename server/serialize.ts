@@ -1,6 +1,10 @@
-// Response shapes of specs/stage-2.md section 4.3. Only these fields leave the server.
+// Response shapes of specs/stage-2.md section 4.3 and specs/stage-3.md section 4.4. Only these fields leave the server.
 
 import type { Prisma, User } from '../prisma/generated/client.ts';
+
+/** A user as the database client returns it: without the private fields (server/db.ts). */
+export type PublicUser = Omit<User, 'email' | 'passwordHash' | 'googleSub'>;
+export type MeRow = PublicUser & Pick<User, 'email'>;
 
 export interface UserBody {
   id: string;
@@ -10,6 +14,11 @@ export interface UserBody {
   avatarUrl: string | null;
   role: string;
   joinedAt: string;
+}
+
+/** The signed-in user's own account: the only answer with an email. */
+export interface MeBody extends UserBody {
+  email: string | null;
 }
 
 export interface PostBody {
@@ -32,7 +41,7 @@ export interface CommentBody {
   author: UserBody;
 }
 
-export function toUser(user: User): UserBody {
+export function toUser(user: PublicUser): UserBody {
   return {
     id: user.id,
     username: user.username,
@@ -42,6 +51,10 @@ export function toUser(user: User): UserBody {
     role: user.role,
     joinedAt: user.joinedAt.toISOString().slice(0, 10), // a date: 2026-03-01
   };
+}
+
+export function toMe(user: MeRow): MeBody {
+  return { ...toUser(user), email: user.email };
 }
 
 /**
@@ -56,7 +69,9 @@ export function postInclude(currentUserId: string) {
   } satisfies Prisma.PostInclude;
 }
 
-export type PostRow = Prisma.PostGetPayload<{ include: ReturnType<typeof postInclude> }>;
+type WithAuthor<Row extends { author: unknown }> = Omit<Row, 'author'> & { author: PublicUser };
+
+export type PostRow = WithAuthor<Prisma.PostGetPayload<{ include: ReturnType<typeof postInclude> }>>;
 
 export function toPost(post: PostRow): PostBody {
   return {
@@ -72,7 +87,7 @@ export function toPost(post: PostRow): PostBody {
   };
 }
 
-export type CommentRow = Prisma.CommentGetPayload<{ include: { author: true } }>;
+export type CommentRow = WithAuthor<Prisma.CommentGetPayload<{ include: { author: true } }>>;
 
 export function toComment(comment: CommentRow): CommentBody {
   return {

@@ -1,12 +1,13 @@
-// GET /api/health, GET /api/me, GET /api/tags (specs/stage-2.md section 4.3).
+// GET /api/health and GET /api/tags (specs/stage-2.md section 4.3), GET /api/me (specs/stage-3.md section 4.4).
 
 import { Router } from 'express';
+import type { CurrentUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
-import { MESSAGES, logError } from '../errors.ts';
-import type { User } from '../../prisma/generated/client.ts';
-import { NEWEST_FIRST, toUser } from '../serialize.ts';
+import { invalidToken, MESSAGES, logError } from '../errors.ts';
+import { NEWEST_FIRST, toMe } from '../serialize.ts';
 
-export function metaRouter(db: Db, currentUser: () => Promise<User>): Router {
+/** Mounted before the token check: a bad token does not matter here (specs/stage-3.md section 4.5). */
+export function healthRouter(db: Db): Router {
   const router = Router();
 
   router.get('/health', async (req, res) => {
@@ -20,8 +21,17 @@ export function metaRouter(db: Db, currentUser: () => Promise<User>): Router {
     }
   });
 
+  return router;
+}
+
+export function metaRouter(db: Db, currentUser: CurrentUser): Router {
+  const router = Router();
+
   router.get('/me', async (_req, res) => {
-    res.json(toUser(await currentUser()));
+    const { id } = await currentUser(res);
+    const me = await db.user.findUnique({ where: { id }, omit: { email: false } });
+    if (!me) throw invalidToken(); // deleted in the meantime
+    res.json(toMe(me));
   });
 
   // Every tag in use with its number of posts, ordered by the newest post that has it

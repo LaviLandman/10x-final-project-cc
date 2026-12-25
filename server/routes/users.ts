@@ -1,18 +1,18 @@
 // GET /api/users/:username and GET /api/users/:username/posts (specs/stage-2.md section 4.3).
 
 import { Router } from 'express';
+import type { CurrentUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
 import { MESSAGES, notFound } from '../errors.ts';
-import type { User } from '../../prisma/generated/client.ts';
 import { readPostPage } from '../pages.ts';
-import { toUser } from '../serialize.ts';
+import { toUser, type PublicUser } from '../serialize.ts';
 import { normalizeUsername, readCursor, readLimit } from '../validate.ts';
 
-export function usersRouter(db: Db, currentUser: () => Promise<User>): Router {
+export function usersRouter(db: Db, currentUser: CurrentUser): Router {
   const router = Router();
 
   /** The user, matched without regard to letter case; 404 when the name cannot exist or is unknown. */
-  async function findUser(param: string): Promise<User> {
+  async function findUser(param: string): Promise<PublicUser> {
     const username = normalizeUsername(param);
     if (!username) throw notFound(MESSAGES.userNotFound);
     const user = await db.user.findUnique({ where: { username } });
@@ -32,7 +32,7 @@ export function usersRouter(db: Db, currentUser: () => Promise<User>): Router {
     const user = await findUser(req.params.username);
     const limit = readLimit(req.query.limit);
     const cursor = readCursor(req.query.cursor);
-    const me = await currentUser();
+    const me = await currentUser(res);
     res.json(await readPostPage(db, { authorId: user.id }, limit, cursor, me.id));
   });
 

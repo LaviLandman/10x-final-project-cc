@@ -1,8 +1,9 @@
-// Shared setup for the API tests (specs/stage-2.md section 4.10).
+// Shared setup for the API tests (specs/stage-2.md section 4.10 and specs/stage-3.md section 4.11).
 // Each test file starts the app in its own process on a free 127.0.0.1 port, uses the database in
 // DATABASE_URL, and deletes exactly the rows it created, also when a test fails.
 
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from '../../server/app.ts';
@@ -34,13 +35,40 @@ export interface TestContext {
   createPost: (content: string, tags?: string[]) => Promise<Reply>;
   /** Records a post id (created any other way) for cleanup. */
   track: (postId: string) => void;
+  /** Signs up a new made-up user through the API and records it for cleanup. */
+  signUp: (fields?: Partial<SignUpFields>) => Promise<TestUser>;
+  /** Records a user id (created any other way) for cleanup. */
+  trackUser: (userId: string) => void;
   /**
-   * Deletes the recorded posts (their comments and likes go with them), checks that the four table counts
+   * Deletes the recorded posts (their comments and likes go with them) and the recorded users with
+   * everything they made, checks that the four table counts
    * are back to what they were at the start (AC2-2), then closes the server and Prisma.
    */
   finish: () => Promise<void>;
   countsAtStart: Counts;
 }
+
+export interface SignUpFields {
+  email: string;
+  password: string;
+  username: string;
+  displayName: string;
+}
+
+/** A signed-up test user, with a request function that sends its token. */
+export interface TestUser extends SignUpFields {
+  id: string;
+  token: string;
+  api: Api;
+}
+
+/** Made-up sign-up fields that no other run uses. */
+export function newSignUp(): SignUpFields {
+  const username = `apitest_${randomBytes(6).toString('hex')}`;
+  return { email: `${username}@example.com`, password: randomBytes(12).toString('hex'), username, displayName: 'Api Test' };
+}
+
+export const bearer = (token: string): Record<string, string> => ({ Authorization: `Bearer ${token}` });
 
 /** Marks every post the tests create, so a person can recognize one if a run is ever interrupted. */
 export const TEST_PREFIX = '[api-test]';
@@ -62,10 +90,13 @@ export interface Served {
   close: () => Promise<void>;
 }
 
+/** The key that signs the tokens of this test file: random, so the tests need no JWT_SECRET. */
+export const TEST_JWT_SECRET = randomBytes(32).toString('base64');
+
 /** Starts the app for the given database on a free 127.0.0.1 port. */
 export async function serve(db: Db): Promise<Served> {
   const server: Server = await new Promise((resolve, reject) => {
-    const s = createApp(db).listen(0, '127.0.0.1', (error?: Error) => (error ? reject(error) : resolve(s)));
+    const s = createApp(db, { jwtSecret: TEST_JWT_SECRET }).listen(0, '127.0.0.1', (error?: Error) => (error ? reject(error) : resolve(s)));
   });
   const { port } = server.address() as AddressInfo;
   const base = `http://127.0.0.1:${port}/api`;
@@ -115,9 +146,32 @@ export async function start(): Promise<TestContext> {
     return reply;
   };
 
+  const createdUsers = new Set<string>();
+
+  const signUp: TestContext['signUp'] = async (fields = {}) => {
+    const values = { ...newSignUp(), ...fields };
+    const reply = await api('POST', '/auth/register', values);
+    assert.equal(reply.status, 201, 'the test user could not sign up');
+    const { token, user } = reply.body as { token: string; user: { id: string } };
+    createdUsers.add(user.id);
+    return {
+      ...values,
+      id: user.id,
+      token,
+      api: (method, path, body, headers = {}) => api(method, path, body, { ...bearer(token), ...headers }),
+    };
+  };
+
   const finish = async (): Promise<void> => {
     try {
+      const users = [...createdUsers];
       if (created.size > 0) await db.post.deleteMany({ where: { id: { in: [...created] } } });
+      if (users.length > 0) {
+        await db.like.deleteMany({ where: { userId: { in: users } } });
+        await db.comment.deleteMany({ where: { authorId: { in: users } } });
+        await db.post.deleteMany({ where: { authorId: { in: users } } });
+        await db.user.deleteMany({ where: { id: { in: users } } });
+      }
       assert.deepEqual(await counts(db), countsAtStart, 'the four table counts changed during this test file');
     } finally {
       await close();
@@ -133,6 +187,8 @@ export async function start(): Promise<TestContext> {
     api,
     createPost,
     track: (postId) => created.add(postId),
+    signUp,
+    trackUser: (userId) => createdUsers.add(userId),
     finish,
     countsAtStart,
   };
@@ -155,6 +211,7 @@ export function assertNoInternals(reply: Reply): void {
 }
 
 export const USER_KEYS = ['avatarUrl', 'bio', 'displayName', 'id', 'joinedAt', 'role', 'username'];
+export const ME_KEYS = [...USER_KEYS, 'email'].sort();
 export const POST_KEYS = ['author', 'commentsCount', 'content', 'createdAt', 'id', 'isLikedByCurrentUser', 'likesCount', 'tags', 'updatedAt'];
 
 export const COMMENT_KEYS = ['author', 'content', 'createdAt', 'id', 'postId'];

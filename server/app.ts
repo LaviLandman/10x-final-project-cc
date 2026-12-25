@@ -1,14 +1,16 @@
-// Builds the Express app (specs/stage-2.md section 4.3). server/index.ts starts it; the API tests use it directly.
+// Builds the Express app (specs/stage-2.md section 4.3, specs/stage-3.md section 4.4). server/index.ts starts it; the API tests use it directly.
 
 import express, { type Express, type RequestHandler } from 'express';
 import type { Db } from './db.ts';
 import { ApiError, MESSAGES, errorHandler } from './errors.ts';
-import { currentUserLoader } from './currentUser.ts';
+import { authenticate, currentUserLoader } from './currentUser.ts';
+import { authRouter } from './routes/auth.ts';
 import { commentsRouter } from './routes/comments.ts';
 import { likesRouter } from './routes/likes.ts';
-import { metaRouter } from './routes/meta.ts';
+import { healthRouter, metaRouter } from './routes/meta.ts';
 import { postsRouter } from './routes/posts.ts';
 import { usersRouter } from './routes/users.ts';
+import { createTokens } from './tokens.ts';
 
 const BODY_LIMIT = '16kb';
 
@@ -38,17 +40,26 @@ const unknownAddress: RequestHandler = (_req, _res, next) => {
   next(new ApiError(404, 'NOT_FOUND', MESSAGES.unknownAddress));
 };
 
-export function createApp(db: Db): Express {
+export interface AppOptions {
+  /** Signs the sign-in tokens: JWT_SECRET, or a random key in the tests. */
+  jwtSecret: string;
+}
+
+export function createApp(db: Db, { jwtSecret }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
   app.set('query parser', 'simple'); // ?a=1&a=2 becomes an array, which the input checks refuse
 
+  const tokens = createTokens(jwtSecret);
   const currentUser = currentUserLoader(db);
 
   app.use(securityHeaders);
   app.use(requireJsonBody);
   app.use(express.json({ limit: BODY_LIMIT, strict: false })); // strict: false so `null` or `[]` get the clearer "must be an object" message
+  app.use('/api', healthRouter(db));
+  app.use('/api/auth', authRouter(db, tokens));
+  app.use('/api', authenticate(db, tokens)); // every address below refuses a bad token
   app.use('/api', metaRouter(db, currentUser));
   app.use('/api', postsRouter(db, currentUser));
   app.use('/api', usersRouter(db, currentUser));

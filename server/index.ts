@@ -1,8 +1,9 @@
 // Starts the API server on 127.0.0.1 only (specs/stage-2.md section 4.8).
-// Run it with `npm run dev:server` (it reads DATABASE_URL and PORT from .env).
+// Run it with `npm run dev:server` (it reads DATABASE_URL, JWT_SECRET and PORT from .env).
 
 import { createApp } from './app.ts';
 import { createDb } from './db.ts';
+import { JWT_SECRET_MIN } from './tokens.ts';
 
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 3001;
@@ -10,6 +11,12 @@ const DEFAULT_PORT = 3001;
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
   console.error('DATABASE_URL is not set. Create .env from .env.example and fill it in.');
+  process.exit(1);
+}
+
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret || jwtSecret.length < JWT_SECRET_MIN) {
+  console.error(`JWT_SECRET is not set or is shorter than ${JWT_SECRET_MIN} characters. .env.example shows how to make one.`);
   process.exit(1);
 }
 
@@ -21,7 +28,7 @@ if (!/^\d{1,5}$/.test(portText) || port < 1 || port > 65535) {
 }
 
 const db = createDb(connectionString);
-const app = createApp(db);
+const app = createApp(db, { jwtSecret });
 
 const server = app.listen(port, HOST, (error?: Error) => {
   if (error) {

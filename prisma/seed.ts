@@ -1,11 +1,13 @@
 // Loads the Stage 1 data into the database (specs/stage-2.md section 4.9).
 // Safe to run again: rows that already exist are skipped, and rows added through the app are kept.
-// Run it with `npm run db:seed` (it reads DATABASE_URL from .env).
+// Run it with `npm run db:seed` (it reads DATABASE_URL and SEED_USER_PASSWORD from .env).
 
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Prisma, PrismaClient } from './generated/client.ts';
+import { Prisma } from './generated/client.ts';
+import { createDb } from '../server/db.ts';
 import { isDatabaseUnavailable } from '../server/errors.ts';
+import { isValidPassword, PASSWORD_MAX, PASSWORD_MIN } from '../server/validate.ts';
 import { INITIAL_COMMENTS, INITIAL_LIKES, INITIAL_POSTS, INITIAL_USERS } from './seed-data.ts';
+import { setSeedPassword } from './seed-passwords.ts';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -29,7 +31,13 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+const seedPassword = process.env.SEED_USER_PASSWORD ?? '';
+if (seedPassword !== '' && !isValidPassword(seedPassword)) {
+  console.error(`SEED_USER_PASSWORD must be ${PASSWORD_MIN} to ${PASSWORD_MAX} characters, or empty.`);
+  process.exit(1);
+}
+
+const prisma = createDb(connectionString);
 
 async function main(): Promise<void> {
   // Parents before children, so every foreign key already exists. skipDuplicates makes each insert
@@ -79,6 +87,10 @@ async function main(): Promise<void> {
     })),
     skipDuplicates: true,
   });
+
+  const skipped = await setSeedPassword(prisma, INITIAL_USERS, seedPassword);
+  console.log(seedPassword === '' ? 'The seeded users cannot sign in (SEED_USER_PASSWORD is empty).' : 'The seeded users can sign in as <username>@example.com.');
+  if (skipped.length > 0) console.log(`Not these, someone else signed up with their address: ${skipped.join(', ')}.`);
 
   // One after another, on one connection: opening several connections at once through Neon's pooler
   // failed once in seven runs while testing ("Can't reach database server").

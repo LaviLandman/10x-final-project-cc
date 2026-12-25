@@ -2,7 +2,7 @@
 
 DevPulse is a focused social network for AI practitioners, software engineers, and indie builders. Members share project milestones, benchmark findings, and architecture discussions, and react through likes and comments.
 
-This repository is the 10x course final project. **Stage 2: Backend and Database** is complete, with small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). **Stage 3: Authentication and Permissions** is in progress ([`specs/stage-3.md`](specs/stage-3.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). There is no sign-in yet: every request acts as the seeded user `alex_ai`.
+This repository is the 10x course final project. **Stage 2: Backend and Database** is complete, with small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). **Stage 3: Authentication and Permissions** is in progress ([`specs/stage-3.md`](specs/stage-3.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). The server has sign-up and sign-in; the screens for them come next. Until then, a request without a sign-in acts as the seeded user `alex_ai`.
 
 ## Highlights
 
@@ -27,11 +27,15 @@ This repository is the 10x course final project. **Stage 2: Backend and Database
 │   ├── stage-2.md                # Data model, API contract, acceptance criteria
 │   ├── stage-2-checks.md         # Stage 2 checklist results
 │   ├── stage-3.md                # Accounts, permissions, Follow (in progress)
+│   ├── stage-3-checks.md         # Stage 3 checklist results (in progress)
 │   ├── ui-polish.md              # Screen changes after Stage 2
 │   └── ui-polish-checks.md       # Their checklist results
 ├── server/                       # The API server (Express)
 │   ├── app.ts                    # The Express app
 │   ├── index.ts                  # Starts it on 127.0.0.1
+│   ├── currentUser.ts            # The token check on every request
+│   ├── tokens.ts                 # Makes and checks the sign-in token (JWT)
+│   ├── passwords.ts              # Password hashes (Argon2id)
 │   ├── routes/                   # The endpoints
 │   ├── validate.ts               # The input checks
 │   └── errors.ts                 # The error answers
@@ -39,7 +43,8 @@ This repository is the 10x course final project. **Stage 2: Backend and Database
 │   ├── schema.prisma             # The data model
 │   ├── migrations/               # The SQL migrations
 │   ├── seed.ts                   # Loads the seed data
-│   └── seed-data.ts              # All seed data, in one place
+│   ├── seed-data.ts              # All seed data, in one place
+│   └── seed-passwords.ts         # Sign-in for the seeded users
 ├── tests/
 │   ├── api/                      # API tests (node --test)
 │   └── navigation-headed.sh      # Click-through navigation test (agent-browser)
@@ -72,8 +77,10 @@ Stack: React 19, TypeScript 7, Vite 8, Express 5, Prisma 7. Exact versions are p
 git clone https://github.com/LaviLandman/10x-final-project-cc.git
 cd 10x-final-project-cc
 npm ci                                  # install the exact locked dependencies (also generates the Prisma client)
-test -f .env || cp .env.example .env    # then write Neon's two connection strings into .env:
-                                        # DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED (direct)
+test -f .env || cp .env.example .env    # then write into .env:
+                                        # DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED (direct) from Neon,
+                                        # JWT_SECRET (.env.example has the command that prints one), and,
+                                        # optionally, SEED_USER_PASSWORD (lets you sign in as the seeded users)
 npm run db:migrate                      # create the tables
 npm run db:seed                         # load the seed data (safe to run again)
 ```
@@ -85,7 +92,9 @@ npm run dev:server   # the API server on http://127.0.0.1:3001 (restarts on code
 npm run dev          # the app on http://localhost:3000 (/api goes to the API server)
 ```
 
-Never commit `.env`: it holds the database password, and the repository is public.
+The API server does not start without a `JWT_SECRET` of at least 32 characters. On a system without a ready-made `argon2` binary, such as an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
+
+Never commit `.env`: it holds the database password and the key that signs the sign-ins, and the repository is public.
 
 Other commands:
 

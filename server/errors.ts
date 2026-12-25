@@ -1,4 +1,4 @@
-// Error answers of the API (specs/stage-2.md sections 4.3 and 4.4).
+// Error answers of the API (specs/stage-2.md sections 4.3 and 4.4, specs/stage-3.md sections 4.3 to 4.5).
 // An error body never contains the connection string, database or Prisma error text, SQL, file paths or stacks.
 
 import type { ErrorRequestHandler, Request } from 'express';
@@ -9,6 +9,10 @@ export type ErrorCode =
   | 'INVALID_JSON'
   | 'NOT_FOUND'
   | 'FORBIDDEN'
+  | 'INVALID_TOKEN'
+  | 'INVALID_CREDENTIALS'
+  | 'EMAIL_TAKEN'
+  | 'USERNAME_TAKEN'
   | 'PAYLOAD_TOO_LARGE'
   | 'UNSUPPORTED_MEDIA_TYPE'
   | 'SERVICE_UNAVAILABLE'
@@ -38,11 +42,16 @@ export const MESSAGES = {
   postNotFound: 'Post not found.',
   commentNotFound: 'Comment not found.',
   userNotFound: 'User not found.',
+  invalidToken: 'Your session has ended. Please sign in again.',
+  invalidCredentials: 'Email or password is wrong.',
+  emailTaken: 'This email is already registered. Sign in instead.',
+  usernameTaken: 'This username is taken.',
 } as const;
 
 export const validationError = (message: string): ApiError => new ApiError(400, 'VALIDATION_ERROR', message);
 export const notFound = (message: string): ApiError => new ApiError(404, 'NOT_FOUND', message);
 export const forbidden = (): ApiError => new ApiError(403, 'FORBIDDEN', MESSAGES.forbidden);
+export const invalidToken = (): ApiError => new ApiError(401, 'INVALID_TOKEN', MESSAGES.invalidToken);
 
 // Prisma codes that mean the database could not be reached or did not answer in time.
 const UNAVAILABLE_CODES = new Set(['P1000', 'P1001', 'P1002', 'P1008', 'P1011', 'P1017', 'P2024']);
@@ -61,6 +70,11 @@ export function isDatabaseUnavailable(error: unknown): boolean {
 /** True for the Prisma error "the record to change was not found" (it was deleted in the meantime). */
 export function isRecordGone(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
+}
+
+/** True for the Prisma error "a unique key already has this value". */
+export function isDuplicate(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 /** True for the Prisma error "a foreign key points to nothing": the post was deleted in the meantime. */
@@ -120,6 +134,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     return;
   }
   if (error instanceof ApiError) {
+    if (error.code === 'INVALID_TOKEN') res.set('WWW-Authenticate', 'Bearer');
     send(res, error.status, error.code, error.message);
     return;
   }

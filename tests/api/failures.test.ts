@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { after, before, describe, mock, test } from 'node:test';
 import { Prisma } from '../../prisma/generated/client.ts';
 import { createDb, type Db } from '../../server/db.ts';
-import { assertError, serve, type Reply, type Served } from './helpers.ts';
+import { createTokens } from '../../server/tokens.ts';
+import { assertError, bearer, newSignUp, serve, TEST_JWT_SECRET, type Reply, type Served } from './helpers.ts';
 
 // Nothing listens on port 1, so every connection is refused at once (Prisma error P1001). No credentials.
 const UNREACHABLE = 'postgresql://127.0.0.1:1/devpulse';
@@ -47,6 +48,8 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
     const requests: [string, string, unknown?][] = [
       ['GET', '/health'],
       ['GET', '/me'],
+      ['POST', '/auth/register', newSignUp()],
+      ['POST', '/auth/login', { email: 'a@example.com', password: 'made-up-password' }],
       ['GET', '/tags'],
       ['GET', '/posts'],
       ['POST', '/posts', { content: 'hello' }],
@@ -68,6 +71,14 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
     });
     assert.equal(lines.length, requests.length);
     for (const line of lines) assert.match(line, /^\[api\] [A-Z]+ \/api\/[a-z_/0-9]+ -> 503 PrismaClientKnownRequestError P1001$/);
+  });
+
+  test('a valid token is 503, not 401, when its user cannot be read', async () => {
+    const token = await createTokens(TEST_JWT_SECRET).issue('u1');
+    const lines = await captureErrors(async () => {
+      assertError(await app.api('GET', '/posts', undefined, bearer(token)), 503, 'SERVICE_UNAVAILABLE', UNAVAILABLE_TEXT);
+    });
+    assert.deepEqual(lines, ['[api] GET /api/posts -> 503 PrismaClientKnownRequestError P1001']);
   });
 
   test('the log line has the method, address, class and Prisma code only: no host, URL or query', async () => {

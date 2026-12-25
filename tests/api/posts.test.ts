@@ -173,6 +173,7 @@ describe('POST /api/posts', () => {
       assertError(await t.api('POST', '/posts', { content }), 400, 'VALIDATION_ERROR', POST_TEXT);
     }
     assertError(await t.api('POST', '/posts', { tags: [] }), 400, 'VALIDATION_ERROR', POST_TEXT);
+    assertError(await t.api('POST', '/posts', { content: 'a\u0000b' }), 400, 'VALIDATION_ERROR', POST_TEXT);
   });
 
   test('tags checks', async () => {
