@@ -1,12 +1,12 @@
 // PUT and DELETE /api/posts/:id/like (specs/stage-2.md section 4.3). Both are idempotent.
 
 import { Router } from 'express';
-import type { CurrentUser } from '../currentUser.ts';
+import { signedInUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
 import { isParentGone, MESSAGES, notFound } from '../errors.ts';
 import { findPostAuthorId } from '../lookups.ts';
 
-export function likesRouter(db: Db, currentUser: CurrentUser): Router {
+export function likesRouter(db: Db): Router {
   const router = Router();
 
   /** likesCount is counted after the change, from the Like rows (section 4.2, "Counts"). */
@@ -15,7 +15,7 @@ export function likesRouter(db: Db, currentUser: CurrentUser): Router {
   router.put('/posts/:id/like', async (req, res) => {
     const postId = req.params.id;
     await findPostAuthorId(db, postId);
-    const me = await currentUser(res);
+    const me = signedInUser(res);
     try {
       // skipDuplicates: the database skips a like that already exists (INSERT ... ON CONFLICT DO NOTHING),
       // so two likes at the same moment both succeed and leave one row.
@@ -30,7 +30,7 @@ export function likesRouter(db: Db, currentUser: CurrentUser): Router {
   router.delete('/posts/:id/like', async (req, res) => {
     const postId = req.params.id;
     await findPostAuthorId(db, postId);
-    const me = await currentUser(res);
+    const me = signedInUser(res);
     await db.like.deleteMany({ where: { userId: me.id, postId } });
     res.json({ likesCount: await countLikes(postId), isLikedByCurrentUser: false });
   });

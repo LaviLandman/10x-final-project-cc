@@ -16,7 +16,6 @@ after(async () => {
 });
 
 const COMMENT_TEXT = 'Comment text must be 1 to 1000 characters.';
-const FORBIDDEN_TEXT = 'You can only change your own posts and comments.';
 
 async function testPost(label: string): Promise<string> {
   const reply = await t.createPost(`${TEST_PREFIX} ${label}`);
@@ -144,10 +143,12 @@ describe('DELETE /api/comments/:id', () => {
     assert.equal((await t.api('GET', `/posts/${postId}`)).body.commentsCount, 0);
   });
 
-  test('another user\'s comment is 403 and still exists (AC2-9)', async () => {
-    const postId = await testPost('others comment');
+  test('another user\'s comment on their own post is 403 and still exists (AC2-9)', async () => {
+    const post = await t.db.post.create({ data: { authorId: t.otherUserId, content: `${TEST_PREFIX} others post` } });
+    const postId = post.id;
+    t.track(postId);
     const theirs = await t.db.comment.create({ data: { postId, authorId: t.otherUserId, content: `${TEST_PREFIX} theirs` } });
-    assertError(await t.api('DELETE', `/comments/${theirs.id}`), 403, 'FORBIDDEN', FORBIDDEN_TEXT);
+    assertError(await t.api('DELETE', `/comments/${theirs.id}`), 403, 'FORBIDDEN', 'You can only delete your own comments and comments on your own posts.');
     assert.ok(await t.db.comment.findUnique({ where: { id: theirs.id } }));
   });
 

@@ -6,9 +6,9 @@
 #      browser window really has that size (window.innerWidth and innerHeight).
 #      Before any size: the API answers through the page's address ($BASE_URL/api/health), and
 #      the seeded posts the chain clicks (p1 to p4) are on the first feed page.
-#   1. A 16-step click chain through Feed, Post and Profile screens, every profile included.
+#   1. A 16-step click chain through the Feed, Post, Profile and sign-in screens.
 #   2. 12 x browser Back, then 12 x Forward, along the whole chain.
-#   3. 8 direct links (5 real screens, 3 Not Found cases), each opened and then refreshed;
+#   3. 11 direct links (8 real screens, every profile of the chain included, and 3 Not Found cases), each opened and then refreshed;
 #      a marker is set after the open, so the step proves the refresh really reloaded.
 #   4. Console: 0 warnings and 0 errors for the whole run.
 # Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
@@ -23,13 +23,14 @@
 #
 # Needs: `agent-browser` on PATH, the API server running (`npm run dev:server`) on a database with
 # the seed data (`npm run db:seed`), and the dev server running (`npm run dev`), or the production
-# build served by `npm run preview` (then set BASE_URL=http://localhost:4173). The test only reads:
-# it creates, changes and deletes nothing.
+# build served by `npm run preview` (then set BASE_URL=http://localhost:4173). The test is a visitor:
+# it does not sign in, and it creates, changes and deletes nothing.
 #
 # Usage (from any folder):
 #   tests/navigation-headed.sh                        # 1280x800, 768x1024 and 375x667, visible window
 #   HEADED=0 tests/navigation-headed.sh               # same test, no window
 #   SIZES="320x700" tests/navigation-headed.sh        # other sizes, space separated
+#   SESSION=nav-phone SIZES=375x667 HEADED=0 tests/navigation-headed.sh   # own browser session, so sizes can run in parallel
 #   RECORD=artifacts/nav.webm tests/navigation-headed.sh   # also save a video
 #   BASE_URL=http://localhost:3000 tests/navigation-headed.sh
 #   BASE_URL=http://localhost:4173 tests/navigation-headed.sh   # production build (npm run preview)
@@ -43,7 +44,7 @@ SIZES="${SIZES:-1280x800 768x1024 375x667}"
 HEADED="${HEADED:-1}"
 RECORD="${RECORD:-}"
 PAUSE="${PAUSE:-1}"
-SESSION="devpulse-nav"
+SESSION="${SESSION:-devpulse-nav}"
 
 pass=0
 fail=0
@@ -144,6 +145,8 @@ h1_for() {
     /posts/nope) echo "Post Not Found" ;;
     /profile/nobody) echo "User Not Found" ;;
     /no-such-page) echo "Page Not Found" ;;
+    /auth/login) echo "Sign in" ;;
+    /auth/register) echo "Create an account" ;;
     *) echo "(no expected h1 for $1)" ;;
   esac
 }
@@ -242,27 +245,27 @@ for size in "${SIZE_LIST[@]}"; do
   click 'a.comment-author-link[href="/profile/elena_dev"]';             check "08 comment author -> /profile/elena_dev" "/profile/elena_dev" 1
   click 'a.post-body-link[href="/posts/p2"]';                           check "09 post on profile -> /posts/p2" "/posts/p2" 1
   click 'a.post-author-link[href="/profile/elena_dev"]';                check "10 post author -> /profile/elena_dev" "/profile/elena_dev" 1
-  click 'nav a[href="/profile/alex_ai"]';                              check "11 Navbar badge -> /profile/alex_ai" "/profile/alex_ai" 1
-  click 'a.back-btn';                                                  check "12 Back to Feed -> Feed" "/" 1
+  click 'nav a[href^="/auth/login"]';                                  check "11 Sign in link -> /auth/login" "/auth/login" 1
+  click 'nav a.nav-link[href="/"]';                                    check "12 Feed link -> Feed" "/" 1
   click 'a.post-author-link[href="/profile/b_montgomery_wellington"]';  check "13 author link -> long-name profile" "/profile/b_montgomery_wellington" 1
   click 'a.brand-logo';                                                check "14 logo -> Feed" "/" 1
   click 'nav a.nav-link[href="/"]';                                    check "15 Feed link on Feed -> Feed (no new history entry)" "/" 1
   click 'a.post-body-link[href="/posts/p3"]';                           check "16 post text -> /posts/p3 (0 comments)" "/posts/p3" 1
 
   echo "== $size: 12 x Back, then 12 x Forward =="
-  # The chain leaves 13 history entries: / p4 sara / p1 elena p2 elena alex / long-name / p3
+  # The chain leaves 13 history entries: / p4 sara / p1 elena p2 elena sign-in / long-name / p3
   # (step 06's Back and step 07's click replace the first /posts/p1 entry, and step 15's link to
   # the screen already shown replaces its entry instead of adding one). 12 x Back walks
   # from p3 to the first Feed, so it covers Back from Sara's profile to /posts/p4.
-  back_paths=(/ /profile/b_montgomery_wellington / /profile/alex_ai /profile/elena_dev /posts/p2 /profile/elena_dev
+  back_paths=(/ /profile/b_montgomery_wellington / /auth/login /profile/elena_dev /posts/p2 /profile/elena_dev
               /posts/p1 / /profile/sara_codes /posts/p4 /)
   for i in {0..11}; do ab back >/dev/null; check "Back $((i + 1))" "${back_paths[$i]}" 1; done
   forward_paths=(/posts/p4 /profile/sara_codes / /posts/p1 /profile/elena_dev /posts/p2 /profile/elena_dev
-                 /profile/alex_ai / /profile/b_montgomery_wellington / /posts/p3)
+                 /auth/login / /profile/b_montgomery_wellington / /posts/p3)
   for i in {0..11}; do ab forward >/dev/null; check "Forward $((i + 1))" "${forward_paths[$i]}" 1; done
 
   echo "== $size: direct links + refresh =="
-  for p in /posts/p1 /posts/p3 /posts/p4 /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page; do
+  for p in /posts/p1 /posts/p3 /posts/p4 /profile/alex_ai /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page /auth/login /auth/register; do
     ab open "$BASE_URL$p" >/dev/null
     # Set the marker after the open, so only a real refresh can remove it.
     ab eval "window.__navMarker = 1" >/dev/null

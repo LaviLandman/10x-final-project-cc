@@ -2,7 +2,7 @@
 
 DevPulse is a focused social network for AI practitioners, software engineers, and indie builders. Members share project milestones, benchmark findings, and architecture discussions, and react through likes and comments.
 
-This repository is the 10x course final project. **Stage 2: Backend and Database** is complete, with small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). **Stage 3: Authentication and Permissions** is in progress ([`specs/stage-3.md`](specs/stage-3.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). You can sign up, sign in and sign out. For now, a request without a sign-in still acts as the seeded user `alex_ai`; the permissions come next.
+This repository is the 10x course final project. **Stage 2: Backend and Database** is complete, with small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). **Stage 3: Authentication and Permissions** is in progress ([`specs/stage-3.md`](specs/stage-3.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). You can sign up, sign in and sign out. Without a sign-in you can read everything and change nothing.
 
 ## Highlights
 

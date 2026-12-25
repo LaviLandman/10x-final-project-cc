@@ -20,7 +20,7 @@ export async function readPostPage(
   filter: Prisma.PostWhereInput,
   limit: number,
   cursor: Cursor | undefined,
-  currentUserId: string,
+  viewerId: string | undefined,
 ): Promise<PostPage> {
   const after: Prisma.PostWhereInput = cursor
     ? {
@@ -34,7 +34,7 @@ export async function readPostPage(
     where: { AND: [filter, after] },
     orderBy: NEWEST_FIRST,
     take: limit + 1,
-    include: postInclude(currentUserId),
+    include: postInclude(viewerId),
   });
   const page = rows.slice(0, limit);
   const last = page.at(-1);

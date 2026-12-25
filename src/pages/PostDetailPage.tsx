@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { EnrichedComment, EnrichedPost } from '../types';
 import { api } from '../api/endpoints';
 import { asApiError } from '../api/client';
-import { useCurrentUser } from '../context/AppContext';
+import { useViewer } from '../context/AppContext';
 import { useLoad } from '../hooks/useLoad';
 import { Link } from '../router/Link';
 import { useRouter } from '../router/useRouter';
@@ -29,7 +29,7 @@ interface PostScreenData {
 type Mode = 'view' | 'edit' | 'confirm-delete';
 
 export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
-  const currentUser = useCurrentUser();
+  const viewer = useViewer();
   const { navigate } = useRouter();
   const { state, retry, update } = useLoad<PostScreenData>(`post:${postId}`, async () => {
     const [post, { comments }] = await Promise.all([api.getPost(postId), api.getComments(postId)]);
@@ -81,7 +81,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
   }
 
   const { post, comments } = state.data;
-  const isOwnPost = post.author.id === currentUser.id;
+  const isOwnPost = post.author.id === viewer?.id;
   const setPost = (change: (p: EnrichedPost) => EnrichedPost) => update((d) => ({ ...d, post: change(d.post) }));
 
   const handleDelete = async () => {
@@ -215,6 +215,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
       <CommentList
         postId={post.id}
         comments={comments}
+        isOwnPost={isOwnPost}
         onAdded={handleCommentAdded}
         onDeleted={handleCommentDeleted}
       />

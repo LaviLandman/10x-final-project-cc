@@ -433,6 +433,16 @@
   overflow-wrap: anywhere; /* a long name, or the address on the Not Found screens, must break */
 }
 
+/* The line that invites a visitor to sign in */
+.sign-in-invite {
+  color: var(--text-secondary);
+}
+
+.sign-in-invite a {
+  color: var(--accent-tag-text);
+  text-decoration: underline;
+}
+
 /* Back link (Post and Profile screens) */
 .back-nav-bar {
   display: flex;
@@ -530,6 +540,13 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+
+  .sign-in-invite a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .brand-logo {

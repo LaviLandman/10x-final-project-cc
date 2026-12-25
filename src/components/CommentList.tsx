@@ -1,23 +1,26 @@
 import React, { useState } from 'react';
 import type { EnrichedComment } from '../types';
-import { useCurrentUser } from '../context/AppContext';
+import { useViewer } from '../context/AppContext';
 import { api } from '../api/endpoints';
 import { asApiError } from '../api/client';
 import { CommentCard } from './CommentCard';
 import { SendIcon } from './Icons';
 import { Avatar } from './Avatar';
+import { SignInInvite } from './SignInInvite';
 
 const MAX_COMMENT_LENGTH = 1000;
 
 interface CommentListProps {
   postId: string;
   comments: EnrichedComment[];
+  /** On their own post a user may delete every comment (specs/stage-3.md section 4.6). */
+  isOwnPost: boolean;
   onAdded: (comment: EnrichedComment) => void;
   onDeleted: (commentId: string) => void;
 }
 
-export const CommentList: React.FC<CommentListProps> = ({ postId, comments, onAdded, onDeleted }) => {
-  const currentUser = useCurrentUser();
+export const CommentList: React.FC<CommentListProps> = ({ postId, comments, isOwnPost, onAdded, onDeleted }) => {
+  const viewer = useViewer();
   const [commentText, setCommentText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,29 +56,33 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments, onAd
       </div>
 
       {/* Interactive Reply Input */}
-      <form onSubmit={handleSubmit} className="comment-composer">
-        <Avatar user={currentUser} size="sm" decorative />
-        <div className="comment-input-wrapper">
-          <input
-            type="text"
-            value={commentText}
-            onChange={(e) => setCommentText(e.target.value)}
-            placeholder="Write a constructive reply..."
-            maxLength={MAX_COMMENT_LENGTH}
-            className="comment-input"
-            aria-label="Write a reply"
-            aria-describedby={error ? 'comment-error' : undefined}
-          />
-          <button
-            type="submit"
-            disabled={!commentText.trim() || sending}
-            className="btn btn-primary comment-submit-btn"
-            aria-label={sending ? 'Sending...' : 'Submit comment'}
-          >
-            <SendIcon size={14} />
-          </button>
-        </div>
-      </form>
+      {viewer ? (
+        <form onSubmit={handleSubmit} className="comment-composer">
+          <Avatar user={viewer} size="sm" decorative />
+          <div className="comment-input-wrapper">
+            <input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Write a constructive reply..."
+              maxLength={MAX_COMMENT_LENGTH}
+              className="comment-input"
+              aria-label="Write a reply"
+              aria-describedby={error ? 'comment-error' : undefined}
+            />
+            <button
+              type="submit"
+              disabled={!commentText.trim() || sending}
+              className="btn btn-primary comment-submit-btn"
+              aria-label={sending ? 'Sending...' : 'Submit comment'}
+            >
+              <SendIcon size={14} />
+            </button>
+          </div>
+        </form>
+      ) : (
+        <SignInInvite to="to reply" />
+      )}
       {error && (
         <p className="form-error" id="comment-error" role="alert">
           {error}
@@ -89,7 +96,7 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments, onAd
             <CommentCard
               key={comment.id}
               comment={comment}
-              canDelete={comment.author.id === currentUser.id}
+              canDelete={isOwnPost || comment.author.id === viewer?.id}
               onDeleted={onDeleted}
               isNew={comment.id === newCommentId}
             />

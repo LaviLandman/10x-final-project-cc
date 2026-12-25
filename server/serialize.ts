@@ -59,13 +59,14 @@ export function toMe(user: MeRow): MeBody {
 
 /**
  * What every post read loads in one query: the author, the like and comment counts (section 4.2, "Counts"),
- * and at most one like by the current user, which decides isLikedByCurrentUser.
+ * and at most one like by the signed-in user, which decides isLikedByCurrentUser. No user has an empty id,
+ * so a visitor (undefined) likes nothing.
  */
-export function postInclude(currentUserId: string) {
+export function postInclude(viewerId: string | undefined) {
   return {
     author: true,
     _count: { select: { likes: true, comments: true } },
-    likes: { where: { userId: currentUserId }, select: { id: true }, take: 1 },
+    likes: { where: { userId: viewerId ?? '' }, select: { id: true }, take: 1 },
   } satisfies Prisma.PostInclude;
 }
 

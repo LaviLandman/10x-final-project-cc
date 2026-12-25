@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'INVALID_JSON'
   | 'NOT_FOUND'
   | 'FORBIDDEN'
+  | 'UNAUTHENTICATED'
   | 'INVALID_TOKEN'
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_TAKEN'
@@ -39,9 +40,11 @@ export const MESSAGES = {
   unavailable: 'The server cannot reach the database. Please try again.',
   internal: 'Something went wrong. Please try again.',
   forbidden: 'You can only change your own posts and comments.',
+  forbiddenComment: 'You can only delete your own comments and comments on your own posts.',
   postNotFound: 'Post not found.',
   commentNotFound: 'Comment not found.',
   userNotFound: 'User not found.',
+  unauthenticated: 'Sign in to do this.',
   invalidToken: 'Your session has ended. Please sign in again.',
   invalidCredentials: 'Email or password is wrong.',
   emailTaken: 'This email is already registered. Sign in instead.',
@@ -50,7 +53,8 @@ export const MESSAGES = {
 
 export const validationError = (message: string): ApiError => new ApiError(400, 'VALIDATION_ERROR', message);
 export const notFound = (message: string): ApiError => new ApiError(404, 'NOT_FOUND', message);
-export const forbidden = (): ApiError => new ApiError(403, 'FORBIDDEN', MESSAGES.forbidden);
+export const forbidden = (message: string = MESSAGES.forbidden): ApiError => new ApiError(403, 'FORBIDDEN', message);
+export const unauthenticated = (): ApiError => new ApiError(401, 'UNAUTHENTICATED', MESSAGES.unauthenticated);
 export const invalidToken = (): ApiError => new ApiError(401, 'INVALID_TOKEN', MESSAGES.invalidToken);
 
 // Prisma codes that mean the database could not be reached or did not answer in time.
@@ -134,7 +138,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     return;
   }
   if (error instanceof ApiError) {
-    if (error.code === 'INVALID_TOKEN') res.set('WWW-Authenticate', 'Bearer');
+    if (error.code === 'UNAUTHENTICATED' || error.code === 'INVALID_TOKEN') res.set('WWW-Authenticate', 'Bearer');
     send(res, error.status, error.code, error.message);
     return;
   }

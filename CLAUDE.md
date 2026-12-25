@@ -4,7 +4,7 @@
 
 DevPulse is a small social network for people who build software and AI tools. Members post updates, like posts, comment, and look at each other's profiles.
 
-**Stage 2 is complete**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. Small UI changes after it are in `specs/ui-polish.md`. **Stage 3 is in progress** (`specs/stage-3.md`): sign-up and sign-in (also with Google), permissions, profile editing, Follow and a personal feed. Until the branch `feature/permissions` is merged, a request without a sign-in acts as the seeded user `alex_ai`. The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
+**Stage 2 is complete**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. Small UI changes after it are in `specs/ui-polish.md`. **Stage 3 is in progress** (`specs/stage-3.md`): sign-up and sign-in (also with Google), permissions, profile editing, Follow and a personal feed. A request without a sign-in is a visitor, who reads everything and changes nothing. The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
 
 ## How to run it
 
@@ -27,7 +27,8 @@ npm run typecheck # type check only: the frontend (tsconfig.json) and the Node c
 npm run build     # both type checks + production build into dist/
 npm run preview   # serve the production build on http://localhost:4173 (/api goes to the API server)
 tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser, npm run dev:server and npm run dev;
-                            # BASE_URL=http://localhost:4173 tests the production build from npm run preview)
+                            # BASE_URL=http://localhost:4173 tests the production build from npm run preview;
+                            # with a different SESSION=<name> each, sizes can run in parallel)
 ```
 
 The commands are described in `specs/stage-2.md` section 4.8. The app needs both servers, each in its own terminal: `npm run dev:server` and `npm run dev` (or `npm run preview`). Vite forwards every `/api` request to the API server on `127.0.0.1:3001`; with the API server stopped, the screens show `Could not reach the server.`

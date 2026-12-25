@@ -9,7 +9,7 @@ import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 interface CommentCardProps {
   comment: EnrichedComment;
-  /** True for the current user's own comment: only then Delete is offered. */
+  /** True for the user's own comment and on the user's own post: only then Delete is offered. */
   canDelete: boolean;
   onDeleted: (commentId: string) => void;
   /** True for the comment the user just sent: it fades in (specs/ui-polish.md section 4). */

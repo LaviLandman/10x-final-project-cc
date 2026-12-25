@@ -222,6 +222,8 @@ User text is stored as typed (trimmed) and shown by React as text, never as HTML
 
 ### 4.5 The current user
 
+**Replaced in Stage 3:** the sign-in token decides who the user is, and a visitor has no user ([`stage-3.md`](stage-3.md) section 4.5). What follows describes Stage 2.
+
 There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fixed in the server code, not sent by the browser. The server uses it to create posts, comments and likes, to decide `isLikedByCurrentUser`, and to allow edits and deletes only on that user's own posts and comments. The browser learns who it is from `GET /api/me`. In Stage 3 the session replaces this fixed value.
 
 ### 4.6 Pagination

@@ -19,10 +19,10 @@ test('profile: the user and stats counted from the rows', async () => {
   assert.equal(reply.status, 200);
   assert.deepEqual(Object.keys(reply.body).sort(), ['stats', 'user']);
   assertUserShape(reply.body.user);
-  assert.equal(reply.body.user.id, t.currentUserId);
+  const { id } = reply.body.user;
   assert.deepEqual(reply.body.stats, {
-    postsCount: await t.db.post.count({ where: { authorId: t.currentUserId } }),
-    likesReceived: await t.db.like.count({ where: { post: { authorId: t.currentUserId } } }),
+    postsCount: await t.db.post.count({ where: { authorId: id } }),
+    likesReceived: await t.db.like.count({ where: { post: { authorId: id } } }),
   });
 });
 

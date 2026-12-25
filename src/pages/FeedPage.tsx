@@ -4,9 +4,11 @@ import { api } from '../api/endpoints';
 import { useLoad } from '../hooks/useLoad';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePostPages } from '../hooks/usePostPages';
+import { useViewer } from '../context/AppContext';
 import { CreatePostForm } from '../components/CreatePostForm';
 import { PostCard } from '../components/PostCard';
 import { PostList } from '../components/PostList';
+import { SignInInvite } from '../components/SignInInvite';
 import { TagChipsSkeleton } from '../components/Skeletons';
 
 /**
@@ -17,6 +19,7 @@ const VISIBLE_TAGS_PHONE = 3;
 const VISIBLE_TAGS_WIDE = 5;
 
 export const FeedPage: React.FC = () => {
+  const viewer = useViewer();
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [showAllTags, setShowAllTags] = useState(false);
   const isPhone = useMediaQuery('(max-width: 640px)');
@@ -64,7 +67,7 @@ export const FeedPage: React.FC = () => {
     <div className="feed-page">
       <h1 className="visually-hidden">Community feed</h1>
       {/* Interactive Post Composer */}
-      <CreatePostForm onCreated={handleCreated} />
+      {viewer ? <CreatePostForm onCreated={handleCreated} /> : <SignInInvite to="to share a post, like and comment" />}
 
       {/* Feed Filters & Controls */}
       <div className="feed-filter-bar">
