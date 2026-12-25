@@ -108,3 +108,67 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: feature/profile-follow-feed
+
+- **Reviewed commit:** bcbab2b
+- **Date:** 2026-12-26
+- **Review type:** Full (scope: the fix commit on top of f5248ab; unchanged parts rest on Review 1)
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS (full run reported by the author, not repeated; I ran the changed test file)
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (my run in Review 1; the author reports `54 passed, 0 failed` at four sizes after the fixes; not repeated)
+- **Router & Deep Links:** PASS (router code unchanged since Review 1)
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+- **Scope:** one commit, 10 files. No instruction file, package, server or migration file changed. The working copy is clean.
+- **Type check, build, audit:** no type errors, the build completed, `found 0 vulnerabilities`.
+- **API tests:** the commit changes one test file, `tests/api/failures.test.ts`, which uses no real database. I ran it: `tests 10`, `pass 10`, `fail 0`. It adds one test, which fits the step from 131 (my run in Review 1) to the recorded 132.
+- **Finding 1 (long usernames): resolved.** With usernames of 32 characters, mostly `m`, and names of 80 wide letters, the sideways check returned `none` at 320, 375, 768 and 1280px on:
+  - the feed with the composer and the navigation bar;
+  - the suggestions, before and after a follow;
+  - the personal feed;
+  - another user's profile and the own profile;
+  - `/settings`;
+  - a post with that user's comment;
+  - the Not Found profile.
+
+  At 320px the post's edit form and both delete questions also returned `none`. Screenshots at 320px show the username wrapping inside the card.
+- **Finding 2 (unusable answer to Save): resolved.** With `200 {}` injected, the form shows `Could not reach the server.` and the navigation bar stays with the user's name.
+- **Finding 3 (`Saved.` over unsaved text): resolved.** Text typed during a 1.5 s answer leaves the status line empty. A second Save, without typing, shows `Saved.`
+- **Finding 4 (late answer reloads the wrong list): resolved.** I repeated the test with a 4 s answer, a switch to `Everyone` and `Load more`. The list stayed at 20 posts and the scroll position at 5434, with no extra request. `Following` then showed the followed user's posts.
+- **Finding 5 (several follows in the empty feed): resolved.**
+  - Three quick follows with the third failing: two show `Following`, the third shows `Follow` with "This was not saved. Please try again.", and the focus stays on the clicked button.
+  - A retry of the failed one works.
+  - A failed unfollow keeps `Following` and shows the message.
+  - When all three are undone, `Show their posts` disappears.
+  - `Show their posts` loads the feed (10 posts) and moves the focus to the `Following` switch, also with Enter.
+  - When that load fails, the error with `Try again` shows, the focus stays on `Following`, and `Try again` loads the posts.
+  - At 320 and 375px all controls there, the new button included, are at least 44x44px.
+- **Finding 6 (line breaks in the description): resolved.** A three-line description shows on three lines on the profile.
+- **Finding 7 (missing tests): resolved.** The new test proves `404` for a follow of a user who was just deleted and `401 INVALID_TOKEN` for a profile edit of a deleted user, with nothing logged.
+- **Console:** 0 errors and 0 warnings in every session. My filter left out the Vite and React DevTools lines and, in the width runs, lines containing `404` (from the Not Found page).
+- **Texts:**
+  - `specs/stage-3.md` section 4.7 describes the new behavior of the empty feed correctly.
+  - The changed Follow and Widths rows and the new "Found and fixed in code review 1" list in `specs/stage-3-checks.md` match what I saw. The API row's total fits the evidence above. I did not repeat the row fingerprint.
+  - The added lines have no em dash, connection string, token or absolute path.
+- **Cleanup:** all 7 `review_` users were removed, and the post total is back to 20. My browser sessions are closed, and both servers still answer 200.
+
+### Findings & Feedback
+
+None.
+
+### Verdict
+
+APPROVED
