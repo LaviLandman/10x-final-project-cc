@@ -57,7 +57,7 @@ agent-browser install                # download Chrome for Testing (on Linux: ag
 - Never put a password or a password hash in an API answer, and never log a password, a hash, a token or `JWT_SECRET`. A token leaves the server only in the sign-up and sign-in answers. Tests use only made-up `example.com` addresses and made-up passwords.
 - The database connection string and any password or key live only in `.env`, which is git-ignored. `.env.example` lists the variable names with empty values and is committed.
 - Never commit `.env`, and never write a connection string, password, or key into code, specs, reviews, commit messages, logs, or command output.
-- The agent never reads or prints `.env`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET` or `SEED_USER_PASSWORD`. The user writes these values into `.env`. To check that `.env` exists and is ignored, use `test -f .env` and `git check-ignore .env`.
+- The agent never reads or prints `.env`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET` or `SEED_USER_PASSWORD`. The user writes these values into `.env` (the command that prints a `JWT_SECRET` is in `.env.example`; the agent does not run it for them). To check that `.env` exists and is ignored, use `test -f .env` and `git check-ignore .env`.
 - Before every commit, `git grep "postgresql://"` must show no password, and `git grep "JWT_SECRET="` no value.
 - If a secret ever reaches a commit: stop and tell the user. The password must be changed in Neon (Reset password), or a new `JWT_SECRET` made; deleting the file is not enough, because it stays in the history.
 
