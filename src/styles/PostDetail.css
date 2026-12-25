@@ -135,6 +135,8 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere; /* as in .composer-author-meta */
 }
 
 .comment-author-name {

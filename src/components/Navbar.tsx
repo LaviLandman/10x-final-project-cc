@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from '../router/Link';
-import { signInAddress } from '../router/nextAddress';
+import { isSignInPage, signInAddress } from '../router/nextAddress';
 import { useRouter } from '../router/useRouter';
 import { useApp } from '../context/AppContext';
 import { Avatar } from './Avatar';
@@ -50,10 +50,10 @@ export const Navbar: React.FC = () => {
 
           {!isSignedIn && (
             <>
-              <Link to={signInAddress('login', path, search)} className="nav-link" activeClassName="nav-link-active">
+              <Link to={signInAddress('login', path, search)} replace={isSignInPage(path)} className="nav-link" activeClassName="nav-link-active">
                 Sign in
               </Link>
-              <Link to={signInAddress('register', path, search)} className="nav-link" activeClassName="nav-link-active">
+              <Link to={signInAddress('register', path, search)} replace={isSignInPage(path)} className="nav-link" activeClassName="nav-link-active">
                 Sign up
               </Link>
             </>

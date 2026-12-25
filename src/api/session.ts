@@ -4,15 +4,24 @@
 
 const STORAGE_KEY = 'devpulse.token';
 
-function readStored(): string | null {
+/** The stored token; undefined when the browser blocks storage (the session then ends with a refresh). */
+function readStored(): string | null | undefined {
   try {
     return window.sessionStorage.getItem(STORAGE_KEY);
   } catch {
-    return null; // The browser blocks storage: the session then lasts until the page is closed or refreshed
+    return undefined;
   }
 }
 
-let token: string | null = readStored();
+let token: string | null = readStored() ?? null;
+
+// Back can bring back a whole page from the browser's memory, with the variable as it was then: a page
+// from before a sign-out would still be signed in. If the stored token has changed since, load it again.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  const stored = readStored();
+  if (stored !== undefined && stored !== token) window.location.reload();
+});
 
 export const getToken = (): string | null => token;
 

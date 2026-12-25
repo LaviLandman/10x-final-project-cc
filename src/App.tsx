@@ -4,7 +4,7 @@ import { Router } from './router/Router';
 import { useRouter, matchPath } from './router/useRouter';
 import { Link } from './router/Link';
 import { Redirect } from './router/Redirect';
-import { signInAddress } from './router/nextAddress';
+import { safeNext, signInAddress } from './router/nextAddress';
 import { Navbar } from './components/Navbar';
 import { FeedPage } from './pages/FeedPage';
 import { PostDetailPage } from './pages/PostDetailPage';
@@ -29,9 +29,11 @@ const AppRoutes: React.FC = () => {
   const onRegister = matchPath('/auth/register', path).matched;
   const onSettings = matchPath('/settings', path).matched;
 
-  // Routes: Sign in and Sign up. They do not wait for GET /api/me; someone signed in goes to the feed.
+  // Routes: Sign in and Sign up. They do not wait for GET /api/me; someone signed in goes on to `next`.
   if (onLogin || onRegister) {
-    if (isSignedIn) return <Redirect to="/" />;
+    if (isSignedIn) {
+      return <Redirect to={safeNext(new URLSearchParams(search).get('next'), window.location.origin)} />;
+    }
     return onLogin ? <LoginPage /> : <RegisterPage />;
   }
   if (onSettings && !isSignedIn) {

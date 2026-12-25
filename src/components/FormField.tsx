@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 
-interface FormFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
+interface FormFieldProps extends React.ComponentProps<'input'> {
   label: string;
   hint?: string;
 }

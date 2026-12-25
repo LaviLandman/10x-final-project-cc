@@ -80,10 +80,12 @@ export const useRouterState = () => {
 
   const navigate = useCallback((to: string, replace = false) => {
     // A link to the screen already shown replaces its history entry, so Back is not needed twice.
+    // A new entry remembers the address it was opened from (useSignInForm goes back to it).
     if (replace || new URL(to, window.location.origin).pathname === window.location.pathname) {
-      window.history.replaceState({}, '', to);
+      window.history.replaceState(window.history.state, '', to);
     } else {
-      window.history.pushState({}, '', to);
+      const { pathname, search: query } = window.location;
+      window.history.pushState({ from: pathname + query }, '', to);
     }
     setAddress(currentAddress());
     setNavigation((n) => n + 1);

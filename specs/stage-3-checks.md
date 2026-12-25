@@ -54,6 +54,16 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | Where the token is (AC3-11) | PASS | No cookie, and no request address contains the token. |
 | Return address | PASS | `next=/.//evil.example` leads to the feed. API test run: 4 addresses kept, 23 refused. |
 | Ended session | PASS | A `401 INVALID_TOKEN` deletes the token and opens `/auth/login?next=...` with the message, which does not show again on a later visit. |
+| Back after a sign-out | PASS | Signed in on `/`, then `/settings` as a new page load, `Sign out`, and Back twice: the browser restored the first page from memory (`persisted=true`), it loaded again, and it showed no trace of the user. |
+| Slow answers | PASS | A sign-in as A that answered after a sign-up as B did not replace B's session. Two submits in one script sent one request. |
+| History | PASS | Feed, post, sign-up: back on the post, and one Back leads to the feed. |
+| Long name | PASS | A name of 80 `W`: nothing scrolls sideways on the feed, on a post with that user's comment, on their empty profile and on `/settings` at 320, 375, 768 and 1280px. |
 | Late answer of an older session | PASS | A `401` for a request with the old token, answered after a new sign-in: still signed in. With the check in `client.ts` removed for the test, the same steps signed the user out. |
 | Widths (part of AC3-18) | PASS | `/`, `/posts/p1`, `/auth/login`, `/auth/register` and `/settings` at 320, 375, 768 and 1280px: nothing scrolls sideways. At 320 and 375px every link, field and button of the bar and the forms is at least 44x44px. |
 | Navigation test | PASS | `50 passed, 0 failed` and `console: 0 warnings, 0 errors` at each of the four sizes. |
+
+### Found and fixed in code review 1
+
+- A page that Back restored from the browser's memory was still signed in after a sign-out.
+- A long name without spaces made the feed, a post with that user's comment and their empty profile scroll sideways. The styles are older, but only sign-up lets a person choose such a name.
+- A late sign-in answer acted after the person had left the form; Back had to be pressed twice after a sign-in; `next` was lost with an expired token; the focus was lost after a refused form.
