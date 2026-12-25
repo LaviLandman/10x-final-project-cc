@@ -74,3 +74,24 @@ On a touch tablet the comment author link is now 44px tall with its text centere
 ### Not checked in the browser
 
 After a new post is published, the tag list is read again without placeholders (section 3.1). Checking it in the browser means publishing a post, so it was checked in the code: `handleCreated` in `src/pages/FeedPage.tsx` calls `api.getTags()` and replaces the list with `tags.update`, and only `tags.retry` puts the tag list back into its loading state: after `Try again`, or after publishing while the tag list had failed (then there are no old chips to keep).
+
+## 4. Small animations (`feature/micro-animations`)
+
+- **Date:** 2026-12-25, on the working tree of the branch before its first commit.
+- **Browser:** `agent-browser` with Chrome for Testing, against `npm run dev` and `npm run dev:server`.
+- **Counting:** the page recorded every `animationstart` event except the loading placeholders' own, from before the feed opened. The same flow ran at 1280x800, at 375x667, and at 1280x800 with reduced motion.
+- **Data:** `window.fetch` was replaced in the page with a version that answered likes, publishing and comments itself, and added the made-up post to the first page of the feed. Nothing was saved: a fingerprint of the four tables was the same before and after.
+
+| ID | Result | Evidence |
+| :--- | :--- | :--- |
+| UP-11 | PASS | At both sizes: a like started `like-pop` once on the feed, the post screen and the profile; an unlike started nothing; like again started it once more. Opening the feed with liked posts on it started nothing. |
+| UP-12 | PASS | At both sizes: publishing started `enter-new` once, on the new post; choosing `#AI` and then `All Pulses` showed the post again and started nothing. Sending a comment started it once, on the new comment. `Load more` (10 to 20 posts), opening the post screen and opening the profile started nothing. |
+| UP-13 | PASS | With the mouse held down at 1280px, the like and comment buttons, a filter chip, a tag pill, `Load more`, `Publish Pulse` (with text) and `Edit` each had `transform: matrix(0.97, 0, 0, 0.97, 0, 0)`. `Publish Pulse` without text (disabled) had `none`. The position and size of every other element on the screen stayed the same. |
+| UP-14 | PASS | With `set media dark reduced-motion`, the whole flow started 0 animations and every pressed button had `transform: none`. The like showed as pressed, and the new post and comment showed. |
+| UP-15 | PASS | `npm run typecheck`: passed. `npm run build`: `51 modules transformed`. `npm run test:api`: `tests 61`, `pass 61`, `fail 0`. Navigation test at 1280x800, 768x1024, 375x667 and 320x700: `RESULT: 50 passed, 0 failed` each, `console: 0 warnings, 0 errors`. During the flow, `scrollWidth` never exceeded the viewport width at 1280 and 375px, and the console had no warning or error. |
+
+The four navigation sizes ran at the same time, from temporary copies of `tests/navigation-headed.sh` that differed only in the browser session name.
+
+### Not checked in the browser
+
+A like whose request fails (section 4.1) was checked in the code only: `src/components/LikeButton.tsx` shows the movement only while the post is liked after the user's own like, so when the like is taken back the class goes away and nothing plays.

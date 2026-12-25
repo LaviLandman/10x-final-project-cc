@@ -12,9 +12,11 @@ interface CommentCardProps {
   /** True for the current user's own comment: only then Delete is offered. */
   canDelete: boolean;
   onDeleted: (commentId: string) => void;
+  /** True for the comment the user just sent: it fades in (specs/ui-polish.md section 4). */
+  isNew: boolean;
 }
 
-export const CommentCard: React.FC<CommentCardProps> = ({ comment, canDelete, onDeleted }) => {
+export const CommentCard: React.FC<CommentCardProps> = ({ comment, canDelete, onDeleted, isNew }) => {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment, canDelete, on
   };
 
   return (
-    <div className="comment-card" id={`comment-${comment.id}`}>
+    <div className={`comment-card ${isNew ? 'enter-new' : ''}`} id={`comment-${comment.id}`}>
       <div className="comment-avatar-col">
         {/* Not a link: the 44px name link next to it opens the profile */}
         <Avatar user={comment.author} size="sm" decorative />
