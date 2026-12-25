@@ -251,3 +251,88 @@ No change is Blocking.
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 3
+
+### Review Summary: chore/stage-3-setup
+
+- **Reviewed commit:** e703646 (scope: the changes since b350f9f)
+- **Date:** 2026-12-25
+- **Review type:** Full, under `main`'s version of the reviewer instructions, with the rule change check (`.env.example` is not a Markdown file)
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS (not repeated, as requested; `61` passed in Review 2 on the same app code)
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS (not repeated; stands from Review 3 of `reviews/micro-animations-review.md`)
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (not repeated; same review, `RESULT: 197 passed, 0 failed`)
+- **Router & Deep Links:** PASS (not repeated; same review)
+- **Edge Cases Tested:** PASS (not repeated; same review)
+- **Console Hygiene:** PASS (not repeated; same review)
+- **Text Accuracy (text-only review):** N/A (full review; the changed text was still checked)
+- **Spec Match & Readability (checklist item 9):** PASS
+
+All 6 findings of Review 2 are resolved. The fixes introduce no contradiction. Two optional Minor notes remain.
+
+### Evidence
+
+**No app code changed**
+- `git diff --stat b350f9f HEAD` lists three files: `.claude/agents/code-reviewer.md`, `reviews/stage-3-setup-review.md` and `specs/stage-3.md`.
+- `git diff --stat main HEAD` and `git diff --stat af50c9d HEAD`, over `src server prisma tests index.html package.json package-lock.json vite.config.ts 'tsconfig*.json'`, are both empty. The earlier browser and API test results therefore apply to the same code.
+- The running servers were not touched, and no browser check or API test was run.
+
+**Static checks, run again**
+- `npm run typecheck`: exit 0. `npm run build`: exit 0, `built in 65ms`. `npm audit`: `found 0 vulnerabilities`.
+- `package.json` and the lockfile are unchanged from `main`. No migration was added or edited.
+
+**Secrets**
+- Only `.env.example` is tracked, and all its values are empty. `.env` is ignored, and `git log --all --oneline -- .env` prints nothing.
+- `git grep "JWT_SECRET="` shows only the empty line in `.env.example` and text about the command.
+- `git grep "postgresql://"` and `git log -p --all -S "postgresql://"`, both with the user and password part masked: every address with a host points to `127.0.0.1`. The rest is rule text, review text and patterns. There is no Neon host.
+
+**Text hygiene**
+- `git diff --check` is clean for `main...HEAD` and for `b350f9f HEAD`.
+- The lines added by this commit contain 0 non-ASCII characters. The whole branch has one such line, a `README.md` folder tree row with box-drawing characters. There is no em dash in the files I checked.
+
+**The rule for `next`, in Node with my own inputs**
+- **Refused because of the origin:** `//evil.example`, the same with a tab or a line feed inside, `/\evil.example`, `\\evil.example`, `///evil.example`, `https:evil.example`, `http://localhost:3000@evil.example/`, `javascript:alert(1)`, `data:text/html,x`.
+- **Refused by the new `//` rule:** `/.//evil.example`, `/x/..//evil.example`, `/%2e//evil.example`, `/x/%2E%2e//evil.example`, `/.\/evil.example`, `/./\evil.example`, `/.` + tab + `//evil.example`, `http://localhost:3000//evil.example`.
+- **Refused as unreadable:** `http://[` and `//`.
+- **Accepted, correctly:** `/posts/p1`, `/?tag=ai#x`, `/profile/alex_ai?x=//evil.example`. Also `/%2F/evil.example`, which stays inside the app.
+- **Random test:** 2,000,000 values built from slashes, backslashes, dots, encoded characters, control characters, schemes and hosts. 1,601,513 were accepted, and 0 of them resolved to another origin. 82 left a path that does not start with `/` (finding 1); they are harmless.
+
+**Findings of Review 2**
+
+| # | Result | Where |
+| :--- | :--- | :--- |
+| 1 | Resolved | `specs/stage-3.md:201`: the path may not start with `//`, an unreadable value leads to the feed, and both examples are named |
+| 2 | Resolved | `:257`: "only when the last seed ran with `SEED_USER_PASSWORD` set", which agrees with `:234` |
+| 3 | Resolved | `:234` removes emails and hashes, which agrees with `:67`; `:235` covers a value of the wrong length |
+| 4 | Resolved | `:110` now says "missing, empty or not text", as `:133` does |
+| 5 | Resolved | `:119`: after any unique conflict the server looks for the `googleSub` first; agrees with `:120` |
+| 6 | Resolved | `.claude/agents/code-reviewer.md:17` names `npm run test:remove-user`, as `:18` does |
+
+### Findings & Feedback
+
+**Rule changes** (b350f9f compared with e703646; earlier changes are listed in Reviews 1 and 2)
+
+No change is Blocking.
+- **One change:** line 17 of `.claude/agents/code-reviewer.md` adds `npm run test:remove-user` to the commands that may reach the database. It grants nothing new: line 18 already allowed the command and limits it to a `review_` user that the reviewer created. The commit message states the change.
+- **The command does not exist yet.** `specs/stage-3.md:246` says `feature/auth-screens` adds it. This is not a contradiction.
+- **Nothing** was removed, narrowed, made optional or moved to the text-only review. The frontmatter is unchanged on the whole branch, `tools:` is still `Read, Grep, Glob, Bash`, and there is no other agent file. This commit does not change `CLAUDE.md`.
+
+**Blocking**
+
+None.
+
+**Minor**
+
+1. **A `blob:` value passes the rule and leaves a full address instead of a path.** `specs/stage-3.md:201`. Severity: Minor. `blob:http://localhost:3000/x` has the app's own origin, and its path is `http://localhost:3000/x`. It cannot leave the app, because that address has the same origin. The current router would match no route for it, so the person would see the "not found" screen instead of the feed. **Suggested fix:** write "that path must start with exactly one `/`" instead of "must not start with `//`". This covers both cases. It can also be done in `feature/auth-screens`.
+
+2. **An empty seed password fits two rules when read literally.** `specs/stage-3.md:235` against `:234`. Severity: Minor. An empty value is also "outside 8 to 128 characters". The order of the lines makes the meaning clear. **Suggested fix:** "With any other value outside 8 to 128 characters the seed stops...".
+
+### Verdict
+
+APPROVED
