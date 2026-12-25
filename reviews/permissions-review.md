@@ -110,3 +110,56 @@ The code does what the spec asks. I found no write that a visitor or another use
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: feature/permissions
+
+- **Reviewed commit:** bf86abe (parent 7446d15)
+- **Date:** 2026-12-26
+- **Review type:** Full, limited to the newest commit; the results of Review 1 still stand for the rest of the branch
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS as reported by the main agent (`111 pass, 0 fail`). I did not run them, because this review may not write to the database. I checked the changed test without the database.
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS (sideways check of the navigation test; no screen code changed)
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 54 passed, 0 failed` at each of 4 sizes, my own run)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS (the long-name profile is now opened directly and refreshed; the others are as in Review 1)
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review); the changed texts are true
+
+All 5 findings of Review 1 are fixed. I found no new problem that blocks the merge.
+
+### Evidence
+
+- **Scope:** 6 files changed: the saved review, one comment in `server/currentUser.ts`, two specs, `tests/api/permissions.test.ts` and `tests/navigation-headed.sh`. Nothing the app runs has changed: no file in `src/`, and in `server/` only a comment.
+- **Type check, build, audit:** `npm run typecheck` and `npm run build` exit 0; `61 modules transformed`. `npm audit`: `found 0 vulnerabilities`.
+- **Finding 1 (navigation test header): fixed.** `/profile/b_montgomery_wellington` is in the direct links. The list has 12 addresses: 9 real screens and 3 Not Found cases, as the header says. The chain's three profiles are all in it.
+- **Navigation test:** I ran it at 320x700, 375x667, 768x1024 and 1280x800, in parallel with `PAUSE=0.3`. Each gave `54 passed, 0 failed` and `console: 0 warnings, 0 errors`. The new step passed at every size.
+- **Finding 2 (profile pill): fixed.** `specs/stage-3-checks.md` now says that the chain no longer clicks the pill, and leaves the signed-in run of AC3-18 to `chore/stage-3-checks`. That matches section 8 item 7 of the spec, which puts the full checklist on that branch.
+- **Finding 3 (too broad sentence): fixed.** The spec and the code comment both name the `/api/auth` exception. On the running server, a visitor's `DELETE /api/auth/x` gives `404` and `DELETE /api/nothing` gives `401 UNAUTHENTICATED`.
+- **Finding 4 (test counts): fixed.** The row names `permissions.test.ts` alone. Its counts, 5 and 9, are the ones I measured in Review 1.
+- **Finding 5 (reads without a row): fixed.** The last test now compares all routes, reads included, with the table and two lists of open addresses. A script outside the repository built the app with an empty stand-in database, listed its routes and compared them with the lists in the test file: `17 equal`. With an invented `GET /feed` added, the same comparison failed, as it should.
+- **Open reads list:** its 7 addresses are health, tags, posts, one post, its comments, a profile and a profile's posts. Section 4.6 calls these public, and health is open by section 4.5. `GET /me` is in the table, not in the open list.
+- **Saved report:** I read the saved Review 1 through and found no change to its findings or its verdict.
+- **Secrets and text:** only `.env.example` is tracked, `JWT_SECRET=` in it is empty, and `.env` has no history. The added lines have no token, home folder path, connection string with a user part, or non-ASCII character.
+- **State afterwards:** nothing was written to the database. The working copy is clean, my browser sessions are closed, and the two provided servers still run.
+
+### Findings & Feedback
+
+**Rule changes**
+- The newest commit changes no instruction file. `.claude/agents/code-reviewer.md` is still identical to `main`'s. The two `CLAUDE.md` changes of the branch are as listed in Review 1: no workflow step or check is removed or narrowed.
+
+1. **Minor:** `server/currentUser.ts:31`. The added words make this comment line much longer than the lines around it.
+   - Fix: wrap it when the file is next changed.
+
+2. **Minor:** `tests/api/permissions.test.ts:114-116`. The comment above `OPEN_WRITES` says "each with its own tests in auth.test.ts". `OPEN_READS` follows without a comment of its own, so the sentence can be read as covering both lists, but the reads are tested in other files.
+   - Fix: give `OPEN_READS` its own line, for example "Public reads (section 4.6)".
+
+### Verdict
+
+APPROVED
