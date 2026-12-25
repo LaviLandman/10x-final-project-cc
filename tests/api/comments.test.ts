@@ -106,7 +106,7 @@ describe('POST /api/posts/:id/comments', () => {
 
   test('content checks', async () => {
     const postId = await testPost('comment checks');
-    for (const body of [{}, { content: '' }, { content: '   ' }, { content: 'x'.repeat(1001) }, { content: '\u{1F600}'.repeat(501) }, { content: 5 }, { content: null }, { content: ['x'] }]) {
+    for (const body of [{}, { content: '' }, { content: '   ' }, { content: 'x'.repeat(1001) }, { content: '\u{1F600}'.repeat(501) }, { content: 5 }, { content: null }, { content: ['x'] }, { content: 'a\u0000b' }]) {
       assertError(await t.api('POST', `/posts/${postId}/comments`, body), 400, 'VALIDATION_ERROR', COMMENT_TEXT);
     }
     assert.equal(await t.db.comment.count({ where: { postId } }), 0);

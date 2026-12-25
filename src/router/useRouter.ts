@@ -7,6 +7,8 @@ export interface RouteMatch {
 
 export interface RouterContextType {
   path: string;
+  /** The query of the address, "" or "?next=...". */
+  search: string;
   /** Grows on every navigation (a link, navigate(), Back or Forward), also to the path already shown. */
   navigation: number;
   navigate: (to: string, replace?: boolean) => void;
@@ -60,13 +62,15 @@ export const useRouter = (): RouterContextType => {
   return context;
 };
 
+const currentAddress = () => ({ path: window.location.pathname || '/', search: window.location.search });
+
 export const useRouterState = () => {
-  const [path, setPath] = useState<string>(() => window.location.pathname || '/');
+  const [{ path, search }, setAddress] = useState(currentAddress);
   const [navigation, setNavigation] = useState(0);
 
   useEffect(() => {
     const handlePopState = () => {
-      setPath(window.location.pathname || '/');
+      setAddress(currentAddress());
       setNavigation((n) => n + 1);
     };
 
@@ -76,12 +80,14 @@ export const useRouterState = () => {
 
   const navigate = useCallback((to: string, replace = false) => {
     // A link to the screen already shown replaces its history entry, so Back is not needed twice.
-    if (replace || to === window.location.pathname) {
-      window.history.replaceState({}, '', to);
+    // A new entry remembers the address it was opened from (useSignInForm goes back to it).
+    if (replace || new URL(to, window.location.origin).pathname === window.location.pathname) {
+      window.history.replaceState(window.history.state, '', to);
     } else {
-      window.history.pushState({}, '', to);
+      const { pathname, search: query } = window.location;
+      window.history.pushState({ from: pathname + query }, '', to);
     }
-    setPath(to);
+    setAddress(currentAddress());
     setNavigation((n) => n + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -94,5 +100,5 @@ export const useRouterState = () => {
     }
   }, [navigate]);
 
-  return { path, navigation, navigate, back };
+  return { path, search, navigation, navigate, back };
 };

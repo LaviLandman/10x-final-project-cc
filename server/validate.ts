@@ -17,7 +17,7 @@ export const SIGN_IN_FIELDS = ['email', 'password'] as const;
 
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 const USERNAME_PATTERN = /^[a-z0-9_]{1,32}$/;
-const NEW_USERNAME_PATTERN = /^[a-z0-9_]{3,32}$/;
+const NEW_USERNAME_PATTERN = /^[A-Za-z0-9_]{3,32}$/;
 const EMAIL_PATTERN = /^[^\s\p{Cc}@]+@[^\s\p{Cc}@]+\.[^\s\p{Cc}@]+$/u;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 const TAG_PATTERN = /^[A-Za-z0-9]{1,24}$/;
@@ -107,8 +107,9 @@ export function readSignUp(body: Record<string, unknown>): SignUp {
   if (email === null) throw validationError(TEXT.email);
   const { password } = body;
   if (typeof password !== 'string' || !isValidPassword(password)) throw validationError(TEXT.password);
-  const username = typeof body.username === 'string' ? body.username.toLowerCase() : '';
-  if (!NEW_USERNAME_PATTERN.test(username)) throw validationError(TEXT.username);
+  // Tested before it is lower-cased: some letters outside a-z become one of them (U+212A becomes k).
+  if (typeof body.username !== 'string' || !NEW_USERNAME_PATTERN.test(body.username)) throw validationError(TEXT.username);
+  const username = body.username.toLowerCase();
   const displayName = readText(body.displayName, NAME_MAX, TEXT.displayName);
   if (CONTROL_CHARACTER.test(displayName)) throw validationError(TEXT.displayName);
   return { email, password, username, displayName };

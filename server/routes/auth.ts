@@ -18,7 +18,8 @@ export function authRouter(db: Db, tokens: Tokens): Router {
   const router = Router();
 
   // Checked when no hash can be compared, so that answer takes as long as one for a wrong password.
-  // Made when the server starts, not at the first sign-in, which would then be slower.
+  // Made when the server starts, not at the first sign-in, which would then be slower. A server that
+  // cannot make a hash is of no use, so a failure here ends the process.
   const madeUpHash = hashPassword(crypto.randomUUID());
 
   const session = async (user: MeRow) => ({ token: await tokens.issue(user.id), user: toMe(user) });

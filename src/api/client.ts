@@ -1,5 +1,8 @@
-// The one place the app talks to the API server (specs/stage-2.md sections 4.3 and 4.7).
+// The one place the app talks to the API server (specs/stage-2.md sections 4.3 and 4.7),
+// and the only place that sends the sign-in token (specs/stage-3.md section 4.7).
 // Every request goes to /api on the page's own address; Vite forwards it to the API server.
+
+import { getToken, setToken } from './session';
 
 /** How long a request may wait for its answer before the screen shows the error (section 4.7). */
 export const REQUEST_TIMEOUT_MS = 10_000;
@@ -30,6 +33,13 @@ export class ApiError extends Error {
   }
 }
 
+let onSessionEnded: () => void = () => undefined;
+
+/** Called after the server refused the current token and it was deleted (AppContext opens the sign-in screen). */
+export function setSessionEndedHandler(handler: () => void): void {
+  onSessionEnded = handler;
+}
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 /** The error body of section 4.3: { error: { code, message } }. Anything else is not trusted. */
@@ -46,6 +56,10 @@ function readError(data: unknown): { code: string; message: string } | null {
  * Throws ApiError for every failure, so callers have a single error type to handle.
  */
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token !== null) headers.Authorization = `Bearer ${token}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
@@ -53,7 +67,7 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
@@ -84,6 +98,11 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
   const error = readError(data);
   if (response.status >= 500 || !error) {
     throw new ApiError(response.status, UNREACHABLE_CODE, UNREACHABLE_MESSAGE);
+  }
+  // A late answer to a request from an older session must not end the current one.
+  if (response.status === 401 && error.code === 'INVALID_TOKEN' && token !== null && token === getToken()) {
+    setToken(null);
+    onSessionEnded();
   }
   throw new ApiError(response.status, error.code, error.message);
 }

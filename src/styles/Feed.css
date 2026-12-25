@@ -16,6 +16,8 @@
 .composer-author-meta {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere; /* a long name without spaces must break, not scroll sideways */
 }
 
 .composer-author-name {
