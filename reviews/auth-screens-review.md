@@ -116,3 +116,85 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: feature/auth-screens
+
+- **Reviewed commit:** 62ebc24 (parent a2d9ad9, the commit of review 1)
+- **Date:** 2026-12-26
+- **Review type:** Full, limited to the changes since review 1 (procedure from `git show main:.claude/agents/code-reviewer.md`)
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS (not repeated: `server/`, `prisma/`, `tests/` and `package.json` are unchanged since my own 85/85 run in review 1)
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS, not repeated by me (the main agent reports 50 passed, 0 failed at four sizes after the fixes; my own last run was on a2d9ad9)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+**Type check, build, secrets**
+- `npm run typecheck`: exit 0. `npm run build`: `60 modules transformed`, built. `npm audit`: `found 0 vulnerabilities`.
+- Only `.env.example` is tracked, and `JWT_SECRET=` in it is empty. `.env` has no history. The commit adds one `postgresql://` mention, in the text of review 1, without a password.
+- No local path, em dash or other non-ASCII character in the added lines.
+
+**The 6 findings of review 1: all resolved**, each checked in the browser
+
+1. **Long names (was Blocking).** With a name of 80 `W`, a 32-character username and an email of more than 200 characters, the sideways check gave `none` at 320, 375, 768 and 1280px on:
+   - the feed
+   - a post with that user's comment
+   - the profile with and without a post
+   - `/settings`
+
+   The post with the comment was also `none` at 700px. The seeded comments I measured at 700px, including the longest seeded name, still take one line. The Not Found screen with a 200-character address does not scroll either.
+
+2. **Back after a sign-out (was Blocking).**
+   - I repeated the steps of review 1. The old page loaded again (navigation type `reload`), as a visitor, with no trace of the user.
+   - **No loop:** a mark set after the reload was still there 3 seconds later. The code cannot loop, because a reloaded page has `persisted=false` and reads the stored token again.
+   - **Same token:** a restored page whose token did not change is not reloaded and stays signed in.
+   - **Blocked storage** (simulated by making `sessionStorage` reads and writes throw): the restored page is not reloaded and stays signed in, as the code intends.
+
+3. **Slow answers.**
+   - After I left the form, the late answer changed nothing: still a visitor, and the typed draft stayed.
+   - A sign-in as A that answered after a sign-up as B left B signed in.
+   - Two submits in one script now send 1 request.
+
+4. **History.**
+   - Feed, post, sign-in, switch to sign-up, sign-up: back on the post, and one Back leads to the feed.
+   - The same holds after a refresh on the form. The remembered address stays through the switch and the refresh.
+   - `history.back()` and the redirect for a signed-in user both run, and they end on the same screen. The only trace is one extra Forward entry with the same post, which is harmless.
+   - A sign-in address opened directly goes to its `next`, without leaving the app.
+
+5. **`next` with an expired token.** `/auth/login?next=/posts/p1` with a bad token keeps `next` and returns to the post after the sign-in. While signed in, `next=/posts/p2` opens that post and `next=/.//evil.example` opens the feed.
+
+6. **Focus.** After a refused sign-in and a refused sign-up the focus is in the password field, which is empty. The name, username and email stay on sign-up, as section 3, scenario 2 asks.
+
+**Other paths checked**
+- An ended session on `/settings` leads to sign-in with the message, and back to `/settings` afterwards.
+- Console at the end of the walk-through: no warnings and no errors.
+
+**Specs and checks**
+- The changed lines of `specs/stage-3.md` section 4.7 match the code.
+- The four new rows in `specs/stage-3-checks.md` section 2 are true: I got the same results. "Found and fixed in code review 1" matches the findings.
+- The parts of review 1 that I compared (the summary and all findings) are saved unchanged.
+
+**Cleanup**
+- Both `review_` users and the check post were removed, and my browser session is closed. Both running servers were left as they were, and the working copy is clean.
+
+### Findings & Feedback
+
+None.
+
+**Rule changes**
+- This commit changes no instruction file. For the branch as a whole, the result of review 1 stands: `CLAUDE.md` gets one command and three descriptions, no check or workflow step is weakened, and `.claude/agents/code-reviewer.md` is identical to `main`'s.
+
+### Verdict
+
+APPROVED
