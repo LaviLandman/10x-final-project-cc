@@ -23,7 +23,7 @@ A community member reads, writes, edits and deletes posts, comments and likes th
 
 ### 2.2 Out of scope (later stages)
 - Sign-up, sign-in and Google accounts (Stage 3). Until then the current user is fixed (section 4.5).
-- Following users, live chat and live notifications over WebSockets (Stage 4).
+- Following users (Stage 3, [`stage-3.md`](stage-3.md)), live chat and live notifications over WebSockets (Stage 4).
 - Putting the system online (Stage 5). The server and the frontend run on the developer's computer.
 - Images in posts, user search and groups (optional extensions, not planned yet).
 - Editing a comment, editing a profile, pages for comments (a post's comments come back in one list).

@@ -4,7 +4,7 @@
 
 DevPulse is a small social network for people who build software and AI tools. Members post updates, like posts, comment, and look at each other's profiles.
 
-**Stage 2 is complete**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. Before Stage 3, small UI changes follow in `specs/ui-polish.md`. There is no sign-in yet (Stage 3). The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
+**Stage 2 is complete**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. Small UI changes after it are in `specs/ui-polish.md`. **Stage 3 is in progress** (`specs/stage-3.md`): sign-up and sign-in (also with Google), permissions, profile editing, Follow and a personal feed. Until the branch `feature/permissions` is merged, a request without a sign-in acts as the seeded user `alex_ai`. The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
 
 ## How to run it
 
@@ -43,7 +43,9 @@ agent-browser install                # download Chrome for Testing (on Linux: ag
 - Never start the dev server with `--host` (or `server.host`). It must stay on localhost only. The API server listens on `127.0.0.1` only.
 - No UI, CSS, or router libraries (no Tailwind, Bootstrap, MUI, `react-router-dom`). The router lives in `src/router/`.
 - Screens never define their own data. In Stage 2 the data comes from the API. The seed data lives in one file, `prisma/seed-data.ts`, typed with the `User`, `Post`, `Comment`, and `Like` entities in `src/types/`. All server requests go through `src/api/`.
-- The server checks every input, whatever the frontend checked, and answers every error with the status code and message in `specs/stage-2.md`. Error responses never show the connection string, database or Prisma error text, SQL, file paths, or stack traces.
+- The server checks every input, whatever the frontend checked, and answers every error with the status code and message in `specs/stage-2.md` and `specs/stage-3.md`. Error responses never show the connection string, database or Prisma error text, SQL, file paths, or stack traces.
+- Permissions (`specs/stage-3.md` sections 4.5 and 4.6): the server decides who the user is from the signed token only, never from a value in the request. A new endpoint that changes data or returns private data gets a row in the permissions table and a test for a visitor (`401`), a user who may not (`403`) and a user who may. Hiding a button is not a permission check.
+- The token goes only in the `Authorization` header and in `sessionStorage`, never in a cookie or an address. User text is never put into the page as HTML.
 - The database is reached only through Prisma; never build SQL from user text. A schema change gets a new migration in `prisma/migrations/`; a migration already on `main` is never edited.
 - `npm run db:reset` (and `prisma migrate reset`) deletes all data. The agent runs it only after the user agrees in that moment; Prisma itself refuses it from an AI agent without that consent.
 - Every screen must work at phone (375px), tablet (768px) and desktop width. Nothing may scroll sideways at any width: neither the page nor anything inside it (no rows that swipe sideways).
@@ -52,11 +54,12 @@ agent-browser install                # download Chrome for Testing (on Linux: ag
 
 ## Secrets (the repository is public)
 
+- Never put a password or a password hash in an API answer, and never log a password, a hash, a token or `JWT_SECRET`. A token leaves the server only in the sign-up and sign-in answers. Tests use only made-up `example.com` addresses and made-up passwords.
 - The database connection string and any password or key live only in `.env`, which is git-ignored. `.env.example` lists the variable names with empty values and is committed.
 - Never commit `.env`, and never write a connection string, password, or key into code, specs, reviews, commit messages, logs, or command output.
-- The agent never reads or prints `.env`, `DATABASE_URL` or `DATABASE_URL_UNPOOLED`. To check that `.env` exists and is ignored, use `test -f .env` and `git check-ignore .env`.
-- Before every commit, `git grep "postgresql://"` must show no password.
-- If a secret ever reaches a commit: stop and tell the user. The password must be changed in Neon (Reset password); deleting the file is not enough, because it stays in the history.
+- The agent never reads or prints `.env`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET` or `SEED_USER_PASSWORD`. The user writes these values into `.env` (the command that prints a `JWT_SECRET` is in `.env.example`; the agent does not run it for them). To check that `.env` exists and is ignored, use `test -f .env` and `git check-ignore .env`.
+- Before every commit, `git grep "postgresql://"` must show no password, and `git grep "JWT_SECRET="` no value.
+- If a secret ever reaches a commit: stop and tell the user. The password must be changed in Neon (Reset password), or a new `JWT_SECRET` made; deleting the file is not enough, because it stays in the history.
 
 ## How we work (workflow for the agent)
 
@@ -79,7 +82,7 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 
 ## Where things are
 
-- `specs/` - product spec, Stage 1 and Stage 2 specs, and checklist results (`stage-1-checks.md` and `stage-2-checks.md`). `ui-polish.md` holds the UI changes made after Stage 2 (section 1: the Stage 1 UI follow-ups), and `ui-polish-checks.md` their check results.
+- `specs/` - product spec, Stage 1, Stage 2 and Stage 3 specs, and checklist results (`stage-1-checks.md` and `stage-2-checks.md`). `ui-polish.md` holds the UI changes made after Stage 2 (section 1: the Stage 1 UI follow-ups), and `ui-polish-checks.md` their check results.
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent.
 - `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
