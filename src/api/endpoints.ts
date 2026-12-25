@@ -1,4 +1,4 @@
-// One typed function per endpoint the screens use (specs/stage-2.md section 4.3).
+// One typed function per endpoint the screens use (specs/stage-2.md section 4.3, specs/stage-3.md section 4.4).
 // Ids, usernames, cursors and tags are encoded, so user text never changes the address.
 
 import { request } from './client';
@@ -6,9 +6,11 @@ import type {
   EnrichedComment,
   EnrichedPost,
   LikeState,
+  Me,
   PostPage,
+  Session,
+  SignUpFields,
   TagList,
-  User,
   UserProfile,
 } from '../types';
 
@@ -25,7 +27,9 @@ function query(values: Record<string, string | null | undefined>): string {
 }
 
 export const api = {
-  getMe: () => request<User>('GET', '/me'),
+  signUp: (fields: SignUpFields) => request<Session>('POST', '/auth/register', fields),
+  signIn: (email: string, password: string) => request<Session>('POST', '/auth/login', { email, password }),
+  getMe: () => request<Me>('GET', '/me'),
   getTags: () => request<TagList>('GET', '/tags'),
 
   getPosts: (options: { tag?: string | null; cursor?: string | null }) =>

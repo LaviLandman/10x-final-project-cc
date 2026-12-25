@@ -30,7 +30,6 @@ describe('sign-up', () => {
   test('answers 201 with a token and the new user, with the defaults of a new user', async () => {
     const fields = newSignUp();
     const reply = await t.api('POST', '/auth/register', { ...fields, email: `  ${fields.email.toUpperCase()} `, username: fields.username.toUpperCase(), displayName: '  Dana Levi  ' });
-    if (reply.body?.user?.id) t.trackUser(reply.body.user.id);
     assert.equal(reply.status, 201);
     assert.deepEqual(Object.keys(reply.body).sort(), ['token', 'user']);
     assert.deepEqual(Object.keys(reply.body.user).sort(), ME_KEYS);
@@ -55,7 +54,7 @@ describe('sign-up', () => {
     const cases: [Record<string, unknown>, string][] = [
       ...[undefined, null, 5, '', 'no-at.example.com', 'a@b', 'a@@example.com', 'a b@example.com', 'a@exa mple.com', 'a\u0000@example.com', `${'a'.repeat(243)}@example.com`].map((email): [Record<string, unknown>, string] => [{ email }, EMAIL]),
       ...[undefined, null, 12345678, '1234567', 'x'.repeat(129)].map((password): [Record<string, unknown>, string] => [{ password }, PASSWORD]),
-      ...[undefined, 'ab', 'a'.repeat(33), 'bad-name', 'bad name', ' abc', '\u05d0\u05d1\u05d2'].map((username): [Record<string, unknown>, string] => [{ username }, USERNAME]),
+      ...[undefined, 'ab', 'a'.repeat(33), 'bad-name', 'bad name', ' abc', 'abc\u212a', '\u05d0\u05d1\u05d2'].map((username): [Record<string, unknown>, string] => [{ username }, USERNAME]),
       ...[undefined, '', '   ', 'x'.repeat(81), 'a\u0000b'].map((displayName): [Record<string, unknown>, string] => [{ displayName }, NAME]),
       [{ email: '', password: '', username: '', displayName: '' }, EMAIL],
       [{ password: '', username: '', displayName: '' }, PASSWORD],
@@ -88,9 +87,15 @@ describe('sign-up', () => {
   test('two sign-ups at the same moment with one email create one user', async () => {
     const [a, b] = [newSignUp(), newSignUp()];
     const replies = await Promise.all([t.api('POST', '/auth/register', a), t.api('POST', '/auth/register', { ...b, email: a.email })]);
-    for (const reply of replies) if (reply.body?.user?.id) t.trackUser(reply.body.user.id);
     assert.deepEqual(replies.map((reply) => reply.status).sort(), [201, 409]);
     assert.equal(await t.db.user.count({ where: { email: a.email } }), 1);
+  });
+
+  test('two sign-ups at the same moment with one username create one user', async () => {
+    const [a, b] = [newSignUp(), newSignUp()];
+    const replies = await Promise.all([t.api('POST', '/auth/register', a), t.api('POST', '/auth/register', { ...b, username: a.username })]);
+    assert.deepEqual(replies.map((reply) => reply.status).sort(), [201, 409]);
+    assertError(replies.find((reply) => reply.status === 409)!, 409, 'USERNAME_TAKEN');
   });
 });
 
@@ -172,6 +177,9 @@ describe('the token', () => {
     await t.db.user.delete({ where: { id: gone.id } });
     const { sub, ...noSub } = claims();
     const { exp, ...noExp } = claims();
+    const { iat, ...noIat } = claims();
+    const { iss, ...noIss } = claims();
+    const { aud, ...noAud } = claims();
     const bad: Record<string, string> = {
       'changed content': `${head}.${otherBody}.${signature}`,
       'changed signature': `${head}.${body}.${signature.startsWith('A') ? 'B' : 'A'}${signature.slice(1)}`,
@@ -184,6 +192,9 @@ describe('the token', () => {
       'wrong audience': await sign({ ...claims(), aud: 'something' }),
       'no user': await sign(noSub),
       'no expiry': await sign(noExp),
+      'no time of issue': await sign(noIat),
+      'no issuer': await sign(noIss),
+      'no audience': await sign(noAud),
       'an id that cannot exist': await sign({ ...claims(), sub: 'a\u0001b' }),
       'a user who no longer exists': gone.token,
       'not a token': 'hello',

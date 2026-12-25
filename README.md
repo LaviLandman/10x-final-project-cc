@@ -2,7 +2,7 @@
 
 DevPulse is a focused social network for AI practitioners, software engineers, and indie builders. Members share project milestones, benchmark findings, and architecture discussions, and react through likes and comments.
 
-This repository is the 10x course final project. **Stage 2: Backend and Database** is complete, with small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). **Stage 3: Authentication and Permissions** is in progress ([`specs/stage-3.md`](specs/stage-3.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). The server has sign-up and sign-in; the screens for them come next. Until then, a request without a sign-in acts as the seeded user `alex_ai`.
+This repository is the 10x course final project. **Stage 2: Backend and Database** is complete, with small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). **Stage 3: Authentication and Permissions** is in progress ([`specs/stage-3.md`](specs/stage-3.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). You can sign up, sign in and sign out. For now, a request without a sign-in still acts as the seeded user `alex_ai`; the permissions come next.
 
 ## Highlights
 
@@ -49,11 +49,11 @@ This repository is the 10x course final project. **Stage 2: Backend and Database
 │   ├── api/                      # API tests (node --test)
 │   └── navigation-headed.sh      # Click-through navigation test (agent-browser)
 ├── src/
-│   ├── api/                      # Every request to the API server
+│   ├── api/                      # Every request to the API server, and the sign-in token
 │   ├── components/               # Reusable UI (Navbar, PostCard, Avatar, ...)
-│   ├── context/                  # The current user
+│   ├── context/                  # The current user and the session
 │   ├── hooks/                    # Loading, paging, likes and screen width
-│   ├── pages/                    # Feed, Post Detail, Profile screens
+│   ├── pages/                    # Feed, Post Detail, Profile, sign-in, sign-up and Settings screens
 │   ├── router/                   # Zero-dependency router and Link
 │   ├── styles/                   # Per-screen CSS
 │   ├── types/                    # User, Post, Comment, Like
@@ -103,6 +103,7 @@ npm run typecheck    # type check the frontend and the Node code
 npm run build        # both type checks + production build into dist/
 npm run preview      # serve the production build (http://localhost:4173; needs npm run dev:server)
 npm run test:api     # API tests against the database in DATABASE_URL
+npm run test:remove-user -- review_x   # delete a user signed up for a check (only review_... with an example.com address)
 npm run db:reset     # delete ALL data, re-apply the migrations and re-seed (asks first)
 npm run db:generate  # regenerate the Prisma client after a change to prisma/schema.prisma
 ```

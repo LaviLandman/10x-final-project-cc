@@ -59,7 +59,7 @@ A person signs up and signs in with an email and password or with a Google accou
 | Google button | Google's own script, `https://accounts.google.com/gsi/client` | Google requires its script for the button. It is the only outside script in the app and loads only on the sign-in and sign-up screens. |
 
 The three packages are runtime `dependencies` of the server, and the frontend never imports them. The branch that installs a package vets it first (as in `stage-2.md` section 4.1) and records its exact version here:
-- `argon2` 0.45.3 (MIT) and `jose` 6.3.1 (MIT): added by `feature/auth-api`. `argon2` brings a ready-made binary for macOS on Apple silicon, Linux and Windows on x64; on other systems, such as an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
+- `argon2` 0.45.3 (MIT) and `jose` 6.3.1 (MIT): added by `feature/auth-api`. `argon2` brings a ready-made binary for macOS on Apple silicon, Linux, Windows on x64 and FreeBSD; on other systems, for example an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
 - `google-auth-library`: added by `feature/google-sign-in`.
 
 ### 4.2 Data model
@@ -196,7 +196,7 @@ Reading posts, comments, tags and profiles is public.
 ### 4.7 Screens
 
 - **Routes:** `/auth/login`, `/auth/register` and `/settings`. A signed-in user who opens the first two goes to the feed. A visitor who opens `/settings` goes to `/auth/login`.
-- **Where the token lives:** `sessionStorage`. It stays after a refresh and is deleted when the tab closes. Any code that runs in the page could read it, so user text is always shown as text, never as HTML.
+- **Where the token lives:** `sessionStorage`. It stays after a refresh and is deleted when the tab closes. If the browser blocks storage, the sign-in lasts until the next refresh. Any code that runs in the page could read it, so user text is always shown as text, never as HTML.
 - **Who is signed in:** when the app opens with a token it asks `GET /api/me`. Without a token it does not ask, and shows the visitor's screens. The rules of `stage-2.md` section 4.7 for a slow or failed `/api/me` stay.
 - **Coming back:** a link to sign-in carries the current screen as `?next=/posts/p1`. Only an address inside the app is accepted. The check looks at the result: `new URL(next, location.origin)` must have the app's own origin, only its path, query and hash are used, and that path must start with exactly one `/`. Anything else leads to the feed: `//evil.example`, the same with a tab inside, `/.//evil.example` (its origin is the app's, but the path that is left is an outside address), and a value that `new URL` cannot read. So do the two sign-in addresses themselves. `feature/auth-screens` teaches the router to separate the path from the query, which it does not do before.
 - **A `401 INVALID_TOKEN`, from any request,** deletes the token and opens `/auth/login` with the session message and `next`, but only if the token that request carried is still the current one. A late answer to a request from an older session changes nothing. Text that was typed and not sent is lost; keeping drafts is not part of this stage.

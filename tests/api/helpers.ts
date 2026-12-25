@@ -82,6 +82,17 @@ export async function counts(db: Db): Promise<Counts> {
   return { users, posts, comments, likes };
 }
 
+/** Deletes these users with everything they made. */
+export async function deleteUsers(db: Db, userIds: string[]): Promise<void> {
+  if (userIds.length === 0) return;
+  await db.$transaction([
+    db.like.deleteMany({ where: { userId: { in: userIds } } }),
+    db.comment.deleteMany({ where: { authorId: { in: userIds } } }),
+    db.post.deleteMany({ where: { authorId: { in: userIds } } }),
+    db.user.deleteMany({ where: { id: { in: userIds } } }),
+  ]);
+}
+
 export type Api = (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Reply>;
 
 export interface Served {
@@ -131,7 +142,15 @@ export async function start(): Promise<TestContext> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is not set. Run the tests with npm run test:api.');
   const db = createDb(connectionString);
-  const { base, api, close } = await serve(db);
+  const { base, api: send, close } = await serve(db);
+
+  // Every sign-up that succeeds is recorded here, also one that a test expected to be refused.
+  const createdUsers = new Set<string>();
+  const api: Api = async (method, path, body, headers) => {
+    const reply = await send(method, path, body, headers);
+    if (path === '/auth/register' && reply.status === 201) createdUsers.add(reply.body.user.id);
+    return reply;
+  };
 
   const me = await db.user.findUnique({ where: { username: CURRENT_USERNAME } });
   const other = await db.user.findFirst({ where: { username: { not: CURRENT_USERNAME } }, orderBy: { id: 'asc' } });
@@ -146,14 +165,11 @@ export async function start(): Promise<TestContext> {
     return reply;
   };
 
-  const createdUsers = new Set<string>();
-
   const signUp: TestContext['signUp'] = async (fields = {}) => {
     const values = { ...newSignUp(), ...fields };
     const reply = await api('POST', '/auth/register', values);
     assert.equal(reply.status, 201, 'the test user could not sign up');
     const { token, user } = reply.body as { token: string; user: { id: string } };
-    createdUsers.add(user.id);
     return {
       ...values,
       id: user.id,
@@ -164,14 +180,8 @@ export async function start(): Promise<TestContext> {
 
   const finish = async (): Promise<void> => {
     try {
-      const users = [...createdUsers];
       if (created.size > 0) await db.post.deleteMany({ where: { id: { in: [...created] } } });
-      if (users.length > 0) {
-        await db.like.deleteMany({ where: { userId: { in: users } } });
-        await db.comment.deleteMany({ where: { authorId: { in: users } } });
-        await db.post.deleteMany({ where: { authorId: { in: users } } });
-        await db.user.deleteMany({ where: { id: { in: users } } });
-      }
+      await deleteUsers(db, [...createdUsers]);
       assert.deepEqual(await counts(db), countsAtStart, 'the four table counts changed during this test file');
     } finally {
       await close();

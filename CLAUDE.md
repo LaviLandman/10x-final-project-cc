@@ -21,6 +21,8 @@ npm run db:generate  # regenerate the Prisma client after a change to prisma/sch
 npm run dev       # start the dev server on http://localhost:3000 (/api goes to the API server)
 npm run dev:server  # start the API server on http://127.0.0.1:3001 (restarts on code changes)
 npm run test:api  # API tests against the database in DATABASE_URL (they delete only the rows they create)
+npm run test:remove-user -- review_x  # delete a user you signed up in the app for a check: only a username that starts
+                  # with review_ and has an example.com address (specs/stage-3.md section 4.11)
 npm run typecheck # type check only: the frontend (tsconfig.json) and the Node code (tsconfig.node.json)
 npm run build     # both type checks + production build into dist/
 npm run preview   # serve the production build on http://localhost:4173 (/api goes to the API server)
@@ -88,11 +90,11 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 - `reviews/` - one review report per merged branch.
 - `.claude/agents/code-reviewer.md` - the code review subagent.
 - `tests/navigation-headed.sh` - click-through navigation test (Back/Forward, refresh, no sideways scrolling, console) at desktop, tablet and phone size.
-- `src/` - the app: `pages/` (screens), `components/`, `context/` (the current user), `api/` (the requests to the API server), `hooks/`, `router/`, `types/`, `styles/`.
+- `src/` - the app: `pages/` (screens), `components/`, `context/` (the current user and the session), `api/` (the requests to the API server, and the token in `session.ts`), `hooks/`, `router/`, `types/`, `styles/`.
 - `.env.example` - the names of the environment variables (`.env` itself is git-ignored).
 - `prisma/` - `schema.prisma` (the data model), `migrations/` (the SQL migrations), `seed.ts`, `seed-data.ts` (the seed data), `seed-passwords.ts` (sign-in for the seeded users), and `generated/` (the Prisma client; git-ignored, made by `npm ci` and `npm run db:generate`).
 - `prisma.config.ts` - the Prisma command settings (schema, migrations, seed, and the direct database address from `.env`).
 - `tsconfig.node.json` - the type check for the TypeScript that Node runs (`prisma/`, `server/` and `tests/api/`); `tsconfig.json` is the frontend's.
 - `.npmrc` - `engine-strict=true`, so `npm ci` stops on a Node version older than 24.
 - `server/` - the API server: `app.ts` (the Express app), `index.ts` (starts it on `127.0.0.1`), `currentUser.ts` (the token check on every request), `tokens.ts` and `passwords.ts`, `routes/` (the endpoints), `validate.ts` (the input checks), `errors.ts` (the error answers).
-- `tests/api/` - the API tests (Node's test runner), one file per group of endpoints, with `helpers.ts`.
+- `tests/api/` - the API tests (Node's test runner), one file per group of endpoints, with `helpers.ts`, and `remove-user.ts` (the command that deletes a check's user).

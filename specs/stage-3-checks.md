@@ -23,7 +23,7 @@ Results of the checks for [`stage-3.md`](stage-3.md), run by the agent. Each bra
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
 | Type check, build | PASS | `npm run typecheck` without errors; `npm run build`: `51 modules transformed`. |
-| API tests | PASS | `npm run test:api`: `tests 80`, `pass 80`, `fail 0`, with a random test key. The fingerprint of all rows (users, posts, comments, likes) was the same before and after. |
+| API tests | PASS | `npm run test:api`: `tests 80`, `pass 80`, `fail 0`, with a random test key. The fingerprint of all rows (users without the three new private fields, posts, comments, likes) was the same before and after. |
 | Migration | PASS | `20261225090000_user_accounts` only adds three empty columns and two unique keys. After it, the fingerprint of the existing rows was unchanged. |
 | Bad tokens (part of AC3-10) | PASS | API test: 14 kinds of bad token and 4 malformed headers answer `401 INVALID_TOKEN`; the tokens were also tried on `GET /api/posts`, which anyone may read. |
 | Hashes only (part of AC3-6) | PASS | API tests: hashes start with `$argon2id$v=19$m=19456,t=2,p=1$`; no answer and no log line contains the password or a hash. |
@@ -36,3 +36,24 @@ Results of the checks for [`stage-3.md`](stage-3.md), run by the agent. Each bra
 ### Found and fixed during the checks
 
 A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot store it. `main` did this before this branch. It now answers `400` with the message of the field (`stage-2.md` section 4.4).
+
+## 2. The sign-in screens (`feature/auth-screens`)
+
+- **Date:** 2026-12-26.
+- **Code checked:** branch `feature/auth-screens`, made from `main` at `7b39305`, with the changes of this branch before they were committed.
+- **Tools:** Node 24.15.0, `agent-browser` 0.45.1, headless. The API server ran with a temporary random `JWT_SECRET`.
+- **Users:** each walk-through signed up its own `review_` user and deleted it with `npm run test:remove-user`.
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Type check, build, audit | PASS | No errors; `npm audit`: `found 0 vulnerabilities`. |
+| API tests | PASS | `tests 85`, `pass 85`, `fail 0`. The fingerprint of all rows, now with the three private fields, was the same before and after. |
+| Sign up, sign out, sign in (AC3-1) | PASS | Walk-through at 320x700 and 1280x800. From a post, both screens lead back to that post. |
+| Messages (part of AC3-2) | PASS | A 7-character password and a wrong password show the messages of section 4.3. After the refused sign-up the other fields stay; after the refused sign-in the password is emptied and the email stays. |
+| Refresh and sign-out (part of AC3-5) | PASS | Signed in after a refresh; after `Sign out` the token is gone from `sessionStorage` and the feed shows. |
+| Where the token is (AC3-11) | PASS | No cookie, and no request address contains the token. |
+| Return address | PASS | `next=/.//evil.example` leads to the feed. API test run: 4 addresses kept, 23 refused. |
+| Ended session | PASS | A `401 INVALID_TOKEN` deletes the token and opens `/auth/login?next=...` with the message, which does not show again on a later visit. |
+| Late answer of an older session | PASS | A `401` for a request with the old token, answered after a new sign-in: still signed in. With the check in `client.ts` removed for the test, the same steps signed the user out. |
+| Widths (part of AC3-18) | PASS | `/`, `/posts/p1`, `/auth/login`, `/auth/register` and `/settings` at 320, 375, 768 and 1280px: nothing scrolls sideways. At 320 and 375px every link, field and button of the bar and the forms is at least 44x44px. |
+| Navigation test | PASS | `50 passed, 0 failed` and `console: 0 warnings, 0 errors` at each of the four sizes. |

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import type { LikeState } from '../types';
 import { api } from '../api/endpoints';
+import { useApp } from '../context/AppContext';
 import { useLoad } from '../hooks/useLoad';
 import { usePostPages } from '../hooks/usePostPages';
 import { Link } from '../router/Link';
@@ -19,6 +20,7 @@ interface ProfilePageProps {
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
   const { navigate } = useRouter();
+  const { me, isSignedIn } = useApp();
   // Usernames are matched without regard to letter case (section 4.3), so one key per profile.
   const key = username.toLowerCase();
   const profile = useLoad(`user:${key}`, () => api.getUser(username));
@@ -75,6 +77,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
 
   const { user: shownUser, stats } = profile.state.data;
 
+  const isOwnProfile = isSignedIn && me.status === 'ready' && me.data.id === shownUser.id;
+
   // A like on this screen also changes the Likes Received total.
   const handleLikeChange = (postId: string, before: LikeState, like: LikeState) => {
     posts.changePost(postId, (p) => ({ ...p, ...like }));
@@ -106,7 +110,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
           </div>
         </div>
 
-        <p className="profile-bio">{shownUser.bio}</p>
+        {shownUser.bio && <p className="profile-bio">{shownUser.bio}</p>}
+
+        {isOwnProfile && (
+          <Link to="/settings" className="btn btn-secondary profile-settings-link">
+            Settings
+          </Link>
+        )}
 
         {/* Stats Metrics Bar: counted by the server over all of the user's posts */}
         <dl className="profile-stats-bar">

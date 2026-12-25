@@ -92,6 +92,10 @@
   word-break: break-word;
 }
 
+.profile-settings-link {
+  align-self: flex-start;
+}
+
 /* Profile Stats Summary Bar */
 .profile-stats-bar {
   display: flex;

@@ -8,6 +8,24 @@ export interface User {
   joinedAt: string;
 }
 
+/** The signed-in user's own account (specs/stage-3.md section 4.4). Only GET /api/me and the sign-in answers have the email. */
+export interface Me extends User {
+  email: string | null;
+}
+
+/** The answer to a sign-up or a sign-in. */
+export interface Session {
+  token: string;
+  user: Me;
+}
+
+export interface SignUpFields {
+  email: string;
+  password: string;
+  username: string;
+  displayName: string;
+}
+
 export interface Post {
   id: string;
   authorId: string;

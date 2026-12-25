@@ -1,14 +1,17 @@
 import React from 'react';
 import { Link } from '../router/Link';
+import { signInAddress } from '../router/nextAddress';
+import { useRouter } from '../router/useRouter';
 import { useApp } from '../context/AppContext';
 import { Avatar } from './Avatar';
 import { SparklesIcon } from './Icons';
 
 export const Navbar: React.FC = () => {
-  const { me } = useApp();
+  const { me, isSignedIn } = useApp();
+  const { path, search } = useRouter();
 
   return (
-    <header className="navbar-container">
+    <header className={`navbar-container ${isSignedIn ? '' : 'navbar-visitor'}`.trim()}>
       <div className="navbar-inner">
         {/* Brand Logo */}
         <Link to="/" className="brand-logo" aria-label="DevPulse Home">
@@ -43,6 +46,17 @@ export const Navbar: React.FC = () => {
               <span className="skeleton skeleton-circle avatar-sm" />
               <span className="skeleton skeleton-line nav-profile-name skeleton-pill-name" />
             </span>
+          )}
+
+          {!isSignedIn && (
+            <>
+              <Link to={signInAddress('login', path, search)} className="nav-link" activeClassName="nav-link-active">
+                Sign in
+              </Link>
+              <Link to={signInAddress('register', path, search)} className="nav-link" activeClassName="nav-link-active">
+                Sign up
+              </Link>
+            </>
           )}
         </nav>
       </div>

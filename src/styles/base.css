@@ -496,6 +496,26 @@
   }
 }
 
+/* Without a sign-in the bar has two more links: on narrow phones the logo keeps only its icon */
+@media (max-width: 480px) {
+  .navbar-visitor .navbar-inner {
+    padding: 0 0.5rem;
+  }
+
+  .navbar-visitor .brand-text {
+    display: none;
+  }
+
+  .navbar-visitor .navbar-nav {
+    gap: 0.25rem;
+  }
+
+  .navbar-visitor .nav-link {
+    padding: 0.5rem;
+    white-space: nowrap;
+  }
+}
+
 /* Touch targets: at least 44x44px on phones, and on a touch screen of any width
    (specs/ui-polish.md section 2). With a mouse above 640px the controls keep their size. */
 @media (max-width: 640px), (pointer: coarse) {
@@ -518,5 +538,6 @@
 
   .brand-logo {
     min-height: 44px;
+    min-width: 44px;
   }
 }

@@ -21,7 +21,7 @@ export const Link: React.FC<LinkProps> = ({
 
   // Active on an exact match or a sub-path ("/profile/a" is not active on "/profile/ab")
   const current = path.toLowerCase();
-  const target = to.toLowerCase();
+  const target = to.replace(/[?#].*$/, '').toLowerCase();
   const isActive = current === target || (target !== '/' && current.startsWith(`${target}/`));
   const combinedClassName = `${className} ${isActive ? activeClassName : ''}`.trim();
 
