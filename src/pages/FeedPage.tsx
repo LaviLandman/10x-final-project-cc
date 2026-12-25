@@ -19,8 +19,6 @@ const VISIBLE_TAGS_WIDE = 5;
 export const FeedPage: React.FC = () => {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [showAllTags, setShowAllTags] = useState(false);
-  // The post just published, until its fade ends or the tag filter changes: a filter must not play it.
-  const [newPostId, setNewPostId] = useState<string | null>(null);
   const isPhone = useMediaQuery('(max-width: 640px)');
   const visibleTags = isPhone ? VISIBLE_TAGS_PHONE : VISIBLE_TAGS_WIDE;
 
@@ -36,18 +34,16 @@ export const FeedPage: React.FC = () => {
     const chosen = tagList.find((t) => t.name === selectedTag);
     if (chosen) shownTags = [...shownTags, chosen];
   }
+  const newPostId = feed.state.status === 'ready' ? feed.state.data.newPostId : undefined;
   const hiddenCount = tagList.length - shownTags.length;
 
   const chooseTag = (tag: string | null) => {
-    setNewPostId(null);
+    feed.clearNew(); // A quick change of tag and back shows the same list: the new post must not fade in again
     setSelectedTag(tag);
   };
 
   const handleCreated = (post: EnrichedPost) => {
-    if (!selectedTag || post.tags.includes(selectedTag)) {
-      feed.addFirst(post);
-      setNewPostId(post.id);
-    }
+    if (!selectedTag || post.tags.includes(selectedTag)) feed.addFirst(post);
     // The counts of All Pulses and the tags changed: read them again (a failure keeps the old ones).
     if (tags.state.status === 'error') {
       tags.retry();
@@ -130,7 +126,7 @@ export const FeedPage: React.FC = () => {
             post={post}
             onLikeChange={(like) => feed.changePost(post.id, (p) => ({ ...p, ...like }))}
             isNew={post.id === newPostId}
-            onEntered={() => setNewPostId(null)}
+            onEntered={feed.clearNew}
           />
         )}
         empty={
