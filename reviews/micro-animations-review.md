@@ -204,3 +204,112 @@ Status of the Review 1 findings:
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 3
+
+### Review Summary: feature/micro-animations
+
+- **Reviewed commit:** af50c9d (changes since 297bb42: the saved Review 2 report in 190402f, and the fix commit af50c9d)
+- **Date:** 2026-12-25
+- **Review type:** Full, limited to the changes since Review 2
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS (navigation test; touch target sizes stand from Review 1, no CSS or component changed since 297bb42)
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 197 passed, 0 failed`)
+- **Router & Deep Links:** PASS (covered by the navigation test)
+- **Edge Cases Tested:** PASS (standing cases from Review 1; all timing cases below)
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review; the changed statements were checked, see finding 1)
+- **Spec Match (checklist item 9):** PASS
+
+Both findings of Review 2 are fixed. In every order of answers I tried, a published post faded at most once and never appeared twice. The author's design is better than the fix I suggested: a list that is loaded again cannot carry the mark, so no effect has to clear it. Three Minor findings remain, and none blocks the merge.
+
+### Evidence
+
+**Static checks**
+- `npm run typecheck`: exit 0.
+- `npm run build`: exit 0, `51 modules transformed`.
+- `npm audit`: `found 0 vulnerabilities`. No package file changed on the branch.
+- `npm run test:api`: exit 0, `tests 61`, `pass 61`, `fail 0`. No server, Prisma or test file changed, so the contract check stands from Review 1.
+- Secrets: only `.env.example` is tracked, its values are empty, and `.env` is ignored and has no history. The branch adds two lines containing `postgresql://`, and my search found no real credential in them.
+- Text hygiene on the added lines: no non-ASCII characters, home folder paths or email addresses. `git diff --check` is clean.
+
+**Navigation test**
+- One run with `HEADED=0 PAUSE=0.3 SIZES="1280x800 768x1024 375x667 320x700"`: `RESULT: 197 passed, 0 failed`, `console: 0 warnings, 0 errors`. My shell line did not capture the exit code; the script exits 0 when the failed count is 0.
+
+**Browser cases**
+
+`window.fetch` was replaced in the page, with a set delay for each kind of request. I counted `animationstart` events, the highest number of copies of any post at any moment, sideways overflow, and console errors. Cases ran at 1280x800 and 375x667 unless noted, with the same results.
+
+| Case | `enter-new` events | Result |
+| :--- | :--- | :--- |
+| Normal publish | 1 | PASS |
+| A: `#AI` about 60ms into the fade, then `All Pulses` | 1, the publish's own | PASS |
+| B: `#Architecture` before the publish answer, then `All Pulses` (1280 only; that chip is behind `More tags` at 375) | 0 | PASS |
+| C: `#AI` before the answer, `#AI` list arrives after it | 0 | PASS, fixed |
+| D: every feed request failed, publish, then `Try again` | 0 | PASS, fixed |
+| E: `#AI` list, already holding the post, arrives before the publish answer | 0 | PASS |
+| F1: `#AI`, back to `All Pulses`, reloaded list arrives, then the answer | 0 | PASS, post shown once |
+| F2: as F1, but the answer arrives before the reloaded list | 1, first showing of the post | PASS, see finding 1 |
+| F3: `#AI` list shown, then back, then the answer | 0 | PASS, post shown once |
+| G: `#AI` chosen, answer arrives while `#AI` loads, back before it has loaded | 1, first showing of the post | PASS, see finding 1 |
+| H: during the fade, `#AI` and straight back | 1, not repeated | PASS |
+| I: second post during the first one's fade, then a third | 3, one per post | PASS, right order |
+| J: like the new post during its fade | 1, plus 1 `like-pop` | PASS, liked, count 1 |
+| K: `Load more` after publishing | 1 | PASS, 10, then 11, then 21 posts, 21 unique |
+| L: publish while `Load more` is waiting | 1 | PASS, 21 posts, 21 unique, new post first |
+| M: publish with `#AI` chosen, then `All Pulses` (1280 only) | 1 | PASS |
+| N: the reloaded list was read before the post was saved (1280 only) | 1 | The post disappears, see finding 2 |
+
+- Every case: at most 1 copy of any post, 0px sideways overflow, 0 React errors or warnings. Ignored: the Vite connect lines and the React DevTools banner.
+- **Data:** a hash of 11 API answers was the same before and after the browser runs (`0e5a0450937a062e`). Every publish and like was answered in the page.
+
+**Profile screen**
+- `ProfilePage.tsx` uses only the state, `retry`, `loadMore` and `changePost`, never `addFirst` or `clearNew`, so its list never has a mark.
+- In the browser a like there started `like-pop` once and nothing faded in. That profile has 3 posts, so `Load more` on a profile was checked by reading only.
+
+**Code**
+- `addFirst` and `clearNew` work on the latest stored data and are tied to the list's key. An answer for an older list therefore cannot change or mark another list.
+- `loadMore` now spreads `...data`, so a page that arrives during the fade keeps the mark.
+- The added functions are pure, so React's double calls in dev mode are safe. The types are correct, and `newPostId` stays inside the hook's own data type and out of the API types.
+
+**Text of `specs/ui-polish-checks.md` section 4**
+- The new explanation of the mechanism is true.
+- The statement that the duplicate post came from code on `main` is true: `main`'s `addFirst` adds the post without checking the list.
+- Not verifiable by me: the author's own reproductions before the fixes. For cases A to D they agree with Reviews 1 and 2.
+
+**Standing from earlier reviews (code unchanged)**
+- The comment fade, press effect, reduced motion, failed-like cases, touch targets, and the long name, initials badge and empty states.
+
+**Not checked**
+- The production build was not opened in a browser.
+- The two running servers were left as they were.
+
+### Findings & Feedback
+
+1. **The UP-12 row leaves out an order of answers in which the fade does play.** `specs/ui-polish-checks.md:88`. Severity: Minor.
+   - The row says that choosing `#AI` and going back to `All Pulses` before the publish answer does not start a fade. That is true when the reloaded list arrives first (F1, F3). When the publish answer arrives first (F2), the post fades in once. The same happens in case G.
+   - I judge the behavior correct. It is the first time the user sees the post, it comes from publishing and not from a loaded list, and it does not play again. Only the text is incomplete.
+   - **Fix:** add, for example: "If the publish answer arrives before the reloaded list, the post fades in once, because that is the first time it shows."
+
+2. **A new post can disappear from the feed until the next load.** `src/hooks/useLoad.ts:28` (unchanged on this branch). Severity: Minor, already on `main`, outside this branch's scope.
+   - **Steps (case N):** the feed is being loaded again, and the server reads the list just before it saves the post. The publish answer adds the post, then the older list replaces it. The post is saved, but it is not shown until the feed loads again.
+   - It needs a quick filter change and a publish at almost the same moment.
+   - **Fix:** none needed here. If wanted, note it as a follow-up, for example keeping a just-published post when an older answer replaces the list.
+
+3. **`clearNew` changes the list even when there is no mark.** `src/hooks/usePostPages.ts:65`. Severity: Minor (style).
+   - Every filter click makes a new data object for nothing. The effect is negligible.
+   - **Fix (optional):** `update((data) => (data.newPostId ? { ...data, newPostId: undefined } : data))`.
+
+Status of the Review 2 findings:
+- **Finding 1:** fixed (cases C and D, and A and B still pass).
+- **Finding 2:** fixed. The text describes the final mechanism and includes cases C and D.
+
+### Verdict
+
+APPROVED
