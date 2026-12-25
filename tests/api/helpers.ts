@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from '../../server/app.ts';
 import { createDb, type Db } from '../../server/db.ts';
+import type { GoogleCheck } from '../../server/googleUsers.ts';
 
 export interface Counts {
   users: number;
@@ -110,9 +111,9 @@ export interface Served {
 export const TEST_JWT_SECRET = randomBytes(32).toString('base64');
 
 /** Starts the app for the given database on a free 127.0.0.1 port. */
-export async function serve(db: Db): Promise<Served> {
+export async function serve(db: Db, googleCheck: GoogleCheck | null = null): Promise<Served> {
   const server: Server = await new Promise((resolve, reject) => {
-    const s = createApp(db, { jwtSecret: TEST_JWT_SECRET }).listen(0, '127.0.0.1', (error?: Error) => (error ? reject(error) : resolve(s)));
+    const s = createApp(db, { jwtSecret: TEST_JWT_SECRET, googleCheck }).listen(0, '127.0.0.1', (error?: Error) => (error ? reject(error) : resolve(s)));
   });
   const { port } = server.address() as AddressInfo;
   const base = `http://127.0.0.1:${port}/api`;
@@ -143,17 +144,19 @@ export async function serve(db: Db): Promise<Served> {
   return { base, api, close };
 }
 
-export async function start(): Promise<TestContext> {
+export async function start(googleCheck: GoogleCheck | null = null): Promise<TestContext> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is not set. Run the tests with npm run test:api.');
   const db = createDb(connectionString);
-  const { base, api: send, close } = await serve(db);
+  const { base, api: send, close } = await serve(db, googleCheck);
 
-  // Every sign-up that succeeds is recorded here, also one that a test expected to be refused.
+  // Every new user is recorded here, also one from a sign-up that a test expected to be refused.
   const createdUsers = new Set<string>();
   const visitor: Api = async (method, path, body, headers) => {
     const reply = await send(method, path, body, headers);
-    if (path === '/auth/register' && reply.status === 201) createdUsers.add(reply.body.user.id);
+    if ((path === '/auth/register' && reply.status === 201) || (path === '/auth/google' && reply.status === 200)) {
+      createdUsers.add(reply.body.user.id);
+    }
     return reply;
   };
 

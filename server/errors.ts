@@ -11,6 +11,8 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'UNAUTHENTICATED'
   | 'INVALID_TOKEN'
+  | 'GOOGLE_SIGN_IN_FAILED'
+  | 'GOOGLE_UNAVAILABLE'
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_TAKEN'
   | 'USERNAME_TAKEN'
@@ -50,6 +52,10 @@ export const MESSAGES = {
   invalidCredentials: 'Email or password is wrong.',
   emailTaken: 'This email is already registered. Sign in instead.',
   usernameTaken: 'This username is taken.',
+  emailHasPassword: 'This email is registered with a password. Sign in with your password.',
+  emailOtherAccount: 'This email is already registered with another account.',
+  googleFailed: 'Google sign-in did not work. Please try again.',
+  googleUnavailable: 'Google sign-in is not available right now.',
 } as const;
 
 export const validationError = (message: string): ApiError => new ApiError(400, 'VALIDATION_ERROR', message);

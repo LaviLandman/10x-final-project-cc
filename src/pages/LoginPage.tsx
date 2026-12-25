@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { api } from '../api/endpoints';
 import { FormField } from '../components/FormField';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 import { useApp } from '../context/AppContext';
 import { useSignInForm } from '../hooks/useSignInForm';
 import { Link } from '../router/Link';
@@ -14,7 +15,7 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const passwordField = useRef<HTMLInputElement>(null);
-  const { submit, waiting, error } = useSignInForm(
+  const { submit, submitGoogle, waiting, error } = useSignInForm(
     () => api.signIn(email, password),
     () => {
       setPassword('');
@@ -47,6 +48,7 @@ export const LoginPage: React.FC = () => {
           {waiting ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
+      <GoogleSignIn text="signin_with" onCredential={submitGoogle} />
 
       <p className="auth-switch">
         New to DevPulse? <Link to={signInAddress('register', path, search)} replace>Create an account</Link>

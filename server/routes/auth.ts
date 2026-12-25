@@ -1,20 +1,31 @@
-// POST /api/auth/register and /api/auth/login (specs/stage-3.md sections 4.3 and 4.4).
+// POST /api/auth/register, /login and /google (specs/stage-3.md sections 4.3 and 4.4).
 // These addresses do not look at the Authorization header: an old token must not block a new sign-in.
 
 import { Router } from 'express';
 import type { Db } from '../db.ts';
-import { ApiError, isDuplicate, MESSAGES } from '../errors.ts';
+import { ApiError, isDuplicate, logError, MESSAGES } from '../errors.ts';
+import { signInGoogleUser, type GoogleAccount, type GoogleCheck } from '../googleUsers.ts';
 import { hashPassword, isPasswordCorrect } from '../passwords.ts';
 import { toMe, type MeRow } from '../serialize.ts';
 import type { Tokens } from '../tokens.ts';
-import { normalizeEmail, readBody, readCredentials, readSignUp, SIGN_IN_FIELDS, SIGN_UP_FIELDS } from '../validate.ts';
+import {
+  GOOGLE_FIELDS,
+  normalizeEmail,
+  readBody,
+  readCredentials,
+  readGoogleCredential,
+  readSignUp,
+  SIGN_IN_FIELDS,
+  SIGN_UP_FIELDS,
+} from '../validate.ts';
 
 export const NEW_USER = { bio: '', avatarUrl: null, role: 'Member' } as const;
 
 /** Today's date in UTC, as joinedAt stores it. */
 const today = (): Date => new Date(new Date().toISOString().slice(0, 10));
 
-export function authRouter(db: Db, tokens: Tokens): Router {
+/** googleCheck is null when no Client ID is set. */
+export function authRouter(db: Db, tokens: Tokens, googleCheck: GoogleCheck | null): Router {
   const router = Router();
 
   // Checked when no hash can be compared, so that answer takes as long as one for a wrong password.
@@ -55,6 +66,21 @@ export function authRouter(db: Db, tokens: Tokens): Router {
       throw new ApiError(401, 'INVALID_CREDENTIALS', MESSAGES.invalidCredentials);
     }
     res.json(await session(found));
+  });
+
+  router.post('/google', async (req, res) => {
+    const credential = readGoogleCredential(readBody(req.body, GOOGLE_FIELDS).credential);
+    const unavailable = () => new ApiError(503, 'GOOGLE_UNAVAILABLE', MESSAGES.googleUnavailable);
+    if (googleCheck === null) throw unavailable();
+    let account: GoogleAccount | null;
+    try {
+      account = await googleCheck(credential);
+    } catch (error) {
+      logError(req, error, 503);
+      throw unavailable();
+    }
+    if (account === null) throw new ApiError(401, 'GOOGLE_SIGN_IN_FAILED', MESSAGES.googleFailed);
+    res.json(await session(await signInGoogleUser(db, account, { ...NEW_USER, joinedAt: today() })));
   });
 
   router.use((_req, _res, next) => {

@@ -16,6 +16,7 @@ export const AVATAR_URL_MAX = 500;
 
 export const SIGN_UP_FIELDS = ['email', 'password', 'username', 'displayName'] as const;
 export const SIGN_IN_FIELDS = ['email', 'password'] as const;
+export const GOOGLE_FIELDS = ['credential'] as const;
 export const PROFILE_FIELDS = ['displayName', 'bio', 'avatarUrl'] as const;
 
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
@@ -41,6 +42,7 @@ const TEXT = {
   username: 'Username must be 3 to 32 letters (a-z), digits or underscores.',
   displayName: `Name must be 1 to ${NAME_MAX} characters.`,
   credentials: 'Enter your email and password.',
+  googleCredential: "Send Google's credential.",
   bio: `Description must be up to ${BIO_MAX} characters.`,
   avatarUrl: 'Picture must be a link that starts with https://.',
   profileEmpty: 'Send displayName, bio or avatarUrl.',
@@ -167,6 +169,12 @@ export function readCredentials(body: Record<string, unknown>): { email: string;
     throw validationError(TEXT.credentials);
   }
   return { email, password };
+}
+
+/** Google's ID token, as the button hands it over. */
+export function readGoogleCredential(value: unknown): string {
+  if (typeof value !== 'string' || value.trim() === '') throw validationError(TEXT.googleCredential);
+  return value.trim();
 }
 
 export function editEmpty(): never {

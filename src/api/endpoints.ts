@@ -32,6 +32,7 @@ function query(values: Record<string, string | null | undefined>): string {
 export const api = {
   signUp: (fields: SignUpFields) => request<Session>('POST', '/auth/register', fields),
   signIn: (email: string, password: string) => request<Session>('POST', '/auth/login', { email, password }),
+  signInWithGoogle: (credential: string) => request<Session>('POST', '/auth/google', { credential }),
   getMe: () => request<Me>('GET', '/me'),
   updateMe: (fields: ProfileFields) => request<Me>('PATCH', '/me', fields),
   getSuggestions: () => request<{ users: User[] }>('GET', '/me/suggestions'),

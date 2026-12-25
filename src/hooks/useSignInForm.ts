@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Session } from '../types';
 import { asApiError } from '../api/client';
+import { api } from '../api/endpoints';
 import { useApp } from '../context/AppContext';
 import { safeNext } from '../router/nextAddress';
 import { useRouter } from '../router/useRouter';
@@ -26,14 +27,13 @@ export function useSignInForm(send: () => Promise<Session>, onFailed: () => void
     };
   }, []);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const run = async (request: () => Promise<Session>, afterFailure?: () => void) => {
     if (busy.current) return;
     busy.current = true;
     setWaiting(true);
     setError(null);
     try {
-      const session = await send();
+      const session = await request();
       if (!onScreen.current) return;
       signIn(session);
       const next = safeNext(new URLSearchParams(search).get('next'), window.location.origin);
@@ -45,11 +45,19 @@ export function useSignInForm(send: () => Promise<Session>, onFailed: () => void
       if (!onScreen.current) return;
       setError(asApiError(err).message);
       setWaiting(false);
-      onFailed();
+      afterFailure?.();
     } finally {
       busy.current = false;
     }
   };
 
-  return { submit, waiting, error };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(send, onFailed);
+  };
+
+  /** Google's button: what was typed in the form stays as it is. */
+  const submitGoogle = (credential: string) => void run(() => api.signInWithGoogle(credential));
+
+  return { submit, submitGoogle, waiting, error };
 }
