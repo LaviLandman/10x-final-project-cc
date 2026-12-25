@@ -22,25 +22,28 @@ export const Avatar: React.FC<AvatarProps> = ({
   decorative = false,
   loading = 'lazy',
 }) => {
-  const [imgError, setImgError] = useState(false);
+  // The link that failed, not just that one did: a new link gets its own try
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const getInitials = (name: string): string => {
-    const parts = name.trim().split(/\s+/);
+    // Whole characters: an emoji is two units of a JavaScript text and must not be cut in half
+    const parts = name.trim().split(/\s+/).map((word) => [...word]);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
-    return name.slice(0, 2).toUpperCase();
+    return parts[0].slice(0, 2).join('').toUpperCase();
   };
 
   const sizeClass = `avatar-${size}`;
 
-  if (user.avatarUrl && !imgError) {
+  if (user.avatarUrl && user.avatarUrl !== failedUrl) {
     return (
       <img
         src={user.avatarUrl}
+        referrerPolicy="no-referrer" // members choose the link: its site must not learn which screen is open
         alt={decorative ? '' : `${user.displayName} avatar`}
         className={`avatar-img ${sizeClass} ${className}`.trim()}
-        onError={() => setImgError(true)}
+        onError={() => setFailedUrl(user.avatarUrl ?? null)}
         loading={loading}
       />
     );

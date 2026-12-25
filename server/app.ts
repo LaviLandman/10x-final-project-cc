@@ -6,6 +6,7 @@ import { ApiError, MESSAGES, errorHandler } from './errors.ts';
 import { authenticate, signInToWrite } from './currentUser.ts';
 import { authRouter } from './routes/auth.ts';
 import { commentsRouter } from './routes/comments.ts';
+import { followsRouter } from './routes/follows.ts';
 import { likesRouter } from './routes/likes.ts';
 import { healthRouter, metaRouter } from './routes/meta.ts';
 import { postsRouter } from './routes/posts.ts';
@@ -65,6 +66,7 @@ export function createApp(db: Db, { jwtSecret }: AppOptions): Express {
   app.use('/api', usersRouter(db));
   app.use('/api', commentsRouter(db));
   app.use('/api', likesRouter(db));
+  app.use('/api', followsRouter(db));
   app.use(unknownAddress);
   app.use(errorHandler);
   return app;

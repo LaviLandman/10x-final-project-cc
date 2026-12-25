@@ -44,6 +44,7 @@ export const MESSAGES = {
   postNotFound: 'Post not found.',
   commentNotFound: 'Comment not found.',
   userNotFound: 'User not found.',
+  followSelf: 'You cannot follow yourself.',
   unauthenticated: 'Sign in to do this.',
   invalidToken: 'Your session has ended. Please sign in again.',
   invalidCredentials: 'Email or password is wrong.',
@@ -101,7 +102,7 @@ export function logError(req: Request, error: unknown, status: number): void {
 function notFoundMessage(url: string): string {
   if (/^\/api\/posts\/[^/?]+(\/comments|\/like)?(\?|$)/.test(url)) return MESSAGES.postNotFound;
   if (/^\/api\/comments\/[^/?]+(\?|$)/.test(url)) return MESSAGES.commentNotFound;
-  if (/^\/api\/users\/[^/?]+(\/posts)?(\?|$)/.test(url)) return MESSAGES.userNotFound;
+  if (/^\/api\/users\/[^/?]+(\/posts|\/follow)?(\?|$)/.test(url)) return MESSAGES.userNotFound;
   return MESSAGES.unknownAddress;
 }
 

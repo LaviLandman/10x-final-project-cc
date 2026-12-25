@@ -14,6 +14,7 @@ export interface Counts {
   posts: number;
   comments: number;
   likes: number;
+  follows: number;
 }
 
 export interface Reply {
@@ -44,7 +45,7 @@ export interface TestContext {
   trackUser: (userId: string) => void;
   /**
    * Deletes the recorded posts (their comments and likes go with them) and the recorded users with
-   * everything they made, checks that the four table counts
+   * everything they made, checks that the five table counts
    * are back to what they were at the start (AC2-2), then closes the server and Prisma.
    */
   finish: () => Promise<void>;
@@ -82,10 +83,11 @@ export async function counts(db: Db): Promise<Counts> {
   const posts = await db.post.count();
   const comments = await db.comment.count();
   const likes = await db.like.count();
-  return { users, posts, comments, likes };
+  const follows = await db.follow.count();
+  return { users, posts, comments, likes, follows };
 }
 
-/** Deletes these users with everything they made. */
+/** Deletes these users with everything they made; their follows go with them. */
 export async function deleteUsers(db: Db, userIds: string[]): Promise<void> {
   if (userIds.length === 0) return;
   await db.$transaction([
@@ -187,7 +189,7 @@ export async function start(): Promise<TestContext> {
     try {
       if (created.size > 0) await db.post.deleteMany({ where: { id: { in: [...created] } } });
       await deleteUsers(db, [...createdUsers]);
-      assert.deepEqual(await counts(db), countsAtStart, 'the four table counts changed during this test file');
+      assert.deepEqual(await counts(db), countsAtStart, 'the five table counts changed during this test file');
     } finally {
       await close();
       await db.$disconnect();

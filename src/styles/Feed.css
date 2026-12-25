@@ -10,6 +10,72 @@
   margin-bottom: 1.5rem;
 }
 
+/* Everyone / Following */
+.feed-views {
+  display: flex;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.feed-view {
+  flex: 1;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.feed-view:hover {
+  color: var(--text-primary);
+}
+
+.feed-view-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent-primary);
+}
+
+/* People to follow, in the empty personal feed */
+.suggestions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  list-style: none;
+  text-align: left;
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.suggestion-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1 1 10rem;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.suggestion-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.suggestion-username {
+  font-size: 0.825rem;
+  color: var(--text-muted);
+}
+
 .composer-header {
   display: flex;
   align-items: center;

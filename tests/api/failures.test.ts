@@ -51,6 +51,11 @@ describe('the database cannot be reached: 503 on every endpoint', () => {
     const requests: [string, string, unknown?][] = [
       ['GET', '/health'],
       ['GET', '/me'],
+      ['PATCH', '/me', { bio: 'hello' }],
+      ['GET', '/me/suggestions'],
+      ['GET', '/feed'],
+      ['PUT', '/users/alex_ai/follow'],
+      ['DELETE', '/users/alex_ai/follow'],
       ['POST', '/auth/register', newSignUp()],
       ['POST', '/auth/login', { email: 'a@example.com', password: 'made-up-password' }],
       ['GET', '/tags'],

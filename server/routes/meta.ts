@@ -1,10 +1,11 @@
-// GET /api/health and GET /api/tags (specs/stage-2.md section 4.3), GET /api/me (specs/stage-3.md section 4.4).
+// GET /api/health and GET /api/tags (specs/stage-2.md section 4.3), GET and PATCH /api/me (specs/stage-3.md section 4.4).
 
 import { Router } from 'express';
 import { signedInUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
-import { invalidToken, MESSAGES, logError } from '../errors.ts';
+import { invalidToken, isRecordGone, MESSAGES, logError } from '../errors.ts';
 import { NEWEST_FIRST, toMe } from '../serialize.ts';
+import { PROFILE_FIELDS, readBody, readProfileEdit } from '../validate.ts';
 
 /** Mounted before the token check: a bad token does not matter here (specs/stage-3.md section 4.5). */
 export function healthRouter(db: Db): Router {
@@ -32,6 +33,17 @@ export function metaRouter(db: Db): Router {
     const me = await db.user.findUnique({ where: { id }, omit: { email: false } });
     if (!me) throw invalidToken(); // deleted in the meantime
     res.json(toMe(me));
+  });
+
+  router.patch('/me', async (req, res) => {
+    const { id } = signedInUser(res);
+    const data = readProfileEdit(readBody(req.body, PROFILE_FIELDS));
+    try {
+      res.json(toMe(await db.user.update({ where: { id }, data, omit: { email: false } })));
+    } catch (error) {
+      if (isRecordGone(error)) throw invalidToken(); // deleted in the meantime
+      throw error;
+    }
   });
 
   // Every tag in use with its number of posts, ordered by the newest post that has it

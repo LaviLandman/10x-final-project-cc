@@ -11,9 +11,12 @@ export const EMAIL_MAX = 254;
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 export const NAME_MAX = 80;
+export const BIO_MAX = 300;
+export const AVATAR_URL_MAX = 500;
 
 export const SIGN_UP_FIELDS = ['email', 'password', 'username', 'displayName'] as const;
 export const SIGN_IN_FIELDS = ['email', 'password'] as const;
+export const PROFILE_FIELDS = ['displayName', 'bio', 'avatarUrl'] as const;
 
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 const USERNAME_PATTERN = /^[a-z0-9_]{1,32}$/;
@@ -38,6 +41,9 @@ const TEXT = {
   username: 'Username must be 3 to 32 letters (a-z), digits or underscores.',
   displayName: `Name must be 1 to ${NAME_MAX} characters.`,
   credentials: 'Enter your email and password.',
+  bio: `Description must be up to ${BIO_MAX} characters.`,
+  avatarUrl: 'Picture must be a link that starts with https://.',
+  profileEmpty: 'Send displayName, bio or avatarUrl.',
 } as const;
 
 /** A route id (`:id`): anything else is answered as not found, never looked up. */
@@ -94,6 +100,47 @@ export function isValidPassword(value: string): boolean {
   return value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX;
 }
 
+function readDisplayName(value: unknown): string {
+  const name = readText(value, NAME_MAX, TEXT.displayName);
+  if (CONTROL_CHARACTER.test(name)) throw validationError(TEXT.displayName);
+  return name;
+}
+
+function readBio(value: unknown): string {
+  if (typeof value !== 'string') throw validationError(TEXT.bio);
+  const bio = value.trim();
+  if (bio.length > BIO_MAX || bio.includes('\0')) throw validationError(TEXT.bio);
+  return bio;
+}
+
+/** Null (no picture) or an https link without a username or password in it. */
+function readAvatarUrl(value: unknown): string | null {
+  if (value === null) return null;
+  // The pattern comes first: URL itself accepts "https:x" and silently drops tabs and line breaks.
+  if (typeof value !== 'string' || value.length > AVATAR_URL_MAX || !/^https:\/\/[^\s\p{Cc}\\]+$/iu.test(value) || !URL.canParse(value)) {
+    throw validationError(TEXT.avatarUrl);
+  }
+  const { username, password } = new URL(value);
+  if (username !== '' || password !== '') throw validationError(TEXT.avatarUrl);
+  return value;
+}
+
+export interface ProfileEdit {
+  displayName?: string;
+  bio?: string;
+  avatarUrl?: string | null;
+}
+
+/** The fields to change, at least one (specs/stage-3.md section 4.4, "Profile checks"). */
+export function readProfileEdit(body: Record<string, unknown>): ProfileEdit {
+  if (Object.keys(body).length === 0) throw validationError(TEXT.profileEmpty);
+  const edit: ProfileEdit = {};
+  if (body.displayName !== undefined) edit.displayName = readDisplayName(body.displayName);
+  if (body.bio !== undefined) edit.bio = readBio(body.bio);
+  if (body.avatarUrl !== undefined) edit.avatarUrl = readAvatarUrl(body.avatarUrl);
+  return edit;
+}
+
 export interface SignUp {
   email: string;
   password: string;
@@ -110,9 +157,7 @@ export function readSignUp(body: Record<string, unknown>): SignUp {
   // Tested before it is lower-cased: some letters outside a-z become one of them (U+212A becomes k).
   if (typeof body.username !== 'string' || !NEW_USERNAME_PATTERN.test(body.username)) throw validationError(TEXT.username);
   const username = body.username.toLowerCase();
-  const displayName = readText(body.displayName, NAME_MAX, TEXT.displayName);
-  if (CONTROL_CHARACTER.test(displayName)) throw validationError(TEXT.displayName);
-  return { email, password, username, displayName };
+  return { email, password, username, displayName: readDisplayName(body.displayName) };
 }
 
 /** The sign-in fields as typed. Values that break a sign-up rule are not refused here: they count as wrong. */

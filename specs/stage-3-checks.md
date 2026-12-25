@@ -84,3 +84,23 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | Visitor's screens | PASS | At 320x700 and 1280x800: no request to `/api/me`, no composer, reply box, `Edit` or `Delete`; the invitation shows instead. A click on like opens the sign-in screen, and signing up there leads back to the post. |
 | Signed-in screens | PASS | `Edit` and `Delete` on the user's own post only. On that post, another user's comment has `Delete`, and it works. After `Sign out`, nothing shows as liked. |
 | Navigation test | PASS | As a visitor: `54 passed, 0 failed` and `console: 0 warnings, 0 errors` at 320x700, 375x667, 768x1024 and 1280x800. The chain no longer clicks the profile pill, which a visitor does not have; the signed-in run of AC3-18 is part of `chore/stage-3-checks`. |
+
+## 4. Profile editing, Follow and the personal feed (`feature/profile-follow-feed`)
+
+- **Date:** 2026-12-26.
+- **Code checked:** branch `feature/profile-follow-feed`, made from `main` at `4e1be7c`, with the changes of this branch before they were committed.
+- **Tools:** Node 24.15.0, `agent-browser` 0.45.1, headless. The API server ran with a temporary random `JWT_SECRET`.
+- **Users:** as in section 2.
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Migration | PASS | `npm run db:migrate` applied `20261226010000_follow`, which only adds a table. `prisma migrate diff` between the database and the schema: `No difference detected`. |
+| Type check, build, audit | PASS | No errors; `npm audit`: `found 0 vulnerabilities`. |
+| API tests | PASS | `tests 131`, `pass 131`, `fail 0`. The fingerprint of all rows of the older tables was the same before and after, and the tests compare the number of follows. |
+| Profile editing (AC3-13) | PASS | API: the new name shows on the user's posts and comments; every wrong value is refused and changes nothing. In the app: an `http://` picture link shows the server's message; after `Save` the navigation bar shows the new initials at once; the name `<b>New</b>` shows as text. |
+| Follow (AC3-14) | PASS | API: a double follow, also at the same moment, leaves one row; following yourself is refused by the server and by the database. In the app: `Follow` in the empty feed loads that person's posts; `Following` on the profile unfollows, the count goes down by one, and the personal feed is empty again. |
+| Personal feed (AC3-15) | PASS | API: 12 posts in pages of 10 and 2, newest first, without the reader's own posts. In the app: an empty feed shows the message and 3 people. A post published there shows in `Everyone`. |
+| Failed follow, double click | PASS | A failed request leaves `Follow` and shows the message. Two clicks during a slow answer end as one follow, and the button keeps the focus. |
+| Visitor | PASS | `Follow` opens the sign-in screen and signing up leads back to the profile. |
+| Widths | PASS | The profile, the feed, the empty personal feed and `/settings` at 320, 375, 768 and 1280px: nothing scrolls sideways; at 320 and 375px the new buttons, links and fields are at least 44x44px. |
+| Navigation test | PASS | `54 passed, 0 failed` and `console: 0 warnings, 0 errors` at the four sizes. |

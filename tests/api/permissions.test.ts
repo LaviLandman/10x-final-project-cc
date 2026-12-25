@@ -109,10 +109,56 @@ const PERMISSIONS: Row[] = [
     request: () => ['GET', '/me'],
     allowed: [{ who: () => stranger, status: 200, check: (reply) => assert.equal(reply.body.email, stranger.email) }],
   },
+  {
+    route: 'PATCH /me',
+    request: () => ['PATCH', '/me', { bio: 'changed' }],
+    allowed: [
+      {
+        who: () => stranger,
+        status: 200,
+        check: async (reply) => {
+          assert.equal(reply.body.id, stranger.id);
+          assert.equal(await t.db.user.count({ where: { id: { in: [owner.id, guest.id] }, bio: 'changed' } }), 0);
+        },
+      },
+    ],
+  },
+  {
+    route: 'PUT /users/:username/follow',
+    request: () => ['PUT', `/users/${owner.username}/follow`],
+    allowed: [{ who: () => stranger, status: 200, check: async () => assert.equal(await t.db.follow.count({ where: { followerId: stranger.id, followedId: owner.id } }), 1) }],
+  },
+  {
+    route: 'DELETE /users/:username/follow',
+    request: () => ['DELETE', `/users/${owner.username}/follow`],
+    allowed: [
+      {
+        who: () => stranger,
+        status: 200,
+        check: async () => {
+          // Only their own follow goes: another user's follow stays.
+          await guest.api('PUT', `/users/${owner.username}/follow`);
+          await stranger.api('DELETE', `/users/${owner.username}/follow`);
+          assert.equal(await t.db.follow.count({ where: { followerId: guest.id, followedId: owner.id } }), 1);
+        },
+      },
+    ],
+  },
+  {
+    route: 'GET /feed',
+    request: () => ['GET', '/feed'],
+    allowed: [{ who: () => stranger, status: 200, check: (reply) => assert.ok(Array.isArray(reply.body.posts)) }],
+  },
+  {
+    route: 'GET /me/suggestions',
+    request: () => ['GET', '/me/suggestions'],
+    allowed: [{ who: () => stranger, status: 200, check: (reply) => assert.ok(!reply.body.users.some((u: { id: string }) => u.id === stranger.id)) }],
+  },
 ];
 
 /** Not in the table: open to everyone by design, each with its own tests in auth.test.ts. */
 const OPEN_WRITES = ['POST /auth/register', 'POST /auth/login'];
+/** Public reads (section 4.6), tested in the file of their endpoints and below. */
 const OPEN_READS = [
   'GET /health',
   'GET /tags',

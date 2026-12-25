@@ -96,6 +96,23 @@
   align-self: flex-start;
 }
 
+/* Follow (profile and suggestions) */
+.follow-control {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.follow-control .btn {
+  min-width: 6.5rem;
+}
+
+.follow-failed {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
 /* Profile Stats Summary Bar */
 .profile-stats-bar {
   display: flex;

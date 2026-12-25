@@ -203,8 +203,10 @@ Reading posts, comments, tags and profiles is public.
 - **Forms:** real labels, `autocomplete` values (`email`, `username`, `name`, `new-password`, `current-password`) so password managers work, a button that shows `Signing in...` or `Creating account...` and is disabled while it waits, and errors in a `role="alert"` line. After a failed sign-in or sign-up the password field is emptied and gets the focus. An answer that arrives after the person has left the form is ignored.
 - **Google not available:** a `503` with the code `GOOGLE_UNAVAILABLE` shows its own message on the sign-in and sign-up screens. This is the one exception to the rule of `stage-2.md` section 4.7 that a `5xx` shows `Could not reach the server.`
 - **Navigation bar:** a visitor sees `Sign in` and `Sign up`; a signed-in user sees their profile pill. `Sign out` is on `/settings`, which opens from the user's own profile.
-- **Feed:** a signed-in user sees the switch `Everyone` / `Following` above the posts. `Following` shows `GET /api/feed` without the tag filter. The user's own posts are not in it.
-- **Empty personal feed:** following no one, or people without posts, shows a message and up to 3 suggestions, each with a `Follow` button.
+- **Feed:** a signed-in user sees the switch `Everyone` / `Following` above the posts. `Following` shows `GET /api/feed` without the tag filter. The user's own posts are not in it, so a post published there switches the feed to `Everyone`, where it shows. The tag bar shows only in `Everyone`. Like the tag filter, the choice is not kept when the person leaves the screen.
+- **Empty personal feed:** following no one, or people without posts, shows a message and up to 3 suggestions, each with a `Follow` button. After a follow there the feed loads again.
+- **`/settings`:** the name, the picture link and the description in one form with `Save`; an empty picture link means no picture. `Saved.` or the server's message shows below it, and the navigation bar shows the new name and picture at once. A picture that does not load shows the initials; the browser does not tell the picture's site which screen is open (`referrerpolicy`).
+- **`Follow` button:** it changes to `Following` when the server has answered. After a failure it stays as it was, with "This was not saved. Please try again." The profile shows the number of followers and followed users.
 - **Buttons that would be refused are not shown,** with one exception: a visitor sees like and `Follow`, which open the sign-in screen. Your own profile has no `Follow` button. This is for convenience only; the server decides.
 
 ### 4.8 Follow and personal feed
@@ -313,7 +315,7 @@ The results go in `specs/stage-3-checks.md`.
 
 ## 8. Branches
 
-In this order; each follows the workflow in `CLAUDE.md`.
+In this order, except that 6 was built before 5; each follows the workflow in `CLAUDE.md`.
 
 1. `chore/stage-3-setup`: this spec, `product.md`, `CLAUDE.md`, `.env.example` and the reviewer's Stage 3 checks. No app code.
 2. `feature/auth-api`: `argon2` and `jose`, the `User` migration, sign-up, sign-in, the token check, the seed passwords, and their tests.
