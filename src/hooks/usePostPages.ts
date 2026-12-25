@@ -5,12 +5,18 @@ import { useLoad } from './useLoad';
 type MoreStatus = 'idle' | 'loading' | 'error';
 
 /**
+ * The loaded posts. `newPostId` marks a post the user just published, which fades in
+ * (specs/ui-polish.md section 4). It is part of the loaded list, so a list that is loaded again has no mark.
+ */
+type PostListData = PostPage & { newPostId?: string };
+
+/**
  * A list of posts in pages of 10 with Load more (specs/stage-2.md sections 4.6 and 4.7), for the
  * feed and the profile. `key` names the list (for example the chosen tag): a new key loads page 1 again.
  * A failed Load more keeps the posts already shown.
  */
 export function usePostPages(key: string, loadPage: (cursor: string | null) => Promise<PostPage>) {
-  const first = useLoad(key, () => loadPage(null));
+  const first = useLoad<PostListData>(key, () => loadPage(null));
   const { state, update } = first;
   const [more, setMore] = useState<{ key: string; status: MoreStatus }>({ key, status: 'idle' });
   const currentKey = useRef(key);
@@ -31,7 +37,7 @@ export function usePostPages(key: string, loadPage: (cursor: string | null) => P
       update((data) => {
         // A post shown already (for example one created on this screen) is not added twice.
         const known = new Set(data.posts.map((p) => p.id));
-        return { posts: [...data.posts, ...page.posts.filter((p) => !known.has(p.id))], nextCursor: page.nextCursor };
+        return { ...data, posts: [...data.posts, ...page.posts.filter((p) => !known.has(p.id))], nextCursor: page.nextCursor };
       });
       setMore({ key: listKey, status: 'idle' });
     } catch {
@@ -45,10 +51,18 @@ export function usePostPages(key: string, loadPage: (cursor: string | null) => P
     [update],
   );
 
+  /** Shows a post the user just published, unless the list was loaded after it was saved and has it already. */
   const addFirst = useCallback(
-    (post: EnrichedPost) => update((data) => ({ ...data, posts: [post, ...data.posts] })),
+    (post: EnrichedPost) =>
+      update((data) =>
+        data.posts.some((p) => p.id === post.id)
+          ? data
+          : { ...data, posts: [post, ...data.posts], newPostId: post.id },
+      ),
     [update],
   );
 
-  return { ...first, moreStatus, loadMore, changePost, addFirst };
+  const clearNew = useCallback(() => update((data) => ({ ...data, newPostId: undefined })), [update]);
+
+  return { ...first, moreStatus, loadMore, changePost, addFirst, clearNew };
 }

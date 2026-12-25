@@ -21,6 +21,7 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments, onAd
   const [commentText, setCommentText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [newCommentId, setNewCommentId] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,6 +33,7 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments, onAd
     try {
       const comment = await api.addComment(postId, text);
       setCommentText('');
+      setNewCommentId(comment.id);
       onAdded(comment);
     } catch (err) {
       // The typed reply stays (specs/stage-2.md section 4.7).
@@ -89,6 +91,7 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments, onAd
               comment={comment}
               canDelete={comment.author.id === currentUser.id}
               onDeleted={onDeleted}
+              isNew={comment.id === newCommentId}
             />
           ))
         ) : (

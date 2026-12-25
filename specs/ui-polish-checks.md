@@ -74,3 +74,32 @@ On a touch tablet the comment author link is now 44px tall with its text centere
 ### Not checked in the browser
 
 After a new post is published, the tag list is read again without placeholders (section 3.1). Checking it in the browser means publishing a post, so it was checked in the code: `handleCreated` in `src/pages/FeedPage.tsx` calls `api.getTags()` and replaces the list with `tags.update`, and only `tags.retry` puts the tag list back into its loading state: after `Try again`, or after publishing while the tag list had failed (then there are no old chips to keep).
+
+## 4. Small animations (`feature/micro-animations`)
+
+- **Date:** 2026-12-25, on the working tree of the branch before its first commit, and again after the fixes for code reviews 1 and 2.
+- **Browser:** `agent-browser` with Chrome for Testing, against `npm run dev` and `npm run dev:server`.
+- **Counting:** the page recorded every `animationstart` event except the loading placeholders' own, from before the feed opened. The same flow ran at 1280x800, at 375x667, and at 1280x800 with reduced motion.
+- **Data:** `window.fetch` was replaced in the page with a version that answered likes, publishing and comments itself, and added the made-up post to the first page of the feed. Nothing was saved: a fingerprint of the four tables was the same before and after.
+
+| ID | Result | Evidence |
+| :--- | :--- | :--- |
+| UP-11 | PASS | At both sizes: a like started `like-pop` once on the feed, the post screen and the profile; an unlike started nothing; like again started it once more. Opening the feed with liked posts on it started nothing. A like whose request failed moved the heart once, on the click; the heart and the count then went back and `Your like was not saved.` showed. With like, unlike and like again in quick succession, the last one failing, the late answer to the first like showed the post as liked and started nothing. |
+| UP-12 | PASS | At both sizes: publishing started `enter-new` once, on the new post; choosing `#AI` and then `All Pulses` showed the post again and started nothing. Sending a comment started it once, on the new comment. `Load more` (10 to 20 posts), opening the post screen and opening the profile started nothing. Choosing `#AI` during the fade, and choosing `#Architecture` before the answer to `Publish Pulse` arrived and then `All Pulses`, did not start a fade either. Nor did these: choosing `#AI` before the publish answer, with the `#AI` list arriving after or before that answer; choosing `#AI` and going back to `All Pulses` before the publish answer; and publishing while the feed showed its load error, then `Try again`. In each case the new post showed once. |
+| UP-13 | PASS | With the mouse held down at 1280px, the like and comment buttons, a filter chip, a tag pill, `Load more`, `Publish Pulse` (with text) and `Edit` each had `transform: matrix(0.97, 0, 0, 0.97, 0, 0)`. `Publish Pulse` without text (disabled) had `none`. The position and size of every other element on the screen stayed the same. |
+| UP-14 | PASS | With `set media dark reduced-motion`, the whole flow started 0 animations and every pressed button had `transform: none`. The like showed as pressed, and the new post and comment showed. |
+| UP-15 | PASS | `npm run typecheck`: passed. `npm run build`: `51 modules transformed`. `npm run test:api`: `tests 61`, `pass 61`, `fail 0`. Navigation test at 1280x800, 768x1024, 375x667 and 320x700: `RESULT: 50 passed, 0 failed` each, `console: 0 warnings, 0 errors`. During the flow, `scrollWidth` never exceeded the viewport width at 1280 and 375px, and the console had no warning or error. |
+
+The four navigation sizes ran at the same time, from temporary copies of `tests/navigation-headed.sh` that differed only in the browser session name.
+
+### Found and fixed after code reviews 1 and 2
+
+- The feed screen kept the mark on a new post apart from the list of posts, so a tag filter or `Try again` could play the fade on a list that was loaded again. Clearing the mark when the filter changes (after review 1) was not enough: the publish answer could arrive later and set it again. The mark is now part of the loaded list (`src/hooks/usePostPages.ts`), so a list that is loaded again never has it.
+- Choosing a tag and going back to `All Pulses` before the publish answer arrived showed the new post twice, with a React error about duplicate keys. The code that caused it was on `main` before this branch. A post that the list already has is no longer added.
+- The heart moved without a click when a like failed and a late answer to an older like then showed the post as liked. The mark is now cleared whenever the post shows as not liked.
+
+All three were reproduced in the browser before the fixes and did not happen after them.
+
+### Known and accepted
+
+A pressed button shrinks away from the pointer, so a press on the outermost pixel of a wide button (`Load more`, `Publish Pulse`), held for about 0.2 seconds, is not counted as a click. A press 2px or more inside the edge works (code review 1, finding 3).

@@ -10,11 +10,22 @@ interface PostCardProps {
   post: EnrichedPost;
   /** Called with the like state to show (at once after a click, then the server's answer). */
   onLikeChange: (state: LikeState) => void;
+  /** True for the post the user just published: it fades in (specs/ui-polish.md section 4). */
+  isNew?: boolean;
+  /** Called when that fade ends. */
+  onEntered?: () => void;
 }
 
-export const PostCard: React.FC<PostCardProps> = ({ post, onLikeChange }) => {
+export const PostCard: React.FC<PostCardProps> = ({ post, onLikeChange, isNew = false, onEntered }) => {
   return (
-    <article className="card post-card" id={`post-${post.id}`}>
+    <article
+      className={`card post-card ${isNew ? 'enter-new' : ''}`}
+      id={`post-${post.id}`}
+      onAnimationEnd={(e) => {
+        // The heart's animation ends inside the card too: only the card's own counts.
+        if (e.target === e.currentTarget) onEntered?.();
+      }}
+    >
       {/* Post Author Header */}
       <div className="post-header">
         <Link to={`/profile/${post.author.username}`} className="post-author-link">

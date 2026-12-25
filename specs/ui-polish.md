@@ -106,3 +106,35 @@ Branch `feature/tag-bar-skeleton`. The feed loads its posts (`/api/posts`) and i
 | UP-8 | In `agent-browser`, open `/profile/alex_ai`, replace `window.fetch` in the page with one that holds back requests to `/api/tags`, then click `Feed` (a client-side navigation, so the replaced `fetch` stays). Count the placeholders, read their `aria-hidden`, `tabindex` and `animation-name`, and repeat with `set media` for reduced motion. Then let the held request go. | As in UP-8. |
 | UP-9 | At each size, read the height of `.feed-filter-bar` while the tags are held back and after they arrive. | The difference is at most one chip row (about 36px with a mouse, 52px on phones and touch screens, gaps included). |
 | UP-10 | Run the commands and the navigation test, block `/api/tags` with `network route --abort`, and read the console. | All pass; the error line and `Try again` show; 0 warnings, 0 errors. |
+
+## 4. Small animations
+
+Branch `feature/micro-animations`. Three short movements that confirm what the user just did. They use CSS only (no animation library) and never carry information that is not also shown as text, color or state.
+
+### 4.1 Rule
+
+- **Like:** when the user likes a post, the heart grows to about 1.3 times its size and returns, once, in 0.3 seconds. It does not move on an unlike, when a screen opens with posts already liked, or when the server's answer arrives. If the like fails, the heart goes back to its old state without a movement of its own.
+- **New post and new comment:** a post the user just published fades in at the top of the feed while it moves down 8px into place, once, in 0.3 seconds. A comment the user just sent does the same in the discussion. Posts and comments that come from loading a screen, `Load more`, a tag filter or Back do not move.
+- **Press:** while a button is pressed, it shrinks to 0.97 of its size. This applies to the main and secondary buttons, the small text buttons, the like and comment buttons on a post, the filter chips and the composer's tag pills. A disabled button does not react.
+- **Layout:** the movements change only `transform` and `opacity`, so nothing around them moves. Nobody has to wait: every control works during a movement.
+- **Reduced motion:** under `prefers-reduced-motion: reduce` none of the three happens. The new state shows at once.
+
+### 4.2 Acceptance criteria
+
+| ID | Criterion |
+| :--- | :--- |
+| UP-11 | Liking a post plays the heart movement once, on the feed, the post screen and the profile. Unliking plays nothing. Opening a screen with liked posts plays nothing. Unlike and like again plays it again. |
+| UP-12 | A published post and a sent comment fade in once. After choosing a tag filter and clearing it, the same post does not fade in again. The posts and comments of a loaded screen, and those from `Load more`, do not fade in. |
+| UP-13 | A pressed button has a scale of 0.97, and a disabled one has none. The position and size of the elements around it do not change. |
+| UP-14 | Under reduced motion, a like, a new post, a new comment and a press cause no movement, and each new state still shows. |
+| UP-15 | No regressions: `npm run typecheck`, `npm run build` and `npm run test:api` pass; `tests/navigation-headed.sh` passes at its three sizes and at 320x700; nothing scrolls sideways during a movement; the console shows 0 warnings and 0 errors. |
+
+### 4.3 How to test
+
+| ID | Steps | Expected |
+| :--- | :--- | :--- |
+| UP-11 | In `agent-browser`, listen for `animationstart` in the page, then like, unlike and like a post again on each of the three screens. | One start for each like, none for an unlike or for opening the screen. |
+| UP-12 | Replace `window.fetch` in the page with one that answers the publish and comment requests itself, so no data is saved. Publish a post, choose a tag and clear it; send a comment; use `Load more`. Count the `animationstart` events. | One for the post, one for the comment, none for the rest. |
+| UP-13 | Hold the mouse down on each kind of button, and read its `transform` and the position of its neighbors. | A scale of 0.97; the neighbors do not move. |
+| UP-14 | Repeat UP-11 to UP-13 with `set media` for reduced motion. | No event and no scale; the states change. |
+| UP-15 | Run the commands and the navigation test, compare `scrollWidth` with the viewport width, and read the console. | All pass; 0 warnings, 0 errors. |
