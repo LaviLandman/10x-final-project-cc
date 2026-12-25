@@ -59,7 +59,7 @@ A person signs up and signs in with an email and password or with a Google accou
 | Google button | Google's own script, `https://accounts.google.com/gsi/client` | Google requires its script for the button. It is the only outside script in the app and loads only on the sign-in and sign-up screens. |
 
 The three packages are runtime `dependencies` of the server, and the frontend never imports them. The branch that installs a package vets it first (as in `stage-2.md` section 4.1) and records its exact version here:
-- `argon2` and `jose`: added by `feature/auth-api`.
+- `argon2` 0.45.3 (MIT) and `jose` 6.3.1 (MIT): added by `feature/auth-api`. `argon2` brings a ready-made binary for macOS on Apple silicon, Linux and Windows on x64; on other systems, such as an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
 - `google-auth-library`: added by `feature/google-sign-in`.
 
 ### 4.2 Data model
@@ -94,10 +94,10 @@ Primary key: (`followerId`, `followedId`), so a double follow is impossible. A d
 
 | Field | Rule | Message (`400 VALIDATION_ERROR`) |
 | :--- | :--- | :--- |
-| `email` | Text up to 254 characters after trimming, one `@`, no spaces, and a dot in the part after the `@`. | "Enter a valid email address." |
+| `email` | Text up to 254 characters after trimming, one `@`, no spaces or control characters, and a dot in the part after the `@`. | "Enter a valid email address." |
 | `password` | Text of 8 to 128 characters, used exactly as typed (not trimmed). No rule about digits, capitals or symbols. | "Password must be 8 to 128 characters." |
 | `username` | 3 to 32 characters, `a-z`, `0-9` and `_`. Capital letters are turned into lower case. | "Username must be 3 to 32 letters (a-z), digits or underscores." |
-| `displayName` | 1 to 80 characters after trimming. | "Name must be 1 to 80 characters." |
+| `displayName` | 1 to 80 characters after trimming, no control characters. | "Name must be 1 to 80 characters." |
 
 OWASP recommends at least 15 characters when there is no second factor. The minimum here is the course's 8; the form suggests a longer one.
 
@@ -109,7 +109,7 @@ The checks run in the order of this table, after the ones for the body and unkno
 
 **Sign-in** trims the email and turns it into lower case, as sign-up does; the password is used as typed. An email or password that is missing, empty or not text answers `400`; any other wrong value, also one that breaks a sign-up rule, counts as wrong.
 
-**Wrong email or password** both answer `401 INVALID_CREDENTIALS`, "Email or password is wrong." When the email is unknown, or belongs to a user without a password, the server still checks the password against a fixed made-up hash, so the time of the answer does not tell which of the two was wrong.
+**Wrong email or password** both answer `401 INVALID_CREDENTIALS`, "Email or password is wrong." When the email is unknown, or belongs to a user without a password, the server still checks the password against the hash of a random text, made with the same settings when the server starts, so the time of the answer does not tell which of the two was wrong.
 
 **Google users**
 - The browser sends Google's ID token to the server. The server checks its signature, issuer, expiry and that it was made for this app's Client ID, and requires Google to have verified the email.
@@ -198,7 +198,7 @@ Reading posts, comments, tags and profiles is public.
 - **Routes:** `/auth/login`, `/auth/register` and `/settings`. A signed-in user who opens the first two goes to the feed. A visitor who opens `/settings` goes to `/auth/login`.
 - **Where the token lives:** `sessionStorage`. It stays after a refresh and is deleted when the tab closes. Any code that runs in the page could read it, so user text is always shown as text, never as HTML.
 - **Who is signed in:** when the app opens with a token it asks `GET /api/me`. Without a token it does not ask, and shows the visitor's screens. The rules of `stage-2.md` section 4.7 for a slow or failed `/api/me` stay.
-- **Coming back:** a link to sign-in carries the current screen as `?next=/posts/p1`. Only an address inside the app is accepted. The check looks at the result: `new URL(next, location.origin)` must have the app's own origin, only its path, query and hash are used, and that path must not start with `//`. Anything else leads to the feed: `//evil.example`, the same with a tab inside, `/.//evil.example` (its origin is the app's, but the path that is left is an outside address), and a value that `new URL` cannot read. So do the two sign-in addresses themselves. `feature/auth-screens` teaches the router to separate the path from the query, which it does not do before.
+- **Coming back:** a link to sign-in carries the current screen as `?next=/posts/p1`. Only an address inside the app is accepted. The check looks at the result: `new URL(next, location.origin)` must have the app's own origin, only its path, query and hash are used, and that path must start with exactly one `/`. Anything else leads to the feed: `//evil.example`, the same with a tab inside, `/.//evil.example` (its origin is the app's, but the path that is left is an outside address), and a value that `new URL` cannot read. So do the two sign-in addresses themselves. `feature/auth-screens` teaches the router to separate the path from the query, which it does not do before.
 - **A `401 INVALID_TOKEN`, from any request,** deletes the token and opens `/auth/login` with the session message and `next`, but only if the token that request carried is still the current one. A late answer to a request from an older session changes nothing. Text that was typed and not sent is lost; keeping drafts is not part of this stage.
 - **Forms:** real labels, `autocomplete` values (`email`, `username`, `name`, `new-password`, `current-password`) so password managers work, a button that shows `Signing in...` or `Creating account...` and is disabled while it waits, and errors in a `role="alert"` line. The password field is emptied after a failed sign-in.
 - **Google not available:** a `503` with the code `GOOGLE_UNAVAILABLE` shows its own message on the sign-in and sign-up screens. This is the one exception to the rule of `stage-2.md` section 4.7 that a `5xx` shows `Could not reach the server.`
@@ -232,7 +232,7 @@ Only names that start with `VITE_` reach the browser, so no secret may have that
 - The 9 seeded users and all their content stay.
 - When `SEED_USER_PASSWORD` is set (8 to 128 characters), `npm run db:seed` gives each seeded user the email `<username>@example.com` and a hash of that password. `example.com` is reserved for examples, so no real person has these addresses. Running the seed again with another value changes the password.
 - When it is empty, the seed removes the emails and hashes of the seeded users, so they cannot sign in, also when an earlier seed had set a password. The change takes effect when the seed runs, not when the variable changes; a token that was already issued works until its hour ends.
-- With a value outside 8 to 128 characters the seed stops with a fixed message before it writes anything.
+- With any other value outside 8 to 128 characters the seed stops with a fixed message before it writes anything.
 - If someone else already signed up with one of these addresses, the seed leaves that seeded user without an email and a password, prints the username, and goes on.
 - The fixed current user of Stage 2 (`server/currentUser.ts`) is removed by `feature/permissions`. Until then, a request without a token still acts as `@alex_ai`, so `main` keeps working between the branches. A bad token already answers `401`.
 

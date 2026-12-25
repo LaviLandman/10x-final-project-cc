@@ -1,4 +1,4 @@
-// Input checks (specs/stage-2.md section 4.4). The server checks every input, whatever the frontend checked.
+// Input checks (specs/stage-2.md section 4.4 and specs/stage-3.md section 4.3). The server checks every input, whatever the frontend checked.
 
 import { validationError } from './errors.ts';
 
@@ -7,9 +7,19 @@ export const COMMENT_MAX = 1000;
 export const TAGS_MAX = 6;
 export const LIMIT_DEFAULT = 10;
 export const LIMIT_MAX = 50;
+export const EMAIL_MAX = 254;
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+export const NAME_MAX = 80;
+
+export const SIGN_UP_FIELDS = ['email', 'password', 'username', 'displayName'] as const;
+export const SIGN_IN_FIELDS = ['email', 'password'] as const;
 
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 const USERNAME_PATTERN = /^[a-z0-9_]{1,32}$/;
+const NEW_USERNAME_PATTERN = /^[a-z0-9_]{3,32}$/;
+const EMAIL_PATTERN = /^[^\s\p{Cc}@]+@[^\s\p{Cc}@]+\.[^\s\p{Cc}@]+$/u;
+const CONTROL_CHARACTER = /\p{Cc}/u;
 const TAG_PATTERN = /^[A-Za-z0-9]{1,24}$/;
 const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,200}$/;
 const ISO_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -23,6 +33,11 @@ const TEXT = {
   limit: `limit must be a whole number from 1 to ${LIMIT_MAX}.`,
   cursor: 'cursor is not valid.',
   tag: 'tag is not valid.',
+  email: 'Enter a valid email address.',
+  password: `Password must be ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`,
+  username: 'Username must be 3 to 32 letters (a-z), digits or underscores.',
+  displayName: `Name must be 1 to ${NAME_MAX} characters.`,
+  credentials: 'Enter your email and password.',
 } as const;
 
 /** A route id (`:id`): anything else is answered as not found, never looked up. */
@@ -48,7 +63,8 @@ export function readBody(body: unknown, allowed: readonly string[]): Record<stri
 function readText(value: unknown, max: number, message: string): string {
   if (typeof value !== 'string') throw validationError(message);
   const trimmed = value.trim();
-  if (trimmed.length < 1 || trimmed.length > max) throw validationError(message);
+  // PostgreSQL cannot store the NUL character; without this check the answer would be 500.
+  if (trimmed.length < 1 || trimmed.length > max || trimmed.includes('\0')) throw validationError(message);
   return trimmed;
 }
 
@@ -66,6 +82,45 @@ export function readTags(value: unknown): string[] {
     seen.add(key);
   }
   return value as string[];
+}
+
+/** The email as it is stored, trimmed and in lower case; null when it cannot be an email address. */
+export function normalizeEmail(value: string): string | null {
+  const email = value.trim().toLowerCase();
+  return email.length <= EMAIL_MAX && EMAIL_PATTERN.test(email) ? email : null;
+}
+
+export function isValidPassword(value: string): boolean {
+  return value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX;
+}
+
+export interface SignUp {
+  email: string;
+  password: string;
+  username: string;
+  displayName: string;
+}
+
+/** The sign-up fields, checked in the order of the table in section 4.3. The password is used exactly as typed. */
+export function readSignUp(body: Record<string, unknown>): SignUp {
+  const email = typeof body.email === 'string' ? normalizeEmail(body.email) : null;
+  if (email === null) throw validationError(TEXT.email);
+  const { password } = body;
+  if (typeof password !== 'string' || !isValidPassword(password)) throw validationError(TEXT.password);
+  const username = typeof body.username === 'string' ? body.username.toLowerCase() : '';
+  if (!NEW_USERNAME_PATTERN.test(username)) throw validationError(TEXT.username);
+  const displayName = readText(body.displayName, NAME_MAX, TEXT.displayName);
+  if (CONTROL_CHARACTER.test(displayName)) throw validationError(TEXT.displayName);
+  return { email, password, username, displayName };
+}
+
+/** The sign-in fields as typed. Values that break a sign-up rule are not refused here: they count as wrong. */
+export function readCredentials(body: Record<string, unknown>): { email: string; password: string } {
+  const { email, password } = body;
+  if (typeof email !== 'string' || typeof password !== 'string' || email.trim() === '' || password === '') {
+    throw validationError(TEXT.credentials);
+  }
+  return { email, password };
 }
 
 export function editEmpty(): never {

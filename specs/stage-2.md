@@ -216,6 +216,8 @@ When one request breaks several rules, the first one in this order answers: the 
 
 **What error messages never contain:** the connection string, database or Prisma error text, SQL, file paths or stack traces. Unexpected errors answer `500 INTERNAL_ERROR`, "Something went wrong. Please try again." The server console logs only these unexpected errors (and the `503` database errors), one line each: the method, the address, the error's class name and, for a Prisma error, its code (such as `P2002`). It never logs the error message (a database error message can contain the database host), the connection string or the request body. Ordinary requests are not logged.
 
+A text with a NUL character (U+0000), which PostgreSQL cannot store, is refused with the message of its row (added in Stage 3).
+
 User text is stored as typed (trimmed) and shown by React as text, never as HTML, so it cannot run as code in the browser.
 
 ### 4.5 The current user

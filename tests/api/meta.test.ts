@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { assertError, assertUserShape, start, type TestContext } from './helpers.ts';
+import { assertError, ME_KEYS, start, type TestContext } from './helpers.ts';
 
 let t: TestContext;
 
@@ -20,10 +20,10 @@ test('GET /api/health answers 200 ok when the database answers', async () => {
   assert.deepEqual(reply.body, { status: 'ok' });
 });
 
-test('GET /api/me is the seeded current user alex_ai', async () => {
+test('GET /api/me without a token is still the seeded user alex_ai, with the email field', async () => {
   const reply = await t.api('GET', '/me');
   assert.equal(reply.status, 200);
-  assertUserShape(reply.body);
+  assert.deepEqual(Object.keys(reply.body).sort(), ME_KEYS);
   assert.equal(reply.body.username, 'alex_ai');
   assert.equal(reply.body.id, t.currentUserId);
 });

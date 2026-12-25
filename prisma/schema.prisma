@@ -1,4 +1,4 @@
-// DevPulse database schema (specs/stage-2.md section 4.2).
+// DevPulse database schema (specs/stage-2.md section 4.2 and specs/stage-3.md section 4.2).
 // The database address for the Prisma commands is in prisma.config.ts.
 
 generator client {
@@ -15,16 +15,20 @@ datasource db {
 }
 
 model User {
-  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
-  username    String    @unique
-  displayName String
-  bio         String
-  avatarUrl   String?
-  role        String
-  joinedAt    DateTime  @db.Date
-  posts       Post[]
-  comments    Comment[]
-  likes       Like[]
+  id           String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  username     String    @unique
+  displayName  String
+  bio          String
+  avatarUrl    String?
+  role         String
+  joinedAt     DateTime  @db.Date
+  // Private (specs/stage-3.md section 4.2): server/db.ts leaves these three out of every read by default.
+  email        String?   @unique
+  passwordHash String?
+  googleSub    String?   @unique
+  posts        Post[]
+  comments     Comment[]
+  likes        Like[]
 }
 
 model Post {

@@ -1,16 +1,16 @@
 // GET/POST /api/posts/:id/comments and DELETE /api/comments/:id (specs/stage-2.md sections 4.3 and 4.4).
 
 import { Router } from 'express';
+import type { CurrentUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
 import { forbidden, isParentGone, isRecordGone, MESSAGES, notFound } from '../errors.ts';
-import type { User } from '../../prisma/generated/client.ts';
 import { OLDEST_FIRST, toComment } from '../serialize.ts';
 import { isValidId, readBody, readCommentContent } from '../validate.ts';
 import { findPostAuthorId } from '../lookups.ts';
 
 const COMMENT_FIELDS = ['content'] as const;
 
-export function commentsRouter(db: Db, currentUser: () => Promise<User>): Router {
+export function commentsRouter(db: Db, currentUser: CurrentUser): Router {
   const router = Router();
 
   router.get('/posts/:id/comments', async (req, res) => {
@@ -26,7 +26,7 @@ export function commentsRouter(db: Db, currentUser: () => Promise<User>): Router
     await findPostAuthorId(db, postId);
     const body = readBody(req.body, COMMENT_FIELDS);
     const content = readCommentContent(body.content);
-    const me = await currentUser();
+    const me = await currentUser(res);
     try {
       const comment = await db.comment.create({
         // createdAt in whole milliseconds, as for posts (section 4.2).
@@ -46,7 +46,7 @@ export function commentsRouter(db: Db, currentUser: () => Promise<User>): Router
     if (!isValidId(id)) throw notFound(MESSAGES.commentNotFound);
     const comment = await db.comment.findUnique({ where: { id }, select: { authorId: true } });
     if (!comment) throw notFound(MESSAGES.commentNotFound);
-    const me = await currentUser();
+    const me = await currentUser(res);
     if (comment.authorId !== me.id) throw forbidden();
     try {
       await db.comment.delete({ where: { id, authorId: me.id } });
