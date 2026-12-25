@@ -107,7 +107,7 @@ The checks run in the order of this table, after the ones for the body and unkno
 
 **Password hash.** Argon2id with OWASP's settings: 19 MiB of memory, 2 passes, 1 thread.
 
-**Sign-in** trims the email and turns it into lower case, as sign-up does; the password is used as typed. A missing or empty email or password answers `400`; any other wrong value, also one that breaks a sign-up rule, counts as wrong.
+**Sign-in** trims the email and turns it into lower case, as sign-up does; the password is used as typed. An email or password that is missing, empty or not text answers `400`; any other wrong value, also one that breaks a sign-up rule, counts as wrong.
 
 **Wrong email or password** both answer `401 INVALID_CREDENTIALS`, "Email or password is wrong." When the email is unknown, or belongs to a user without a password, the server still checks the password against a fixed made-up hash, so the time of the answer does not tell which of the two was wrong.
 
@@ -116,7 +116,7 @@ The checks run in the order of this table, after the ones for the body and unkno
 - Saved: `sub`, the email, and the name (cut to 80 characters; the username is used when Google sends no name). The picture is not saved: the user can add one on `/settings`.
 - The user is recognized at the next sign-in by `sub` only, never by the email. A changed Google email does not change the saved one.
 - The username is made from the name: lower case, other characters turned into `_`, up to 24 characters. If fewer than 3 usable characters are left (for example a name in Hebrew letters), it starts with `member`. If it is taken, `_` and 4 random digits are added, and if that is taken too, `_` and 7 random digits, tried up to 5 times. It never uses the email, which is private.
-- **Two first sign-ins at the same moment** create one user: the one that loses on the unique `googleSub` signs in the user that the other one created.
+- **Two first sign-ins at the same moment** create one user. Both carry the same email, so the database can report any of the unique keys: after any such conflict the server first looks for the `googleSub` again, and signs that user in if it exists.
 - **The email already belongs to another user:** `409 EMAIL_TAKEN`. With a password account the message is "This email is registered with a password. Sign in with your password." With another Google account, or a user who has neither, it is "This email is already registered with another account." The accounts are not joined: sign-up does not check who owns an email, so someone could register another person's address first and then share the account that this person opens with Google.
 
 ### 4.4 API contract
@@ -198,7 +198,7 @@ Reading posts, comments, tags and profiles is public.
 - **Routes:** `/auth/login`, `/auth/register` and `/settings`. A signed-in user who opens the first two goes to the feed. A visitor who opens `/settings` goes to `/auth/login`.
 - **Where the token lives:** `sessionStorage`. It stays after a refresh and is deleted when the tab closes. Any code that runs in the page could read it, so user text is always shown as text, never as HTML.
 - **Who is signed in:** when the app opens with a token it asks `GET /api/me`. Without a token it does not ask, and shows the visitor's screens. The rules of `stage-2.md` section 4.7 for a slow or failed `/api/me` stay.
-- **Coming back:** a link to sign-in carries the current screen as `?next=/posts/p1`. Only an address inside the app is accepted. The check looks at the result: `new URL(next, location.origin)` must have the app's own origin, and only its path, query and hash are used. Anything else, such as `//evil.example` or the same with a tab inside, leads to the feed, and so do the two sign-in addresses themselves. `feature/auth-screens` teaches the router to separate the path from the query, which it does not do before.
+- **Coming back:** a link to sign-in carries the current screen as `?next=/posts/p1`. Only an address inside the app is accepted. The check looks at the result: `new URL(next, location.origin)` must have the app's own origin, only its path, query and hash are used, and that path must not start with `//`. Anything else leads to the feed: `//evil.example`, the same with a tab inside, `/.//evil.example` (its origin is the app's, but the path that is left is an outside address), and a value that `new URL` cannot read. So do the two sign-in addresses themselves. `feature/auth-screens` teaches the router to separate the path from the query, which it does not do before.
 - **A `401 INVALID_TOKEN`, from any request,** deletes the token and opens `/auth/login` with the session message and `next`, but only if the token that request carried is still the current one. A late answer to a request from an older session changes nothing. Text that was typed and not sent is lost; keeping drafts is not part of this stage.
 - **Forms:** real labels, `autocomplete` values (`email`, `username`, `name`, `new-password`, `current-password`) so password managers work, a button that shows `Signing in...` or `Creating account...` and is disabled while it waits, and errors in a `role="alert"` line. The password field is emptied after a failed sign-in.
 - **Google not available:** a `503` with the code `GOOGLE_UNAVAILABLE` shows its own message on the sign-in and sign-up screens. This is the one exception to the rule of `stage-2.md` section 4.7 that a `5xx` shows `Could not reach the server.`
@@ -231,7 +231,8 @@ Only names that start with `VITE_` reach the browser, so no secret may have that
 
 - The 9 seeded users and all their content stay.
 - When `SEED_USER_PASSWORD` is set (8 to 128 characters), `npm run db:seed` gives each seeded user the email `<username>@example.com` and a hash of that password. `example.com` is reserved for examples, so no real person has these addresses. Running the seed again with another value changes the password.
-- When it is empty, the seed removes the hashes of the seeded users, so they cannot sign in, also when an earlier seed had set a password. The change takes effect when the seed runs, not when the variable changes; a token that was already issued works until its hour ends.
+- When it is empty, the seed removes the emails and hashes of the seeded users, so they cannot sign in, also when an earlier seed had set a password. The change takes effect when the seed runs, not when the variable changes; a token that was already issued works until its hour ends.
+- With a value outside 8 to 128 characters the seed stops with a fixed message before it writes anything.
 - If someone else already signed up with one of these addresses, the seed leaves that seeded user without an email and a password, prints the username, and goes on.
 - The fixed current user of Stage 2 (`server/currentUser.ts`) is removed by `feature/permissions`. Until then, a request without a token still acts as `@alex_ai`, so `main` keeps working between the branches. A bad token already answers `401`.
 
@@ -253,7 +254,7 @@ Only names that start with `VITE_` reach the browser, so no secret may have that
 | :--- | :--- |
 | What does someone who is not signed in see? | They read everything public; every change leads to sign-in (sections 3 and 4.6). |
 | A Google account whose email is already registered? | Refused with a message; the accounts are not joined (section 4.3). |
-| The Stage 2 seed users and their content? | They stay. They can sign in only when `SEED_USER_PASSWORD` is set (section 4.10). |
+| The Stage 2 seed users and their content? | They stay. They can sign in only when the last seed ran with `SEED_USER_PASSWORD` set (section 4.10). |
 | The Stage 2 way of knowing the current user? | Removed; the token decides (section 4.10). |
 | Who may delete a comment? | Its author and the post's author (section 4.6). |
 | The personal feed of someone who follows no one? | A message and up to 3 people to follow (section 4.7). |

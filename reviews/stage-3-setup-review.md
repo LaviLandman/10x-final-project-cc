@@ -147,3 +147,107 @@ No change is Blocking.
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: chore/stage-3-setup
+
+- **Reviewed commit:** b350f9f (scope: the changes since dfeb765; `main` is at 78eb6d0)
+- **Date:** 2026-12-25
+- **Review type:** Full, under `main`'s version of the reviewer instructions, with the rule change check (`.env.example` is not a Markdown file)
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS (no endpoint changed; the new contract is reviewed as text)
+- **Security & Secrets Scan:** PASS for secrets; the specified check of `next` has a gap (finding 1)
+- **Responsive Layout (desktop, 768px and 375px):** PASS (not repeated; stands from Review 3 of `reviews/micro-animations-review.md`)
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (not repeated; same review)
+- **Router & Deep Links:** PASS (not repeated; same review)
+- **Edge Cases Tested:** PASS (not repeated; same review)
+- **Console Hygiene:** PASS (not repeated; same review)
+- **Text Accuracy (text-only review):** N/A (full review; the text was still checked)
+- **Spec Match & Readability (checklist item 9):** FAIL (finding 1)
+
+Of the 15 findings of Review 1, 13 are resolved, and finding 2 is resolved except for one leftover sentence (Minor). Finding 5 is not: the new rule for `next` stops the tab case, but another form of the same address still gets through. The fix is one sentence.
+
+### Evidence
+
+**No app code changed**
+- `git diff --stat dfeb765 HEAD` and `git diff --stat af50c9d HEAD`, over the app code, tests and config, are both empty. The browser results above therefore still apply to the same code.
+- The two running servers were not started, stopped or restarted.
+
+**Static checks, run again**
+- `npm run typecheck`: completed with no errors in its output.
+- `npm run build`: `51 modules transformed`, `built in 78ms`.
+- `npm audit`: `found 0 vulnerabilities`.
+- `npm run test:api`: `tests 61`, `pass 61`, `fail 0`.
+
+**Secrets**
+- Only `.env.example` is tracked, and its values are empty. `.env` is ignored and has no history.
+- `git grep "JWT_SECRET="` shows no value.
+- `git grep "postgresql://"`, with the user part masked, shows rule text, review text, the known placeholders and the test address without a user. I did not repeat the masked search of the full history.
+
+**Text hygiene**
+- `git diff --check dfeb765 HEAD` is clean, and the added lines contain no non-ASCII character.
+
+**The rule for `next`**
+- **Node, refused as intended:** `//evil.example`, the same with a tab inside, `/\evil.example`, `https://evil.example` and `javascript:1`. `http://[` makes `new URL` throw.
+- **Node, accepted but wrong:** `/.//evil.example` and `/x/..//evil.example` have the app's own origin, but their path is `//evil.example`. That path resolves to `http://evil.example`.
+- **Browser, on the running app:** for `/.//evil.example` the origin check gives `true`. `history.pushState` with the resulting path throws `SecurityError`, and a link with that path points to `http://evil.example/`.
+
+**Findings of Review 1**
+
+| # | Result | Where |
+| :--- | :--- | :--- |
+| 1 | Resolved | `specs/stage-3.md:222`; the command is in `.env.example:15` |
+| 2 | Resolved, with one leftover (finding 2) | `:223`, `:234`, `.env.example:19-20` |
+| 3 | Resolved | `:175` agrees with `:157` |
+| 4 | Resolved | `:204`; names the exception to `stage-2.md` section 4.7 |
+| 5 | **Not resolved** (finding 1) | `:201` |
+| 6 | Resolved | `:201`, last sentence |
+| 7 | Resolved | `.claude/agents/code-reviewer.md:64` |
+| 8 | Resolved | `:208` |
+| 9 | Resolved | `:136` |
+| 10 | Resolved, with one small mismatch (finding 4) | `:104-110`, `:133-134`, `:147` |
+| 11 | Resolved, with one detail to add (finding 5) | `:118-120` |
+| 12 | Resolved | `:202` |
+| 13 | Resolved | `:235` |
+| 14 | Resolved | `:319-322` |
+| 15 | Resolved, with one rule to align (finding 6) | `:245`, `.claude/agents/code-reviewer.md:18` and `:58` |
+
+### Findings & Feedback
+
+**Rule changes** (dfeb765 compared with b350f9f; the changes before that are listed in Review 1)
+
+No change is Blocking.
+- **New permission:** the reviewer may run `npm run test:remove-user`, which deletes data. It is limited to a `review_` user that the reviewer created, and the commit message states it.
+- **New check:** signed-in screens are tested with a user the reviewer signs up. `SEED_USER_PASSWORD` may not be used or asked for, and no token or password goes into the report.
+- **Step 6 wording:** "only the author changes their content" became "permissions as in step 4". This follows finding 7 of Review 1. The relaxation behind it, comment deletion by the post's author, is stated in the message of dfeb765.
+- **`CLAUDE.md`:** one addition: the agent does not run the `JWT_SECRET` command for the user. This is stricter. The workflow steps are unchanged.
+- **Nothing** was removed or moved to the text-only review. The frontmatter is unchanged, `tools:` is still `Read, Grep, Glob, Bash`, and there is no other agent file.
+
+**Blocking**
+
+1. **The new rule for `next` still lets an outside address through.** `specs/stage-3.md:201`. Severity: Blocking (security weakness; finding 5 of Review 1 is not closed).
+   - The rule checks the origin of the full address, then uses only the path, query and hash. `/.//evil.example` passes the check, but the path that is left is `//evil.example`, which is an outside address again.
+   - With the current router, `pushState` throws, so a sign-in through such a link would fail on screen. Code that uses `location` or a link would leave the app.
+   - My suggested fix in Review 1 had the same gap.
+   - **Fix:** add "and the path that is left must not start with `//`", and say that a value `new URL` cannot read also leads to the feed. Name `/.//evil.example` next to the tab example, so that `feature/auth-screens` checks both.
+
+**Minor**
+
+2. **One sentence still has the old statement about the seed password.** `specs/stage-3.md:256`. "They can sign in only when `SEED_USER_PASSWORD` is set" is not exact: line 234 says the change takes effect when the seed runs. **Fix:** "only when the last seed ran with `SEED_USER_PASSWORD` set".
+
+3. **The data model does not match the new seed rule.** `specs/stage-3.md:67` against `:234`. Line 67 says all three fields are empty for a seeded user without a password. Line 234 removes only the hash, so the email stays after an earlier seed with a password. **Fix:** let the seed remove the email too, or write in line 67 that the email may stay. Also say what the seed does with a password outside 8 to 128 characters, for example stop with a fixed message before it writes anything.
+
+4. **Sign-in describes a value that is not text in two ways.** `specs/stage-3.md:110` against `:133`. Line 133 answers `400` for it. Line 110 names only "missing or empty", and says any other wrong value counts as wrong, which is `401`. **Fix:** write "missing, empty or not text" in line 110.
+
+5. **Two first Google sign-ins can also collide on another key.** `specs/stage-3.md:119`. Both requests carry the same email and usually the same username, so the database may report one of those keys instead of `googleSub`. Code that follows the text literally could then answer `409 EMAIL_TAKEN` to the right person. **Fix:** "after any unique conflict, the server first looks for the `googleSub` again and signs that user in if it exists".
+
+6. **The reviewer's list of database commands is not complete.** `.claude/agents/code-reviewer.md:17` against `:18`. Line 17 says the database is reached only through `npm run test:api` and `npm run dev:server`. Line 18 now also allows `npm run test:remove-user`. **Fix:** add it to line 17.
+
+### Verdict
+
+CHANGES REQUESTED
