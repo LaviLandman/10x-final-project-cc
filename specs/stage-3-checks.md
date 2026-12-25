@@ -79,8 +79,8 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | :--- | :--- | :--- |
 | Type check, build, audit | PASS | No errors; `npm audit`: `found 0 vulnerabilities`. |
 | API tests | PASS | `tests 111`, `pass 111`, `fail 0`. The fingerprint of all rows was the same before and after. |
-| Every row of section 4.6 that exists so far | PASS | `tests/api/permissions.test.ts`: a visitor (`401`), a user who may not (`403`) and a user who may, with the rows compared before and after a refusal. The file's last test compares its table with the routes of the server. |
-| The tests notice a missing check | PASS | With the three ownership checks taken out of the code: 5 tests fail. With the sign-in checks taken out: 9 fail. Both were put back. |
+| Every row of section 4.6 that exists so far | PASS | `tests/api/permissions.test.ts`: a visitor (`401`), a user who may not (`403`) and a user who may, with the rows compared before and after a refusal. The file's last test compares its table, and a list of the reads that are open to everyone, with all routes of the server. |
+| The tests notice a missing check | PASS | `permissions.test.ts` alone: with the three ownership checks taken out of the code, 5 tests fail; with the sign-in checks taken out, 9 fail. Both were put back. |
 | Visitor's screens | PASS | At 320x700 and 1280x800: no request to `/api/me`, no composer, reply box, `Edit` or `Delete`; the invitation shows instead. A click on like opens the sign-in screen, and signing up there leads back to the post. |
 | Signed-in screens | PASS | `Edit` and `Delete` on the user's own post only. On that post, another user's comment has `Delete`, and it works. After `Sign out`, nothing shows as liked. |
-| Navigation test | PASS | As a visitor: `53 passed, 0 failed` and `console: 0 warnings, 0 errors` at 320x700, 375x667, 768x1024 and 1280x800. |
+| Navigation test | PASS | As a visitor: `54 passed, 0 failed` and `console: 0 warnings, 0 errors` at 320x700, 375x667, 768x1024 and 1280x800. The chain no longer clicks the profile pill, which a visitor does not have; the signed-in run of AC3-18 is part of `chore/stage-3-checks`. |

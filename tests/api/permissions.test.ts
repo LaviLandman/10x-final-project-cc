@@ -1,6 +1,6 @@
 // The permissions table (specs/stage-3.md section 4.6): for every row a visitor, a user who may not, and a
 // user who may. PERMISSIONS below is the table; the last test compares it with the routes the server has,
-// so a new endpoint that writes cannot be added without a row here.
+// so a new endpoint cannot be added without a row here.
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -113,6 +113,15 @@ const PERMISSIONS: Row[] = [
 
 /** Not in the table: open to everyone by design, each with its own tests in auth.test.ts. */
 const OPEN_WRITES = ['POST /auth/register', 'POST /auth/login'];
+const OPEN_READS = [
+  'GET /health',
+  'GET /tags',
+  'GET /posts',
+  'GET /posts/:id',
+  'GET /posts/:id/comments',
+  'GET /users/:username',
+  'GET /users/:username/posts',
+];
 
 for (const row of PERMISSIONS) {
   describe(row.route, () => {
@@ -181,7 +190,7 @@ describe('order of the checks and what a visitor sees', () => {
   });
 });
 
-test('every route of the server that writes has a row above', () => {
+test('every route of the server has a row above, or is in the list of open ones', () => {
   interface Layer {
     route?: { path: string; stack: { method: string }[] };
     handle: { stack?: Layer[] };
@@ -195,7 +204,6 @@ test('every route of the server that writes has a row above', () => {
   };
   walk((createApp(t.db, { jwtSecret: TEST_JWT_SECRET }) as unknown as { router: { stack: Layer[] } }).router.stack);
   assert.ok(found.includes('GET /posts'), 'the routes could not be read');
-  const writes = found.filter((route) => !route.startsWith('GET ')).map((route) => route.replace(/^POST \/(register|login)$/, 'POST /auth/$1'));
-  const rows = PERMISSIONS.map((row) => row.route).filter((route) => !route.startsWith('GET '));
-  assert.deepEqual(writes.sort(), [...rows, ...OPEN_WRITES].sort());
+  const routes = found.map((route) => route.replace(/^POST \/(register|login)$/, 'POST /auth/$1'));
+  assert.deepEqual(routes.sort(), [...PERMISSIONS.map((row) => row.route), ...OPEN_WRITES, ...OPEN_READS].sort());
 });

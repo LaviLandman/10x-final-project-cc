@@ -191,7 +191,7 @@ One row for each endpoint that changes data or returns private data. "Visitor" m
 
 Reading posts, comments, tags and profiles is public.
 
-**Order of the checks.** When one request breaks several rules, the first in this order answers: the body checks for every endpoint (`415`, `413`, `INVALID_JSON`), then the token (`401`), then not found (`404`), then not allowed (`403`), then the input (`400`). So a visitor cannot learn from a write which posts exist, and learns nothing about the input rules. The server refuses every visitor's request that is not a read, whatever its address, so a new endpoint that writes is protected before it has a row here; an unknown address therefore answers a visitor's write with `401` too. The message of the `403` for a comment is "You can only delete your own comments and comments on your own posts."; the other `403` keeps its Stage 2 text.
+**Order of the checks.** When one request breaks several rules, the first in this order answers: the body checks for every endpoint (`415`, `413`, `INVALID_JSON`), then the token (`401`), then not found (`404`), then not allowed (`403`), then the input (`400`). So a visitor cannot learn from a write which posts exist, and learns nothing about the input rules. The server refuses every visitor's request that is not a read, whatever its address (except under `/api/auth/`), so a new endpoint that writes is protected before it has a row here; an unknown address therefore answers a visitor's write with `401` too. The message of the `403` for a comment is "You can only delete your own comments and comments on your own posts."; the other `403` keeps its Stage 2 text.
 
 ### 4.7 Screens
 

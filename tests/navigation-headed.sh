@@ -8,7 +8,7 @@
 #      the seeded posts the chain clicks (p1 to p4) are on the first feed page.
 #   1. A 16-step click chain through the Feed, Post, Profile and sign-in screens.
 #   2. 12 x browser Back, then 12 x Forward, along the whole chain.
-#   3. 11 direct links (8 real screens, every profile of the chain included, and 3 Not Found cases), each opened and then refreshed;
+#   3. 12 direct links (9 real screens, every profile of the chain included, and 3 Not Found cases), each opened and then refreshed;
 #      a marker is set after the open, so the step proves the refresh really reloaded.
 #   4. Console: 0 warnings and 0 errors for the whole run.
 # Every step must show the expected URL, exactly one <h1>, and no sideways scrolling of
@@ -265,7 +265,7 @@ for size in "${SIZE_LIST[@]}"; do
   for i in {0..11}; do ab forward >/dev/null; check "Forward $((i + 1))" "${forward_paths[$i]}" 1; done
 
   echo "== $size: direct links + refresh =="
-  for p in /posts/p1 /posts/p3 /posts/p4 /profile/alex_ai /profile/elena_dev /profile/sara_codes /posts/nope /profile/nobody /no-such-page /auth/login /auth/register; do
+  for p in /posts/p1 /posts/p3 /posts/p4 /profile/alex_ai /profile/elena_dev /profile/sara_codes /profile/b_montgomery_wellington /posts/nope /profile/nobody /no-such-page /auth/login /auth/register; do
     ab open "$BASE_URL$p" >/dev/null
     # Set the marker after the open, so only a real refresh can remove it.
     ab eval "window.__navMarker = 1" >/dev/null
