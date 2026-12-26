@@ -1,6 +1,6 @@
 # Stage 3 Checks - DevPulse
 
-Results of the checks for [`stage-3.md`](stage-3.md), run by the agent. Each branch adds its own section; the full checklist (AC3-1 to AC3-20) follows on `chore/stage-3-checks`.
+Results of the checks for [`stage-3.md`](stage-3.md), run by the agent. Each branch has its own section. The full checklist (AC3-1 to AC3-20) is in section 7.
 
 ## 1. Sign-up, sign-in and the token on the server (`feature/auth-api`)
 
@@ -161,3 +161,33 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | API tests | PASS on the second run | Second run: `tests 149`, `pass 149`, `fail 0`. The first run had 3 failures while the user was using the app on the same database. A post published in the app during that run may explain the failed `POST /posts` test, which compares row counts. The other two were `follows.test.ts` and `meta.test.ts` as whole files. The full output was not kept, so no cause is proven. The reviewer's own run passed too. |
 | The button (part of AC3-1) | PASS | At 320x700, 375x667, 768x1024 and 1280x800: `Settings` and `Sign out` show side by side on the own profile and not on another one. A click on `Sign out` deletes the token and opens the visitor's feed; Back shows the profile without the two buttons. |
 | Widths | PASS | Nothing scrolls sideways at the four sizes; at 320 and 375px both buttons are at least 44px high. |
+
+## 7. The full checklist (`chore/stage-3-checks`)
+
+- **Date:** 2026-12-26.
+- **Code checked:** `main` at `830b7a2`, plus this branch's changes (the navigation test's signed-in mode and text files).
+- **Tools:** Node 24.15.0, `agent-browser` 0.45.1, headless. The servers used the `.env` file, which was never read or printed.
+- **Data:** the user's own database. Before and after all checks: 10 users, 21 posts, 43 comments, 67 likes, 0 follows. Users signed up for a check were removed after it.
+
+| AC | Result | Evidence |
+| :--- | :--- | :--- |
+| AC3-1 | PASS | In the app: sign up, `Sign out` on the profile, sign in again. |
+| AC3-2 | PASS | In the app: `This email is already registered. Sign in instead.`, `Password must be 8 to 128 characters.`, and `Email or password is wrong.` for both a wrong password and an unknown email. |
+| AC3-3 | PASS | By hand with a real Google account, twice (section 5): one user with a `googleSub`. |
+| AC3-4 | PASS | API test with a stand-in for Google: `409`, and the password account's row is unchanged. Not tried with a real Google account. |
+| AC3-5 | PASS | Still signed in after a refresh, and after the API server was stopped, started and the page refreshed. After `Sign out`, `sessionStorage` is empty. |
+| AC3-6 | PASS | The table holds 9 hashes that start with `$argon2id$` and 0 others; the Google user has none. The API tests search the answers and the log. The logs of the two servers used here hold no token and no hash. |
+| AC3-7 | PASS | `tests/api/permissions.test.ts`, one group per row of section 4.6. |
+| AC3-8 | PASS | Two accounts in two browser sessions: a `DELETE` request from the second account's page on the first account's post answers `403 FORBIDDEN`, and the post stays. |
+| AC3-9 | PASS | The same request without the `authorization` header: `401 UNAUTHENTICATED`. The API tests do this for every write. |
+| AC3-10 | PASS | The same request with a changed token: `401 INVALID_TOKEN`. The API tests cover the expired token and the other algorithms. |
+| AC3-11 | PASS | Signed in, on two screens: the only key in `sessionStorage` is the token, `localStorage` is empty, and none of about 70 request addresses holds the token. The server sets no cookie. Google's script sets its own cookie, `g_state`, which does not hold the token. |
+| AC3-12 | PASS | API tests. |
+| AC3-13 to AC3-15 | PASS | API tests, and in the app in section 4. |
+| AC3-16 | PASS | `npm run test:api`: `tests 149`, `pass 149`, `fail 0`. The row counts of the five tables were equal before and after. The tests pass their own stand-ins for Google. |
+| AC3-17 | PASS | `git log --all --oneline -- .env` prints nothing. `JWT_SECRET=` is empty in `.env.example`; the other matches are text about the command. |
+| AC3-18 | PASS | `tests/navigation-headed.sh` at 320x700, 375x667, 768x1024 and 1280x800, as a visitor and with `SIGNED_IN=1`: `54 passed, 0 failed` and `console: 0 warnings, 0 errors` in all 8 runs. |
+| AC3-19 | PASS | A fresh clone of the local `main` in a new folder: `npm ci` (0 vulnerabilities, Prisma client made), `npm run db:migrate` (`No pending migrations to apply`), both servers started, the feed shows, and sign-up, sign-out and sign-in work. The ports 3006 and 3018 were used, because the user's own servers held 3000 and 3001. For that, Vite ran with a separate configuration file instead of `npm run dev`, because `vite.config.ts` always forwards to port 3001. `npm run db:seed` was not run in the clone: the database already had the seed data. |
+| AC3-20 | PASS up to `main` at `830b7a2`; GitHub still open | The 8 Stage 3 branches merged so far (`chore/stage-3-setup`, `feature/auth-api`, `feature/auth-screens`, `feature/permissions`, `feature/profile-follow-feed`, `feature/google-sign-in`, `feature/profile-sign-out`, `fix/google-button-english`) are `--no-ff` merges, and the last report of each in `reviews/` ends in `APPROVED`. GitHub's `main` is compared after the push, which needs the user's OK. |
+
+Type check and build pass (`66 modules transformed`), and `npm audit` finds 0 vulnerabilities.

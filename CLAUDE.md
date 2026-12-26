@@ -4,7 +4,7 @@
 
 DevPulse is a small social network for people who build software and AI tools. Members post updates, like posts, comment, and look at each other's profiles.
 
-**Stage 2 is complete**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. Small UI changes after it are in `specs/ui-polish.md`. **Stage 3 is in progress** (`specs/stage-3.md`): sign-up and sign-in (also with Google), permissions, profile editing, Follow and a personal feed. A request without a sign-in is a visitor, who reads everything and changes nothing. The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
+**Stage 2 is complete**: a Node.js server with a REST API and a PostgreSQL database (Neon) replace the Stage 1 mock data, and the three screens (Feed, Post, Profile) read from and write to the server. Small UI changes after it are in `specs/ui-polish.md`. **Stage 3 is complete** (`specs/stage-3.md`): sign-up and sign-in (also with Google), permissions, profile editing, Follow and a personal feed. A request without a sign-in is a visitor, who reads everything and changes nothing. The full product description is in `specs/product.md`. The Stage 2 data model, API contract, and acceptance criteria are in `specs/stage-2.md`; the Stage 1 screens and routes are in `specs/stage-1.md`.
 
 ## How to run it
 
@@ -14,6 +14,7 @@ test -f .env || cp .env.example .env   # once (never overwrites an existing .env
                                        # connection strings, DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED (direct), and
                                        # JWT_SECRET (the API server does not start without it; .env.example has the command)
                                        # and, optionally, SEED_USER_PASSWORD (lets you sign in as the seeded users)
+                                       # and VITE_GOOGLE_CLIENT_ID (shows the Google button; .env.example says where it comes from)
 npm run db:migrate   # apply the migrations to the Neon database (after cloning, and after pulling a new migration)
 npm run db:seed      # load the seed data (safe to run again: nothing is duplicated); sets or removes the seeded users' password
 npm run db:reset     # delete ALL data, re-apply the migrations and re-seed (asks first)
@@ -28,6 +29,7 @@ npm run build     # both type checks + production build into dist/
 npm run preview   # serve the production build on http://localhost:4173 (/api goes to the API server)
 tests/navigation-headed.sh  # navigation test in a visible browser (needs agent-browser, npm run dev:server and npm run dev;
                             # BASE_URL=http://localhost:4173 tests the production build from npm run preview;
+                            # SIGNED_IN=1 walks as a user that the test signs up and deletes again;
                             # with a different SESSION=<name> each, sizes can run in parallel)
 ```
 
@@ -97,5 +99,5 @@ A branch is never merged without a saved review report that ends in `APPROVED`.
 - `prisma.config.ts` - the Prisma command settings (schema, migrations, seed, and the direct database address from `.env`).
 - `tsconfig.node.json` - the type check for the TypeScript that Node runs (`prisma/`, `server/` and `tests/api/`); `tsconfig.json` is the frontend's.
 - `.npmrc` - `engine-strict=true`, so `npm ci` stops on a Node version older than 24.
-- `server/` - the API server: `app.ts` (the Express app), `index.ts` (starts it on `127.0.0.1`), `currentUser.ts` (the token check on every request), `tokens.ts` and `passwords.ts`, `routes/` (the endpoints), `validate.ts` (the input checks), `errors.ts` (the error answers).
+- `server/` - the API server: `app.ts` (the Express app), `index.ts` (starts it on `127.0.0.1`), `currentUser.ts` (the token check on every request), `tokens.ts` and `passwords.ts`, `google.ts` (the check of Google's token) and `googleUsers.ts`, `routes/` (the endpoints), `validate.ts` (the input checks), `errors.ts` (the error answers).
 - `tests/api/` - the API tests (Node's test runner), one file per group of endpoints, with `helpers.ts`, and `remove-user.ts` (the command that deletes a check's user).
