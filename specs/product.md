@@ -29,9 +29,9 @@
 - **Responsive Viewports:** Fluid responsive layout with one breakpoint at 640px, for screens from 320px (mobile) up to 1440px+ (desktop).
 - **Edge Case Resilience:** Graceful display of long display names, lengthy paragraphs, missing avatar fallbacks, and zero-content empty states.
 
-### 2.2 Future Scope (Stages 2 to 5)
-The course defines the same capabilities for every community: sign-up and sign-in (including a Google account), a user profile, posts in a feed, comments and likes, following users, real-time chat, and real-time notifications. The stages build them in this order:
-- **Stage 2 - Backend and database** (`specs/stage-2.md`): a Node.js REST API and a PostgreSQL database replace the mock data. Posts can be created, edited and deleted; comments added (and your own deleted); likes given and taken back; the feed loads in pages. The current user is still fixed (`@alex_ai`).
+### 2.2 Later Stages (2 to 5)
+The course defines the same capabilities for every community: sign-up and sign-in (including a Google account), a user profile, posts in a feed, comments and likes, following users, real-time chat, and real-time notifications. The stages build them in this order; Stages 2 and 3 are complete:
+- **Stage 2 - Backend and database** (`specs/stage-2.md`): a Node.js REST API and a PostgreSQL database replace the mock data. Posts can be created, edited and deleted; comments added (and your own deleted); likes given and taken back; the feed loads in pages. The current user was still fixed (`@alex_ai`).
 - **Stage 3 - Sign-in and permissions:** sign-up and sign-in with email and password and with a Google account; each user can change only their own content; profile editing; following users, with a personal feed (`specs/stage-3.md`).
 - **Stage 4 - Real time with WebSockets:** one-to-one chat, and notifications (a new comment, like, follower or message) that appear without a page refresh.
 - **Stage 5 - Quality, security, deploy and hosting:** the system is tested, secured, and runs online.
@@ -45,7 +45,8 @@ Optional extensions, not planned yet: images in posts, user search, and groups.
 ```text
 +-------------------------------------------------------------------------------+
 |                                   NAVIGATION                                  |
-|            [ DevPulse ]   [ Feed ]   [ Reset ]   [ @alex_ai badge ]           |
+|        Visitor:    [ DevPulse ]   [ Feed ]   [ Sign in ]   [ Sign up ]        |
+|                 Signed in:  [ DevPulse ]   [ Feed ]   [ @me ]                 |
 +-------------------------------------------------------------------------------+
                                         |
                                         v
@@ -68,13 +69,13 @@ Optional extensions, not planned yet: images in posts, user search, and groups.
 +-----------------------------+                   +-----------------------------+
 ```
 
-"Click Author" from the post screen covers the post author and every comment author name. On every screen the browser Back and Forward buttons move through this history without a page reload. The `@alex_ai` badge in the Navbar opens the active user's profile, and the `Back to Feed` / `Return to Feed` links return to the feed. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a link back to the feed (`Back to Feed` on the post and profile screens, `Return to Feed` on all three).
+"Click Author" from the post screen covers the post author and every comment author name. On every screen the browser Back and Forward buttons move through this history without a page reload. The `@me` pill in the Navbar opens the signed-in user's own profile, and the `Back to Feed` / `Return to Feed` links return to the feed. An unknown post id, an unknown username, or any other unknown URL shows a "Not Found" message with a link back to the feed (`Back to Feed` on the post and profile screens, `Return to Feed` on all three).
 
-### Future Planned Screens (Stages 3 and 4)
-Stage 2 adds no screen: the three screens above read from the server, and the post screen gains `Edit` and `Delete` for the current user's own posts and comments. The later screens and the transitions into them:
+### Screens of Stage 3 (built) and Stage 4 (planned)
+Stage 2 added no screen: the three screens above read from the server, and the post screen gained `Edit` and `Delete` for the user's own posts and `Delete` for their own comments. Stage 3 added the sign-in, sign-up and settings screens (`specs/stage-3.md` section 4.7). The rows marked Stage 4 are not built yet:
 
 ```text
- Navbar (every screen once signed in):
+ Navbar (every screen once signed in; Messages and Notifications in Stage 4):
    [ DevPulse ] [ Feed ] [ Messages ] [ Notifications (bell) ] [ @me ]
 
  Signed out ----> /auth/login <----> /auth/register        (Stage 3)
@@ -83,7 +84,7 @@ Stage 2 adds no screen: the three screens above read from the server, and the po
                  Feed ( / )
 
  Navbar @me --> own profile --> /settings                  (Stage 3)
-                             edit name, bio, avatar; sign out
+                  sign out   edit name, bio, avatar; sign out
 
  Feed ( / ):    [ Everyone / Following ]                   (Stage 3)
 
@@ -104,8 +105,8 @@ Stage 2 adds no screen: the three screens above read from the server, and the po
 ```
 
 - `/auth/login` and `/auth/register` (Stage 3): sign-in and sign-up, including with a Google account.
-- `/settings` (Stage 3): edit your own profile, and sign out.
-- `/profile/:username/followers` and `/profile/:username/following` (Stage 4): who follows the user and whom the user follows. The `Follow` button and the counts themselves come in Stage 3, with the `Following` view of the feed.
+- `/settings` (Stage 3): edit your own profile, and sign out. `Sign out` is also on your own profile, next to `Settings`.
+- `/profile/:username/followers` and `/profile/:username/following` (Stage 4): who follows the user and whom the user follows. The `Follow` button and the counts themselves are there since Stage 3, with the `Following` view of the feed.
 - `/messages` and `/messages/:username` (Stage 4): the conversation list and a one-to-one live chat.
 - `/notifications` (Stage 4): comments, likes, new followers and messages, live, with an unread count on the Navbar bell.
 
@@ -135,6 +136,14 @@ Stage 2 adds no screen: the three screens above read from the server, and the po
 | content: string     |            | createdAt: string     |
 | createdAt: string   |            +-----------------------+
 +---------------------+
+
++---------------------+
+|       Follow        |
++---------------------+
+| followerId: string  |
+| followedId: string  |
+| createdAt: string   |
++---------------------+
 ```
 
 | Relationship | Kind | Linked by |
@@ -144,6 +153,7 @@ Stage 2 adds no screen: the three screens above read from the server, and the po
 | Post has Comment | 1:N | `Comment.postId` |
 | User gives Like | 1:N | `Like.userId` |
 | Post receives Like | 1:N | `Like.postId` |
+| User follows User | N:M | `Follow.followerId`, `Follow.followedId` |
 
 ### Entity Field Descriptions
 1. **User:** Represents community participants.
@@ -176,7 +186,12 @@ Stage 2 adds no screen: the three screens above read from the server, and the po
    - `postId`: Identifier of the target post.
    - `createdAt`: ISO 8601 timestamp string.
 
-The full Stage 2 database model (types, required and unique fields, indexes, and what is deleted with what) is in `specs/stage-2.md` section 4.2. Later stages add sign-in data and a `Follow` record (follower and followed user) in Stage 3 (`specs/stage-3.md` section 4.2), and chat `Message` and `Notification` records in Stage 4; each stage's spec defines them.
+5. **Follow** (Stage 3): Records that one user follows another. It has no id of its own: the pair is unique.
+   - `followerId`: Identifier of the user who follows.
+   - `followedId`: Identifier of the user who is followed.
+   - `createdAt`: ISO 8601 timestamp string.
+
+The full Stage 2 database model (types, required and unique fields, indexes, and what is deleted with what) is in `specs/stage-2.md` section 4.2. Stage 3 added the `Follow` record and three private `User` fields for sign-in (`email`, `passwordHash`, `googleSub`), described in `specs/stage-3.md` section 4.2. Stage 4 adds chat `Message` and `Notification` records; its spec will define them.
 
 ---
 

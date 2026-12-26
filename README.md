@@ -41,7 +41,11 @@ This repository is the 10x course final project. **Stage 3: Authentication and P
 │   ├── googleUsers.ts            # Finds or creates the user of a Google account
 │   ├── routes/                   # The endpoints
 │   ├── validate.ts               # The input checks
-│   └── errors.ts                 # The error answers
+│   ├── errors.ts                 # The error answers
+│   ├── db.ts                     # The Prisma client
+│   ├── lookups.ts                # Finds a user or a post's author, or answers 404
+│   ├── pages.ts                  # Pages of posts for the feeds and the profile
+│   └── serialize.ts              # The fields that leave the server
 ├── prisma/
 │   ├── schema.prisma             # The data model
 │   ├── migrations/               # The SQL migrations

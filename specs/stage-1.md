@@ -2,6 +2,8 @@
 
 This document specifies the screens, client-side routing, mock data architecture, responsive layouts, and acceptance criteria for Stage 1 of DevPulse.
 
+**Stage 1 as it was built.** Later stages replaced parts of it, for example the mock data, the `Reset` button and the fixed user `@alex_ai`. Where [`stage-2.md`](stage-2.md), [`ui-polish.md`](ui-polish.md) or [`stage-3.md`](stage-3.md) says something else, the later document counts.
+
 ---
 
 ## 1. Screens & Navigation Matrix
