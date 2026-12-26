@@ -39,7 +39,7 @@
 #   BASE_URL=http://localhost:3000 tests/navigation-headed.sh
 #   BASE_URL=http://localhost:4173 tests/navigation-headed.sh   # production build (npm run preview)
 #
-# Exit code: 0 when every check passes, 1 otherwise.
+# Exit code: 0 when every check passes and the signed-up user (SIGNED_IN=1) is removed, not 0 otherwise.
 
 set -u
 
@@ -69,6 +69,10 @@ if [[ ! "$BASE_URL" =~ ^http://(localhost|127\.0\.0\.1)(:[0-9]{1,5})?$ ]]; then
 fi
 if [[ ! "$PAUSE" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
   echo "PAUSE must be a number of seconds, got: $PAUSE" >&2
+  exit 1
+fi
+if [[ "$SIGNED_IN" != 0 && "$SIGNED_IN" != 1 ]]; then
+  echo "SIGNED_IN must be 0 or 1, got: $SIGNED_IN" >&2
   exit 1
 fi
 # Read SIZES as words without glob expansion, and check every size before opening a browser.
@@ -111,11 +115,19 @@ done
 ab() { agent-browser --session "$SESSION" "$@"; }
 
 cleanup() {
+  local status=$? removal
   if [[ $recording == 1 ]]; then ab record stop >/dev/null 2>&1; fi
   ab close >/dev/null 2>&1
   if [[ -n "$nav_user" ]]; then
-    (cd "$REPO" && npm run -s test:remove-user -- "$nav_user") || echo "The user $nav_user was not removed. Run: npm run test:remove-user -- $nav_user" >&2
+    # "No such user": the sign-up itself failed, so there is nothing to remove
+    if removal=$(cd "$REPO" && npm run -s test:remove-user -- "$nav_user" 2>&1) || [[ "$removal" == *"There is no such user."* ]]; then
+      echo "$removal"
+    else
+      echo "FAIL  the user $nav_user was not removed. Run: npm run test:remove-user -- $nav_user" >&2
+      status=1
+    fi
   fi
+  exit "$status"
 }
 trap cleanup EXIT
 
