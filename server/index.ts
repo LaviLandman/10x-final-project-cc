@@ -1,8 +1,9 @@
 // Starts the API server on 127.0.0.1 only (specs/stage-2.md section 4.8).
-// Run it with `npm run dev:server` (it reads DATABASE_URL, JWT_SECRET and PORT from .env).
+// Run it with `npm run dev:server` (it reads DATABASE_URL, JWT_SECRET, PORT and VITE_GOOGLE_CLIENT_ID from .env).
 
 import { createApp } from './app.ts';
 import { createDb } from './db.ts';
+import { createGoogleCheck } from './google.ts';
 import { JWT_SECRET_MIN } from './tokens.ts';
 
 const HOST = '127.0.0.1';
@@ -28,7 +29,9 @@ if (!/^\d{1,5}$/.test(portText) || port < 1 || port > 65535) {
 }
 
 const db = createDb(connectionString);
-const app = createApp(db, { jwtSecret });
+// The browser and the server need the same Client ID. Without one: no button, and the endpoint answers 503.
+const googleClientId = process.env.VITE_GOOGLE_CLIENT_ID?.trim();
+const app = createApp(db, { jwtSecret, googleCheck: googleClientId ? createGoogleCheck(googleClientId) : null });
 
 const server = app.listen(port, HOST, (error?: Error) => {
   if (error) {

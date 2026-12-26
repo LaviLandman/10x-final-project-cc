@@ -60,7 +60,7 @@ A person signs up and signs in with an email and password or with a Google accou
 
 The three packages are runtime `dependencies` of the server, and the frontend never imports them. The branch that installs a package vets it first (as in `stage-2.md` section 4.1) and records its exact version here:
 - `argon2` 0.45.3 (MIT) and `jose` 6.3.1 (MIT): added by `feature/auth-api`. `argon2` brings a ready-made binary for macOS on Apple silicon, Linux, Windows on x64 and FreeBSD; on other systems, for example an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
-- `google-auth-library`: added by `feature/google-sign-in`.
+- `google-auth-library` 11.4.1 (Apache-2.0): added by `feature/google-sign-in`. It brings 20 more packages.
 
 ### 4.2 Data model
 
@@ -113,6 +113,7 @@ The checks run in the order of this table, after the ones for the body and unkno
 
 **Google users**
 - The browser sends Google's ID token to the server. The server checks its signature, issuer, expiry and that it was made for this app's Client ID, and requires Google to have verified the email.
+- The check needs Google's public keys, which the server loads from Google and keeps until they expire. If they do not arrive within 5 seconds, the answer is `503 GOOGLE_UNAVAILABLE`.
 - Saved: `sub`, the email, and the name (cut to 80 characters; the username is used when Google sends no name). The picture is not saved: the user can add one on `/settings`.
 - The user is recognized at the next sign-in by `sub` only, never by the email. A changed Google email does not change the saved one.
 - The username is made from the name: lower case, other characters turned into `_`, up to 24 characters. If fewer than 3 usable characters are left (for example a name in Hebrew letters), it starts with `member`. If it is taken, `_` and 4 random digits are added, and if that is taken too, `_` and 7 random digits, tried up to 5 times. It never uses the email, which is private.
@@ -247,7 +248,7 @@ Only names that start with `VITE_` reach the browser, so no secret may have that
 - Tokens: changed in the middle, expired, signed with another key, signed with another algorithm, unsigned (`alg: none`), a wrong issuer or audience, and a user who no longer exists.
 - No answer contains a password, a hash or a private field; no log line contains a password or a token.
 - **Signed-in checks in the browser** (by the agent and the reviewer) use a user they sign up themselves in the app: a username that starts with `review_`, an `example.com` address and a made-up password. `npm run test:remove-user -- <username>` (added by `feature/auth-screens`) deletes that user with their posts, comments, likes and follows. It refuses a username that does not start with `review_`, an email outside `example.com`, and a seeded user. Nobody needs `SEED_USER_PASSWORD` for this.
-- Google: the app receives its Google check as a parameter. The tests pass a stand-in, so they never contact Google. The real sign-in is checked by hand.
+- Google: the app receives its Google check as a parameter, and the endpoint's tests pass a stand-in. The check itself is tested with Google's library and a key made in the test. The tests never contact Google. The real sign-in is checked by hand.
 
 ---
 
