@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { SignUpFields } from '../types';
 import { api } from '../api/endpoints';
 import { FormField } from '../components/FormField';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 import { useSignInForm } from '../hooks/useSignInForm';
 import { Link } from '../router/Link';
 import { signInAddress } from '../router/nextAddress';
@@ -14,7 +15,7 @@ export const RegisterPage: React.FC = () => {
   const { path, search } = useRouter();
   const [fields, setFields] = useState(EMPTY);
   const passwordField = useRef<HTMLInputElement>(null);
-  const { submit, waiting, error } = useSignInForm(
+  const { submit, submitGoogle, waiting, error } = useSignInForm(
     () => api.signUp(fields),
     () => {
       // Everything except the password stays (section 3, scenario 2).
@@ -69,6 +70,7 @@ export const RegisterPage: React.FC = () => {
           {waiting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
+      <GoogleSignIn text="signup_with" onCredential={submitGoogle} />
 
       <p className="auth-switch">
         Already have an account? <Link to={signInAddress('login', path, search)} replace>Sign in</Link>

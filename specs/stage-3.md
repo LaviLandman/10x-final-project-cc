@@ -60,7 +60,7 @@ A person signs up and signs in with an email and password or with a Google accou
 
 The three packages are runtime `dependencies` of the server, and the frontend never imports them. The branch that installs a package vets it first (as in `stage-2.md` section 4.1) and records its exact version here:
 - `argon2` 0.45.3 (MIT) and `jose` 6.3.1 (MIT): added by `feature/auth-api`. `argon2` brings a ready-made binary for macOS on Apple silicon, Linux, Windows on x64 and FreeBSD; on other systems, for example an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
-- `google-auth-library`: added by `feature/google-sign-in`.
+- `google-auth-library` 11.4.1 (Apache-2.0): added by `feature/google-sign-in`. It brings 20 more packages.
 
 ### 4.2 Data model
 
@@ -113,6 +113,7 @@ The checks run in the order of this table, after the ones for the body and unkno
 
 **Google users**
 - The browser sends Google's ID token to the server. The server checks its signature, issuer, expiry and that it was made for this app's Client ID, and requires Google to have verified the email.
+- The check needs Google's public keys, which the server loads from Google and keeps until they expire. If they do not arrive within 5 seconds, the answer is `503 GOOGLE_UNAVAILABLE`.
 - Saved: `sub`, the email, and the name (cut to 80 characters; the username is used when Google sends no name). The picture is not saved: the user can add one on `/settings`.
 - The user is recognized at the next sign-in by `sub` only, never by the email. A changed Google email does not change the saved one.
 - The username is made from the name: lower case, other characters turned into `_`, up to 24 characters. If fewer than 3 usable characters are left (for example a name in Hebrew letters), it starts with `member`. If it is taken, `_` and 4 random digits are added, and if that is taken too, `_` and 7 random digits, tried up to 5 times. It never uses the email, which is private.
@@ -201,6 +202,7 @@ Reading posts, comments, tags and profiles is public.
 - **Coming back:** a link to sign-in carries the current screen as `?next=/posts/p1`. Only an address inside the app is accepted. The check looks at the result: `new URL(next, location.origin)` must have the app's own origin, only its path, query and hash are used, and that path must start with exactly one `/`. Anything else leads to the feed: `//evil.example`, the same with a tab inside, `/.//evil.example` (its origin is the app's, but the path that is left is an outside address), and a value that `new URL` cannot read. So do the two sign-in addresses themselves. A sign-in that was opened from that screen goes back in the history instead of adding the screen a second time. `feature/auth-screens` teaches the router to separate the path from the query, which it does not do before.
 - **A `401 INVALID_TOKEN`, from any request,** deletes the token and opens `/auth/login` with the session message and `next`, but only if the token that request carried is still the current one. A late answer to a request from an older session changes nothing. Text that was typed and not sent is lost; keeping drafts is not part of this stage.
 - **Forms:** real labels, `autocomplete` values (`email`, `username`, `name`, `new-password`, `current-password`) so password managers work, a button that shows `Signing in...` or `Creating account...` and is disabled while it waits, and errors in a `role="alert"` line. After a failed sign-in or sign-up the password field is emptied and gets the focus. An answer that arrives after the person has left the form is ignored.
+- **Google's button** shows below the form on both screens, only when a Client ID is set. The script loads when one of these screens opens. Google draws the button with a fixed width of 200 to 400 pixels, so the app draws it again when the width of the form changes (a rotated phone, a resized window). If the script does not load, "Google sign-in is not available right now." shows in its place. After a refusal the message shows in the form, and what was typed stays.
 - **Google not available:** a `503` with the code `GOOGLE_UNAVAILABLE` shows its own message on the sign-in and sign-up screens. This is the one exception to the rule of `stage-2.md` section 4.7 that a `5xx` shows `Could not reach the server.`
 - **Navigation bar:** a visitor sees `Sign in` and `Sign up`; a signed-in user sees their profile pill. `Sign out` is on `/settings`, which opens from the user's own profile.
 - **Feed:** a signed-in user sees the switch `Everyone` / `Following` above the posts. `Following` shows `GET /api/feed` without the tag filter. The user's own posts are not in it, so a post published there switches the feed to `Everyone`, where it shows. The tag bar shows only in `Everyone`. Like the tag filter, the choice is not kept when the person leaves the screen.
@@ -246,7 +248,7 @@ Only names that start with `VITE_` reach the browser, so no secret may have that
 - Tokens: changed in the middle, expired, signed with another key, signed with another algorithm, unsigned (`alg: none`), a wrong issuer or audience, and a user who no longer exists.
 - No answer contains a password, a hash or a private field; no log line contains a password or a token.
 - **Signed-in checks in the browser** (by the agent and the reviewer) use a user they sign up themselves in the app: a username that starts with `review_`, an `example.com` address and a made-up password. `npm run test:remove-user -- <username>` (added by `feature/auth-screens`) deletes that user with their posts, comments, likes and follows. It refuses a username that does not start with `review_`, an email outside `example.com`, and a seeded user. Nobody needs `SEED_USER_PASSWORD` for this.
-- Google: the app receives its Google check as a parameter. The tests pass a stand-in, so they never contact Google. The real sign-in is checked by hand.
+- Google: the app receives its Google check as a parameter, and the endpoint's tests pass a stand-in. The check itself is tested with Google's library and a key made in the test. The tests never contact Google. The real sign-in is checked by hand.
 
 ---
 

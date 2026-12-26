@@ -156,8 +156,8 @@ const PERMISSIONS: Row[] = [
   },
 ];
 
-/** Not in the table: open to everyone by design, each with its own tests in auth.test.ts. */
-const OPEN_WRITES = ['POST /auth/register', 'POST /auth/login'];
+/** Not in the table: open to everyone by design, with their own tests in auth.test.ts and google.test.ts. */
+const OPEN_WRITES = ['POST /auth/register', 'POST /auth/login', 'POST /auth/google'];
 /** Public reads (section 4.6), tested in the file of their endpoints and below. */
 const OPEN_READS = [
   'GET /health',
@@ -250,6 +250,6 @@ test('every route of the server has a row above, or is in the list of open ones'
   };
   walk((createApp(t.db, { jwtSecret: TEST_JWT_SECRET }) as unknown as { router: { stack: Layer[] } }).router.stack);
   assert.ok(found.includes('GET /posts'), 'the routes could not be read');
-  const routes = found.map((route) => route.replace(/^POST \/(register|login)$/, 'POST /auth/$1'));
+  const routes = found.map((route) => route.replace(/^POST \/(register|login|google)$/, 'POST /auth/$1'));
   assert.deepEqual(routes.sort(), [...PERMISSIONS.map((row) => row.route), ...OPEN_WRITES, ...OPEN_READS].sort());
 });

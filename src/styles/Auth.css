@@ -51,6 +51,30 @@
   border-color: var(--accent-primary);
 }
 
+.google-sign-in {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.auth-or {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* Room for Google's button, so nothing moves when it appears */
+.google-button {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  /* Google's button has a fixed width: until it is drawn again for a narrower screen, it must not widen the page */
+  contain: inline-size;
+  overflow-x: clip;
+  /* Without this, a dark page paints a white box around Google's frame */
+  color-scheme: light;
+}
+
 .form-hint,
 .auth-switch {
   font-size: 0.85rem;

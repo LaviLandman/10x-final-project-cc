@@ -4,6 +4,7 @@ import express, { type Express, type RequestHandler } from 'express';
 import type { Db } from './db.ts';
 import { ApiError, MESSAGES, errorHandler } from './errors.ts';
 import { authenticate, signInToWrite } from './currentUser.ts';
+import type { GoogleCheck } from './googleUsers.ts';
 import { authRouter } from './routes/auth.ts';
 import { commentsRouter } from './routes/comments.ts';
 import { followsRouter } from './routes/follows.ts';
@@ -44,9 +45,11 @@ const unknownAddress: RequestHandler = (_req, _res, next) => {
 export interface AppOptions {
   /** Signs the sign-in tokens: JWT_SECRET, or a random key in the tests. */
   jwtSecret: string;
+  /** Checks Google's ID token; missing when no Client ID is set. The tests pass a stand-in. */
+  googleCheck?: GoogleCheck | null;
 }
 
-export function createApp(db: Db, { jwtSecret }: AppOptions): Express {
+export function createApp(db: Db, { jwtSecret, googleCheck = null }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
@@ -58,7 +61,7 @@ export function createApp(db: Db, { jwtSecret }: AppOptions): Express {
   app.use(requireJsonBody);
   app.use(express.json({ limit: BODY_LIMIT, strict: false })); // strict: false so `null` or `[]` get the clearer "must be an object" message
   app.use('/api', healthRouter(db));
-  app.use('/api/auth', authRouter(db, tokens));
+  app.use('/api/auth', authRouter(db, tokens, googleCheck));
   app.use('/api', authenticate(db, tokens)); // every address below refuses a bad token
   app.use('/api', signInToWrite);
   app.use('/api', metaRouter(db));

@@ -15,7 +15,8 @@ export const UNREACHABLE_CODE = 'UNREACHABLE';
  * (no connection, or nothing within 10 seconds). `unreachable` is true for no answer, every 5xx,
  * a 4xx without the error body of section 4.3, a 2xx whose body is not JSON, empty (other than
  * a 204) or null, and a GET /api/me answer without the fields the app reads (AppContext): the
- * screens then show "Could not reach the server." and never the answer's own text.
+ * screens then show "Could not reach the server." and never the answer's own text. The one exception is a
+ * 503 with the code GOOGLE_UNAVAILABLE, which keeps its message (specs/stage-3.md section 4.7).
  */
 export class ApiError extends Error {
   readonly status: number;
@@ -96,7 +97,7 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     return data as T;
   }
   const error = readError(data);
-  if (response.status >= 500 || !error) {
+  if (!error || (response.status >= 500 && error.code !== 'GOOGLE_UNAVAILABLE')) {
     throw new ApiError(response.status, UNREACHABLE_CODE, UNREACHABLE_MESSAGE);
   }
   // A late answer to a request from an older session must not end the current one.
