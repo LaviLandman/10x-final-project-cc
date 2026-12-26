@@ -14,7 +14,7 @@
 1. **Browse Community Knowledge:** Users land on the central Feed, reading engineering posts (newest first) tagged with technical highlights, liking helpful posts, and navigating to detailed discussions.
 2. **Deep Dive Discussion:** Users navigate into a dedicated Post View to read the full post and its flat list of replies, and add a reply.
 3. **Creator Profile Inspection:** Users click an author's name or avatar to view their developer profile: avatar, display name, handle, role badge, bio, activity stats, and past publication history.
-4. **Publish Insights (Interactive Demo):** Users compose and publish plain-text technical thoughts (with optional topic tags) and immediately see them rendered in the feed.
+4. **Publish Insights:** Signed-in users compose and publish plain-text technical thoughts (with optional topic tags) and immediately see them rendered in the feed.
 
 ---
 
@@ -79,7 +79,7 @@ Stage 2 added no screen: the three screens above read from the server, and the p
    [ DevPulse ] [ Feed ] [ Messages ] [ Notifications (bell) ] [ @me ]
 
  Signed out ----> /auth/login <----> /auth/register        (Stage 3)
-                   |  email and password, or "Continue with Google"
+                   |  email and password, or "Sign in with Google" / "Sign up with Google"
                    v
                  Feed ( / )
 
@@ -89,7 +89,7 @@ Stage 2 added no screen: the three screens above read from the server, and the p
  Feed ( / ):    [ Everyone / Following ]                   (Stage 3)
 
  Profile ( /profile/:username )
-   [ Follow / Unfollow ], followers and following counts   (Stage 3)
+   [ Follow / Following ], followers and following counts  (Stage 3)
    [ Message ] --> /messages/:username                     (Stage 4)
    the counts --> /profile/:username/followers             (Stage 4)
                   /profile/:username/following
@@ -207,4 +207,4 @@ The full Stage 2 database model (types, required and unique fields, indexes, and
   - Zero dependencies on CSS preprocessors or utility frameworks. Design tokens in `src/index.css`, shared components (navbar, avatars, cards, buttons, empty states) in `src/styles/base.css`, and one stylesheet per screen in `src/styles/`.
   - Uses CSS custom properties for cohesive design tokens (colors, spacing, shadows, borders) and Flexbox layouts, with `@media (max-width: 640px)` overrides for phones.
 - **Server (from Stage 2): Node.js 24 + Express:** The course's recommended backend. The server code is TypeScript, run by Node's built-in type stripping, so it needs no separate build tool. It listens on `127.0.0.1` only until Stage 5 puts the system online.
-- **Database (from Stage 2): PostgreSQL on Neon, through Prisma:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments. Neon's free plan means nothing to install locally; Prisma gives the ORM (parameterized queries) and the migrations. The `likes` and `comments` tables stay the source of truth for the counts, with one like per user per post (a unique key on `userId` and `postId`). Decided in `specs/stage-2.md`: no stored counter; every read counts the records in the same query that loads the post.
+- **Database (from Stage 2): PostgreSQL on Neon, through Prisma:** Relational database ideal for structured social graphs, relational joins across users, posts, and comments. Neon's free plan means nothing to install locally; Prisma gives the ORM (parameterized queries) and the migrations. The `Like` and `Comment` tables stay the source of truth for the counts, with one like per user per post (a unique key on `userId` and `postId`). Decided in `specs/stage-2.md`: no stored counter; every read counts the records in the same query that loads the post.
