@@ -140,7 +140,7 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | Widths | PASS | With a stand-in that keeps its fixed width: opened at 320, 667 and 768px, then changed from 667 to 375, 768 to 320 and 320 to 1280px. Nothing scrolls sideways, also not during the change, and the button is drawn again to fit the form. |
 | By hand with a real Google account (AC3-3) | PASS | On 2026-12-26 the user signed in, signed out and signed in again, and got the same profile. Afterwards the database held one user with a `googleSub`. With the Tab key, the outline around the button is complete. |
 | Google's real button | PASS | At 320, 375, 667 and 1280px, and after 667 to 375px: it fits the form, nothing scrolls sideways, and the console is clean. The visible button is about 40px high, which Google sets. |
-| English button (`fix/google-button-english`) | PASS | In the same browser, Google first chose Hebrew. With `locale: 'en'` it says `Sign in with Google` on the sign-in screen. Type check and build without errors; `tests 149`, `pass 149`, `fail 0`. |
+| English button (`fix/google-button-english`) | PASS | In the same browser, Google first chose Hebrew. With `hl=en` in the script's address and `locale: 'en'`, at 320, 375, 667 and 1280px, the sign-in screen says `Sign in with Google` and the sign-up screen `Sign up with Google`, and the title of Google's frame is English too. Type check and build without errors; `tests 149`, `pass 149`, `fail 0`. |
 
 ### Found and fixed in code review 1
 
