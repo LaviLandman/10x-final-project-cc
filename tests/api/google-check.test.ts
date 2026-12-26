@@ -81,6 +81,16 @@ describe('the check of Google\'s ID token', () => {
     for (const [name, credential] of Object.entries(bad)) assert.equal(await check(credential), null, name);
   });
 
+  test('one check loads the keys once', async () => {
+    let loads = 0;
+    const counting = createGoogleCheck(CLIENT_ID, clientWith(async () => {
+      loads += 1;
+      return { certs: { [KEY_ID]: publicPem }, format: 'PEM' };
+    }));
+    assert.ok(await counting(token()));
+    assert.equal(loads, 1);
+  });
+
   test('it throws when Google cannot be reached or does not answer in time', async () => {
     const down = createGoogleCheck(CLIENT_ID, clientWith(async () => { throw new Error('no connection'); }));
     await assert.rejects(down(token()), /no connection/);

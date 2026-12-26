@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 import { displayNameFor, usernamesFor, type GoogleAccount } from '../../server/googleUsers.ts';
-import { assertError, bearer, ME_KEYS, start, TEST_PREFIX, type TestContext } from './helpers.ts';
+import { assertError, bearer, ME_KEYS, serve, start, TEST_PREFIX, type TestContext } from './helpers.ts';
 
 const FAILED = 'Google sign-in did not work. Please try again.';
 const UNAVAILABLE = 'Google sign-in is not available right now.';
@@ -109,6 +109,15 @@ describe('POST /api/auth/google', () => {
       assertError(await signIn(credential), 400, 'VALIDATION_ERROR', "Send Google's credential.");
     }
     assertError(await t.visitor('POST', '/auth/google', { credential: account(), email: 'a@example.com' }), 400, 'VALIDATION_ERROR', 'Unknown field: email.');
+  });
+
+  test('no Client ID is set: 503', async () => {
+    const other = await serve(t.db);
+    try {
+      assertError(await other.api('POST', '/auth/google', { credential: account() }), 503, 'GOOGLE_UNAVAILABLE', UNAVAILABLE);
+    } finally {
+      await other.close();
+    }
   });
 
   test('Google cannot be reached: 503 with its own code, and the log has no credential', async (context) => {

@@ -18,13 +18,7 @@ export const GoogleSignIn: React.FC<GoogleSignInProps> = ({ text, onCredential }
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID || !parent.current) return;
-    let current = true;
-    showGoogleButton(parent.current, text, () => current).catch(() => {
-      if (current) setFailed(true);
-    });
-    return () => {
-      current = false;
-    };
+    return showGoogleButton(parent.current, text, () => setFailed(true));
   }, [text]);
 
   if (!GOOGLE_CLIENT_ID) return null;

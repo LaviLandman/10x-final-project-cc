@@ -36,14 +36,46 @@ function load(): Promise<void> {
   return loading;
 }
 
-/** Draws Google's button into `parent`. `isCurrent` tells whether the screen is still open after the wait. */
-export async function showGoogleButton(parent: HTMLElement, text: 'signin_with' | 'signup_with', isCurrent: () => boolean): Promise<void> {
-  await load();
-  if (!isCurrent()) return;
-  // Google draws its button 200 to 400 pixels wide
-  const width = Math.max(200, Math.min(400, Math.floor(parent.clientWidth)));
-  parent.replaceChildren();
-  window.google?.accounts.id.renderButton(parent, { theme: 'filled_black', size: 'large', text, width });
+/** How long the width must stay the same before the button is drawn again. */
+const REDRAW_DELAY_MS = 150;
+
+/**
+ * Keeps Google's button in `parent`, as wide as `parent` allows. Google draws it with a fixed width, so it is drawn
+ * again when that width changes (a rotated phone, a resized window). Returns the function that stops this.
+ */
+export function showGoogleButton(parent: HTMLElement, text: 'signin_with' | 'signup_with', onError: () => void): () => void {
+  let stopped = false;
+  let drawnWidth = 0;
+  let timer: number | undefined;
+
+  const draw = () => {
+    // Google draws its button 200 to 400 pixels wide
+    const width = Math.max(200, Math.min(400, Math.floor(parent.clientWidth)));
+    if (width === drawnWidth) return;
+    drawnWidth = width;
+    parent.replaceChildren();
+    window.google?.accounts.id.renderButton(parent, { theme: 'filled_black', size: 'large', text, width });
+  };
+  const observer = new ResizeObserver(() => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(draw, REDRAW_DELAY_MS);
+  });
+
+  load().then(
+    () => {
+      if (stopped) return;
+      draw();
+      observer.observe(parent);
+    },
+    () => {
+      if (!stopped) onError();
+    },
+  );
+  return () => {
+    stopped = true;
+    observer.disconnect();
+    window.clearTimeout(timer);
+  };
 }
 
 /** Who gets the credential after the person chose an account. */

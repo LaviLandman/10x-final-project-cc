@@ -116,7 +116,7 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 - **Date:** 2026-12-26.
 - **Code checked:** branch `feature/google-sign-in`, made from `main` at `090ef97`, with the changes of this branch before they were committed.
 - **Tools:** Node 24.15.0, `agent-browser` 0.45.1, headless.
-- **Not checked yet:** a sign-in with a real Google account (AC3-3 and AC3-4 by hand). It needs the user's Client ID.
+- **Not checked yet:** a sign-in with a real Google account (AC3-3 and AC3-4 by hand), and the height of Google's real button on a phone (44px is the goal; Google sets it). Both need the user's Client ID.
 
 ### Packages
 
@@ -132,8 +132,15 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
 | Type check, build | PASS | No errors; `66 modules transformed`. |
-| API tests | PASS | `tests 147`, `pass 147`, `fail 0`. |
+| API tests | PASS | `tests 149`, `pass 149`, `fail 0`. |
 | The check of the ID token | PASS | `tests/api/google-check.test.ts`, with Google's library and a test key: a valid token gives the account; 12 bad ones are refused (another app, no audience, another issuer, expired, no expiry, another key, an unknown key id, a changed payload, unsigned, signed with the public key as a password, and two that are no token). |
 | Google's real public keys | PASS | On a running server with a made-up Client ID, a made-up credential answers `401 GOOGLE_SIGN_IN_FAILED` after the keys were loaded. With an empty Client ID: `503 GOOGLE_UNAVAILABLE`. The server log shows no credential. |
 | The endpoint (part of AC3-3 and AC3-4) | PASS | API tests with a stand-in: several sign-ins, also at the same moment, create one user; an email that belongs to a password account answers `409` and changes nothing. |
-| The button | PASS | With a stand-in for Google's script: success, `409`, `500`, `503` and a blocked script show the right screen or message, and what was typed stays. At 320px nothing scrolls sideways. |
+| The button | PASS | With a stand-in for Google's script: success, `409`, `500`, `503` and a blocked script show the right screen or message, and what was typed stays. |
+| Widths | PASS | With a stand-in that keeps its fixed width: opened at 320, 667 and 768px, then changed from 667 to 375, 768 to 320 and 320 to 1280px. Nothing scrolls sideways, also not during the change, and the button is drawn again to fit the form. |
+
+### Found and fixed in code review 1
+
+- The button kept its first width, so the screen scrolled sideways after a phone was rotated or a window made narrower.
+- The time limit did not cover a second download of Google's keys. One check now loads them at most once.
+- A test for a server without a Client ID was missing.
