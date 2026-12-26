@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import type { FollowState, LikeState } from '../types';
 import { api } from '../api/endpoints';
-import { useViewer } from '../context/AppContext';
+import { useApp, useViewer } from '../context/AppContext';
 import { useLoad } from '../hooks/useLoad';
 import { usePostPages } from '../hooks/usePostPages';
 import { Link } from '../router/Link';
@@ -22,6 +22,7 @@ interface ProfilePageProps {
 export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
   const { navigate } = useRouter();
   const viewer = useViewer();
+  const { signOut } = useApp();
   // Usernames are matched without regard to letter case (section 4.3), so one key per profile.
   const key = username.toLowerCase();
   const profile = useLoad(`user:${key}`, () => api.getUser(username));
@@ -117,9 +118,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ username }) => {
         {shownUser.bio && <p className="profile-bio">{shownUser.bio}</p>}
 
         {isOwnProfile ? (
-          <Link to="/settings" className="btn btn-secondary profile-settings-link">
-            Settings
-          </Link>
+          <div className="profile-own-actions">
+            <Link to="/settings" className="btn btn-secondary">
+              Settings
+            </Link>
+            <button type="button" onClick={signOut} className="btn btn-secondary">
+              Sign out
+            </button>
+          </div>
         ) : (
           <FollowButton key={shownUser.id} user={shownUser} isFollowed={isFollowedByCurrentUser} onChange={handleFollowChange} />
         )}

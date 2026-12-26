@@ -95,8 +95,10 @@
   word-break: break-word;
 }
 
-.profile-settings-link {
-  align-self: flex-start;
+.profile-own-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 /* Follow (profile and suggestions) */
