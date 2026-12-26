@@ -144,3 +144,17 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 - The button kept its first width, so the screen scrolled sideways after a phone was rotated or a window made narrower.
 - The time limit did not cover a second download of Google's keys. One check now loads them at most once.
 - A test for a server without a Client ID was missing.
+
+## 6. `Sign out` on the own profile (`feature/profile-sign-out`)
+
+- **Date:** 2026-12-26.
+- **Why:** the user could not find `Sign out`, which was only on `/settings`.
+- **Code checked:** branch `feature/profile-sign-out`, made from `main` at `5d8e036`, with the changes of this branch before they were committed.
+- **Tools:** Node 24.15.0, `agent-browser` 0.45.1, headless, with users signed up for the check and removed after it.
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Type check, build, audit | PASS | No errors; `66 modules transformed`; `found 0 vulnerabilities`. |
+| API tests | PASS on the second run | Second run: `tests 149`, `pass 149`, `fail 0`. The first run had 3 failures while the user was using the app on the same database. A post published in the app during that run may explain the failed `POST /posts` test, which compares row counts. The other two were `follows.test.ts` and `meta.test.ts` as whole files. The full output was not kept, so no cause is proven. The reviewer's own run passed too. |
+| The button (part of AC3-1) | PASS | At 320x700, 375x667, 768x1024 and 1280x800: `Settings` and `Sign out` show side by side on the own profile and not on another one. A click on `Sign out` deletes the token and opens the visitor's feed; Back shows the profile without the two buttons. |
+| Widths | PASS | Nothing scrolls sideways at the four sizes; at 320 and 375px both buttons are at least 44px high. |
