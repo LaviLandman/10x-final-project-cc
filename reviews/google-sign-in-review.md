@@ -117,3 +117,88 @@ The rest of the changed spec and checks text matches what I could verify: 147 te
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: feature/google-sign-in
+
+- **Reviewed commit:** 8d1e9e9
+- **Date:** 2026-12-26
+- **Review type:** Full
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS (with stand-ins for Google's button; the real button's height is still to be measured)
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 54 passed, 0 failed` at each of 1280x800, 768x1024, 375x667 and 320x700)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS (from Review 1; those screens did not change)
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Evidence
+
+**Findings of Review 1**
+
+| Finding | Status | Evidence |
+| :--- | :--- | :--- |
+| 1. Sideways scroll after narrowing (Blocking) | Fixed | See "Widths" below. |
+| 2. Second key download without a time limit | Fixed | My probe with an answer without `max-age` now shows `downloads 1` in every case. Before it was 2, and one case kept waiting. |
+| 3. No test for a server without a Client ID | Fixed | The new test in `tests/api/google.test.ts` expects `503 GOOGLE_UNAVAILABLE`, and it passes. |
+| 4. Height of Google's real button | Open, stated openly | `specs/stage-3-checks.md` section 5 lists it under "Not checked yet". It needs the user's Client ID. |
+
+**Build, tests and packages**
+- `npm run typecheck` exit 0. `npm run build` exit 0, `66 modules transformed`.
+- `npm run test:api`, run whole, exit 0: `tests 149, pass 149, fail 0`.
+- `npm audit`: `found 0 vulnerabilities`. `package.json`, the lockfile and `prisma/` are unchanged since Review 1, so its package and license results still apply.
+
+**Token check**
+- `verifySignedJwtWithCertsAsync` is the library function that `verifyIdToken` itself calls, so the signature, `iat`, `exp`, issuer and audience checks are the same.
+- The issuer list now holds only Google's two issuers. The library's own list had one more entry, so this is slightly stricter.
+- **The tests notice a missing check.** In a private copy I made 5 changes, one at a time: no issuers, no audience, back to `verifyIdToken`, `email_verified` accepted when truthy, and no time limit. Each made `google-check.test.ts` fail (4 pass, 1 fail). The unchanged file passes 5 of 5.
+- The restarted server on 3004 answers a made-up credential with `401 GOOGLE_SIGN_IN_FAILED`.
+
+**Widths (my own fixed-width stand-in with an inner frame)**
+- **Opened at 320, 375, 768 and 1280, both screens:** the sideways check returns `"none"`. The button is drawn once, also under React StrictMode.
+- **667 to 375, 768 to 320, 1280 to 375, and 320 to 1280:** `"none"`, and 0 pixels of overflow in every sampled animation frame during the change. The button is redrawn once at the right width.
+- **Nine quick size changes in a row:** one button at the end, with the right width and no overflow.
+- **The author's script `c-gwidth.sh`:** all checks pass for 667 to 375, 768 to 320 and 320 to 1280. My first run of it failed because I passed the arguments wrongly; the correct run passed.
+
+**Leaving and switching**
+- **Switching to sign-up inside the redraw delay:** only the sign-up button is drawn. No late sign-in button appears.
+- **Leaving for the feed inside the delay:** nothing is drawn. Going back draws one button.
+- **Switching while the script still loads:** only the sign-up button is drawn, and `initialize` runs once.
+- **Repeated from Review 1, same good results:** the triple click (one request), five bad or looping `next` values, late answers, an account chosen after leaving, a late script and a blocked script.
+
+**Security and console**
+- Only `.env.example` is tracked, and `.env` has no history. `JWT_SECRET=` shows no value. There is no raw SQL. The one new `postgresql://` line is text in the saved review.
+- 0 errors and 0 warnings in the navigation test and in my runs. I ignored the Vite connection lines and the React DevTools banner.
+
+**Spec and checks text**
+- True as far as I can check: 149 tests, 66 modules, the width changes listed, one key load per check, and the redraw rule in `specs/stage-3.md` section 4.7.
+- The added text has no em dash and no non-ASCII characters.
+
+**Limits**
+- I did not load Google's real script or try a real sign-in.
+- I did not repeat the sign-up with a `review_` user. That code has not changed since Review 1.
+- The working copy is unchanged and my browser sessions are closed. The servers on 3000, 3001, 3004 and 3016 are still running.
+
+### Findings & Feedback
+
+1. **Minor: the left and right edges of a focus ring on Google's button may be cut off.** `src/styles/Auth.css` (`.google-button`, `overflow-x: clip`).
+   - **Failure:** on phones and on desktop the button is exactly as wide as its container, so anything drawn outside its sides is clipped. With a stand-in whose ring sits just outside the button, only the top and bottom lines showed at 375px.
+   - **What is not proven:** I do not know whether Google's real button draws its ring outside or inside its edges.
+   - **Fix:** in the hand check, reach the button with the Tab key and look at its sides. If they are cut, give the container some room, for example 12px of side padding with an equal negative margin, and subtract the padding from `clientWidth` in `draw()`. `overflow-clip-margin` did not help in my test.
+
+2. **Minor: a redraw during an open Google sign-in is untested.** `src/api/googleScript.ts` (`draw`).
+   - Rotating the phone while Google's account window is open replaces the button that opened it. I cannot tell with a stand-in whether Google still delivers the credential.
+   - **Fix:** try it once in the hand check. If the credential is lost, the person has to click again.
+
+Neither finding blocks the merge. Both fit into the hand check that is already planned.
+
+### Verdict
+
+APPROVED
