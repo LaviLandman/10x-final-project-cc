@@ -54,7 +54,8 @@ export function showGoogleButton(parent: HTMLElement, text: 'signin_with' | 'sig
     if (width === drawnWidth) return;
     drawnWidth = width;
     parent.replaceChildren();
-    window.google?.accounts.id.renderButton(parent, { theme: 'filled_black', size: 'large', text, width });
+    // English like the rest of the app; without a locale, Google chooses the language
+    window.google?.accounts.id.renderButton(parent, { theme: 'filled_black', size: 'large', text, width, locale: 'en' });
   };
   const observer = new ResizeObserver(() => {
     window.clearTimeout(timer);
