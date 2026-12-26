@@ -3,7 +3,9 @@
 
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
 
-const SCRIPT = 'https://accounts.google.com/gsi/client';
+// English like the rest of the app; without a language, Google chooses one. `hl` sets the name that a screen reader
+// reads for the button's frame, and `locale` (below) sets the button's own text.
+const SCRIPT = 'https://accounts.google.com/gsi/client?hl=en';
 
 let loading: Promise<void> | null = null;
 let onCredential: (credential: string) => void = () => undefined;
@@ -54,7 +56,7 @@ export function showGoogleButton(parent: HTMLElement, text: 'signin_with' | 'sig
     if (width === drawnWidth) return;
     drawnWidth = width;
     parent.replaceChildren();
-    window.google?.accounts.id.renderButton(parent, { theme: 'filled_black', size: 'large', text, width });
+    window.google?.accounts.id.renderButton(parent, { theme: 'filled_black', size: 'large', text, width, locale: 'en' });
   };
   const observer = new ResizeObserver(() => {
     window.clearTimeout(timer);

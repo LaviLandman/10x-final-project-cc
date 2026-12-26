@@ -116,7 +116,7 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 - **Date:** 2026-12-26.
 - **Code checked:** branch `feature/google-sign-in`, made from `main` at `090ef97`, with the changes of this branch before they were committed.
 - **Tools:** Node 24.15.0, `agent-browser` 0.45.1, headless.
-- **Not checked yet:** a sign-in with a real Google account (AC3-3 and AC3-4 by hand), and the height of Google's real button on a phone (44px is the goal; Google sets it). Both need the user's Client ID.
+- **Not checked with a real account:** an email that already belongs to a password account (AC3-4, covered by the API tests), and changing the window's width while Google's own window is open.
 
 ### Packages
 
@@ -138,6 +138,9 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | The endpoint (part of AC3-3 and AC3-4) | PASS | API tests with a stand-in: several sign-ins, also at the same moment, create one user; an email that belongs to a password account answers `409` and changes nothing. |
 | The button | PASS | With a stand-in for Google's script: success, `409`, `500`, `503` and a blocked script show the right screen or message, and what was typed stays. |
 | Widths | PASS | With a stand-in that keeps its fixed width: opened at 320, 667 and 768px, then changed from 667 to 375, 768 to 320 and 320 to 1280px. Nothing scrolls sideways, also not during the change, and the button is drawn again to fit the form. |
+| By hand with a real Google account (AC3-3) | PASS | On 2026-12-26 the user signed in, signed out and signed in again, and got the same profile. Afterwards the database held one user with a `googleSub`. With the Tab key, the outline around the button is complete. |
+| Google's real button | PASS | At 320, 375, 667 and 1280px, and after 667 to 375px: it fits the form, nothing scrolls sideways, and the console is clean. The visible button is about 40px high, which Google sets. |
+| English button (`fix/google-button-english`) | PASS | In the same browser, Google first chose Hebrew. With `hl=en` in the script's address and `locale: 'en'`, at 320, 375, 667 and 1280px, the sign-in screen says `Sign in with Google` and the sign-up screen `Sign up with Google`, and the title of Google's frame is English too. Type check and build without errors; `tests 149`, `pass 149`, `fail 0`. |
 
 ### Found and fixed in code review 1
 
