@@ -76,3 +76,64 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: fix/google-button-english
+
+- **Reviewed commit:** a00fd23
+- **Date:** 2026-12-26
+- **Review type:** Full
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 54 passed, 0 failed` at each of the three sizes)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Findings of Review 1
+
+| Finding | Status | Evidence |
+| :--- | :--- | :--- |
+| 1. The frame's title was still Hebrew (Blocking) | Fixed | The script loads from `/gsi/client?hl=en`, and `locale: 'en'` stays. The title is now `Sign in with Google Button` on both screens at every width I measured. The new comment matches what I found in Review 1: `hl` sets the frame's title, `locale` sets the button's text. |
+| 2. "the one exception" was not exact (Minor) | Fixed | `specs/stage-3.md:205` now says "an exception to the 44-pixel rule for phones". |
+| 3. The check row named only the sign-in screen (Minor) | Fixed | The row names both screens, the frame's title and the widths 320, 375, 667 and 1280px. My measurements agree with it. |
+
+### Evidence
+
+- **Scope:** two commits on `main` at `9dab05d`. Changed: `src/api/googleScript.ts`, `specs/stage-3.md` and `specs/stage-3-checks.md`. Added: `reviews/google-button-english-review.md`. No instruction file changed, so no rule change check was needed.
+- **Type check and build:** both exit 0; the build says `66 modules transformed`.
+- **Dependencies:** `package.json` and the lockfile are unchanged, so the package check from Review 1 still holds. `npm audit`: `found 0 vulnerabilities`.
+- **API tests:** one run, passed: `tests 149`, `pass 149`, `fail 0`, exit 0. No file in `server/` or `prisma/` changed, so I did not audit the endpoints, permissions, token or passwords again.
+- **Security:**
+  - Only `.env.example` is tracked, with 0 non-empty values. `.env` is ignored and has no history. `JWT_SECRET=` shows no value.
+  - Every current `postgresql://` match with a user part is a placeholder in an earlier review. The branch adds one mention, in the saved review text, without a password.
+  - There is no unsafe raw SQL and no `dangerouslySetInnerHTML`.
+- **Google's real button (port 4173):**
+  - At 320, 375, 667, 768 and 1280px the button's name starts with `Sign in with Google` on `/auth/login` and `Sign up with Google` on `/auth/register`. No Hebrew is left in the frame's title or the button's name.
+  - The sideways check gives `none` in all 10 cases. It also gives `none` right after narrowing 1280 to 375, 768 to 320 and 667 to 375px, and after the redraw, when the button fits the form again.
+- **Script loading:** after moving from sign-in to sign-up, the page still has exactly one Google script. With the script blocked, `Google sign-in is not available right now.` shows. My first blocking pattern did not match the new address, so I repeated this with two patterns that did (`net::ERR_FAILED`).
+- **Router:** the navigation test covers 12 direct links with refresh, clicks, Back and Forward, and the sideways check at three sizes.
+- **Touch targets at 375px:** on `/`, `/posts/p1` and two profiles, only the known one-line post link is lower than 44px. It is older than this branch.
+- **Edge cases:** the long name and `No posts yet` render correctly. I did not separately check the initials badge or the empty tag filter; the branch does not touch them.
+- **Console:** 0 errors and 0 warnings. I ignored only the Vite connection lines and the React DevTools banner.
+- **Saved report:** I read the saved Review 1 against the report I sent and saw no difference.
+- **Not verified by me:** the sign-in with a real Google account, the one user with a `googleSub`, and the complete focus outline. These rest on the user's and the author's reports. I skipped a signed-in browser check, because nothing signed-in changed.
+- **Cleanup:** my browser sessions are closed. The servers on 3005 and 4173 still run. `git status --short` is empty.
+
+### Findings & Feedback
+
+1. **Minor: the technology table still shows the script's address without the language.** `specs/stage-3.md:59`.
+   - **Failure:** the table names `https://accounts.google.com/gsi/client`, while the app now loads it with `?hl=en`. It is the same script, so this is not wrong, only less exact.
+   - **Fix (optional):** add `?hl=en` there, for example on `chore/stage-3-checks`.
+
+### Verdict
+
+APPROVED
