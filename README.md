@@ -92,6 +92,11 @@ npm run dev:server   # the API server on http://127.0.0.1:3001 (restarts on code
 npm run dev          # the app on http://localhost:3000 (/api goes to the API server)
 ```
 
+What runs on each port:
+
+- **Port 3000: Node.js running Vite.** It turns the React and TypeScript code into something the browser can read, and refreshes the page when the code changes. It also passes every `/api` request on to port 3001.
+- **Port 3001: Node.js running our own server** (built with Express). It checks sign-ins and permissions, and reads and writes the database.
+
 The API server does not start without a `JWT_SECRET` of at least 32 characters. On a system without a ready-made `argon2` binary, such as an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
 
 Never commit `.env`: it holds the database password and the key that signs the sign-ins, and the repository is public.
