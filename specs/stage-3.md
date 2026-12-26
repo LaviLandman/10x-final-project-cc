@@ -56,7 +56,7 @@ A person signs up and signs in with an email and password or with a Google accou
 | Password hash | `argon2` (Argon2id) | The course's recommendation. It creates the salt itself and stores it, with the settings, in the hash text. |
 | Token | `jose` | The course's recommendation; signs and checks the JWT. |
 | Google sign-in | `google-auth-library` | The course's recommendation; checks Google's ID token on the server. |
-| Google button | Google's own script, `https://accounts.google.com/gsi/client` | Google requires its script for the button. It is the only outside script in the app and loads only on the sign-in and sign-up screens. |
+| Google button | Google's own script, `https://accounts.google.com/gsi/client?hl=en` | Google requires its script for the button. It is the only outside script in the app and loads only on the sign-in and sign-up screens. |
 
 The three packages are runtime `dependencies` of the server, and the frontend never imports them. The branch that installs a package vets it first (as in `stage-2.md` section 4.1) and records its exact version here:
 - `argon2` 0.45.3 (MIT) and `jose` 6.3.1 (MIT): added by `feature/auth-api`. `argon2` brings a ready-made binary for macOS on Apple silicon, Linux, Windows on x64 and FreeBSD; on other systems, for example an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
@@ -309,7 +309,7 @@ The results go in `specs/stage-3-checks.md`.
 | AC3-13 to 15 | API tests; in the app: edit the profile, follow, open `Following`, unfollow. | As in the criteria. |
 | AC3-16 | Read the counts, run `npm run test:api`, read them again. | All pass; equal counts. |
 | AC3-17 | Run the two commands. | No lines; only empty values or text about the command. |
-| AC3-18 | The navigation test at its three sizes and at 320x700, as a visitor and signed in; use every screen with the console open. | All pass; 0 errors, 0 warnings. |
+| AC3-18 | The navigation test at its three sizes and at 320x700, as a visitor and signed in (`SIGNED_IN=1`); use every screen with the console open. | All pass; 0 errors, 0 warnings. |
 | AC3-19 | Clone into a new folder and follow `CLAUDE.md`. | The app opens and a sign-in works. |
 | AC3-20 | `git log --oneline --graph`, `reviews/`, `git ls-remote origin main`. | One merge and one approved report per branch; the remote matches. |
 
@@ -325,4 +325,5 @@ In this order, except that 6 was built before 5; each follows the workflow in `C
 4. `feature/permissions`: the fixed user is removed; `401` and `403` on every write; the visitor's screens, and no `/api/me` without a token; a test for every row of section 4.6.
 5. `feature/google-sign-in`: `google-auth-library`, the endpoint and the button.
 6. `feature/profile-follow-feed`: the `Follow` migration, profile editing on `/settings`, following and the personal feed.
-7. `chore/stage-3-checks`: the full checklist, recorded in `specs/stage-3-checks.md`, and the README.
+7. `feature/profile-sign-out` and `fix/google-button-english`: `Sign out` on the own profile, and Google's button in English. Both came from the user's own check of the app.
+8. `chore/stage-3-checks`: the full checklist, recorded in `specs/stage-3-checks.md`, and the README.

@@ -2,11 +2,12 @@
 
 DevPulse is a focused social network for AI practitioners, software engineers, and indie builders. Members share project milestones, benchmark findings, and architecture discussions, and react through likes and comments.
 
-This repository is the 10x course final project. **Stage 2: Backend and Database** is complete, with small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). **Stage 3: Authentication and Permissions** is in progress ([`specs/stage-3.md`](specs/stage-3.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). You can sign up, sign in and sign out. Without a sign-in you can read everything and change nothing.
+This repository is the 10x course final project. **Stage 3: Authentication and Permissions** is complete ([`specs/stage-3.md`](specs/stage-3.md)). It builds on Stage 2 (backend and database) and the small UI changes after it ([`specs/ui-polish.md`](specs/ui-polish.md)). The three screens from Stage 1 (Feed, Post, Profile) read from and write to a Node.js REST API, which keeps the data in PostgreSQL (Neon). You can sign up and sign in with an email and password or with Google, edit your profile, follow other members and read a feed of the people you follow. Without a sign-in you can read everything and change nothing.
 
 ## Highlights
 
 - **REST API** on Express 5, run by Node 24 directly from TypeScript (built-in type stripping, no build step for the server). Every input is checked on the server, and every error has a fixed code and message (`specs/stage-2.md` sections 4.3 and 4.4).
+- **Accounts and permissions:** passwords are stored only as Argon2id hashes, and a signed token (JWT, valid for 1 hour) tells the server who is asking. The server decides who may change what (`specs/stage-3.md` sections 4.5 and 4.6).
 - **PostgreSQL through Prisma 7**: the data model, SQL migrations and a seed of 9 users, 20 posts, 43 comments and 66 likes. Like and comment counts are counted from the rows.
 - **React + TypeScript + Vite** frontend, with no third-party UI, CSS, or router libraries. All server requests go through `src/api/`, with loading placeholders, a `Try again` on every failed request, and optimistic likes.
 - **Custom client-side router** on the browser History API: a separate URL per screen, working Back/Forward, and deep-link refresh.
@@ -26,8 +27,8 @@ This repository is the 10x course final project. **Stage 2: Backend and Database
 │   ├── stage-1-checks.md         # Stage 1 checklist results
 │   ├── stage-2.md                # Data model, API contract, acceptance criteria
 │   ├── stage-2-checks.md         # Stage 2 checklist results
-│   ├── stage-3.md                # Accounts, permissions, Follow (in progress)
-│   ├── stage-3-checks.md         # Stage 3 checklist results (in progress)
+│   ├── stage-3.md                # Accounts, permissions, Follow, personal feed
+│   ├── stage-3-checks.md         # Stage 3 checklist results
 │   ├── ui-polish.md              # Screen changes after Stage 2
 │   └── ui-polish-checks.md       # Their checklist results
 ├── server/                       # The API server (Express)
@@ -36,6 +37,8 @@ This repository is the 10x course final project. **Stage 2: Backend and Database
 │   ├── currentUser.ts            # The token check on every request
 │   ├── tokens.ts                 # Makes and checks the sign-in token (JWT)
 │   ├── passwords.ts              # Password hashes (Argon2id)
+│   ├── google.ts                 # Checks Google's sign-in token
+│   ├── googleUsers.ts            # Finds or creates the user of a Google account
 │   ├── routes/                   # The endpoints
 │   ├── validate.ts               # The input checks
 │   └── errors.ts                 # The error answers
@@ -81,6 +84,7 @@ test -f .env || cp .env.example .env    # then write into .env:
                                         # DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED (direct) from Neon,
                                         # JWT_SECRET (.env.example has the command that prints one), and,
                                         # optionally, SEED_USER_PASSWORD (lets you sign in as the seeded users)
+                                        # and VITE_GOOGLE_CLIENT_ID (shows the Google button; see below)
 npm run db:migrate                      # create the tables
 npm run db:seed                         # load the seed data (safe to run again)
 ```
@@ -98,6 +102,10 @@ What runs on each port:
 - **Port 3001: Node.js running our own server** (built with Express). It checks sign-ins and permissions, and reads and writes the database.
 
 The API server does not start without a `JWT_SECRET` of at least 32 characters. On a system without a ready-made `argon2` binary, such as an Intel Mac, `npm ci` compiles it and needs a C++ compiler and Python.
+
+With a `SEED_USER_PASSWORD` you sign in as a seeded user with `<username>@example.com`, for example `alex_ai@example.com`. Without one, sign up in the app.
+
+The Google button needs a Client ID of the type "Web application" from the [Google Cloud Console](https://console.cloud.google.com/), with the JavaScript origins `http://localhost`, `http://localhost:3000` and `http://localhost:4173`. Without a Client ID there is no Google button, and everything else works.
 
 Never commit `.env`: it holds the database password and the key that signs the sign-ins, and the repository is public.
 
@@ -125,5 +133,6 @@ Then run the test:
 ```bash
 tests/navigation-headed.sh            # desktop 1280x800, tablet 768x1024, phone 375x667
 HEADED=0 tests/navigation-headed.sh   # same test without a window
+SIGNED_IN=1 tests/navigation-headed.sh   # as a signed-in user: signs up a review_... user and deletes it at the end
 BASE_URL=http://localhost:4173 tests/navigation-headed.sh   # against the production build (npm run preview)
 ```
