@@ -148,6 +148,8 @@ Unique key: (`userId`, `postId`), so a user likes a post at most once, enforced 
 
 ### 4.3 API contract
 
+**Extended in Stage 3:** every write and `GET /api/me` need a sign-in, `GET /api/me` also returns the email, the profile has more fields, and there are new addresses ([`stage-3.md`](stage-3.md) sections 4.4 to 4.6). The table below describes Stage 2.
+
 All addresses start with `/api`. Requests and responses are JSON (`Content-Type: application/json`). Times are ISO 8601 strings in UTC.
 
 **Shapes used in responses**
@@ -208,7 +210,7 @@ The server checks every input, whatever the frontend already checked. The fronte
 | `cursor` | A value returned as `nextCursor`. | `400 VALIDATION_ERROR`, "cursor is not valid." |
 | `tag` (query) | Same rule as one post tag. | `400 VALIDATION_ERROR`, "tag is not valid." |
 | `:id`, `:username` | An id is 1 to 64 letters, digits or `-`; a username follows the `User.username` rule. Anything else is treated as not found, including an address part that cannot be decoded (such as `%ZZ`): it answers the message of what the address names (a comment under `/api/comments/`, a post under `/api/posts/:id`, also in its `/comments` and `/like` addresses, a user under `/api/users/`). | `404 NOT_FOUND`, "Post not found." / "Comment not found." / "User not found." |
-| Change to someone else's post or comment | Only the author may edit or delete. | `403 FORBIDDEN`, "You can only change your own posts and comments." |
+| Change to someone else's post or comment | Only the author may edit or delete. Since Stage 3 the author of a post may also delete the comments on it, and a refused comment delete has its own message ([`stage-3.md`](stage-3.md) section 4.6). | `403 FORBIDDEN`, "You can only change your own posts and comments." |
 
 Lengths are counted as the browser's `maxlength` counts them (UTF-16 code units), so a character outside the basic range, such as most emoji, counts as 2.
 
@@ -257,7 +259,7 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 | :--- | :--- | :--- |
 | `DATABASE_URL` | Yes | Neon's pooled connection string (its address contains `-pooler`), with its password. Used by the server, the seed and the API tests. Never printed, logged or committed. |
 | `DATABASE_URL_UNPOOLED` | Yes | Neon's direct connection string ("Connection pooling" off in Neon's Connect dialog), with its password. Used only by the Prisma migration commands, because Prisma Migrate needs a direct connection. Never printed, logged or committed. |
-| `PORT` | No (default `3001`) | The server's port. The server listens on `127.0.0.1` only. |
+| `PORT` | No (default `3001`) | The server's port. The server listens on `127.0.0.1` only. `vite.config.ts` always forwards `/api` to port 3001, so with another value here the app does not reach the server unless that file changes too. |
 
 **Commands.** These are the planned names. Each is added, and documented in `CLAUDE.md`, by the branch that builds it.
 

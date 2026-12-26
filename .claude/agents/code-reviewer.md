@@ -48,7 +48,7 @@ You are an independent code reviewer. You audit one feature or fix branch before
    - If the branch has `npm run dev:server`, start the API server first, the same way: `npm run dev:server > "${TMPDIR:-/tmp}/devpulse-review-api.log" 2>&1 & echo $! > "${TMPDIR:-/tmp}/devpulse-review-api.pid"`, then wait until `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/health` returns `200`.
    - Start the dev server in the background, so React warnings are visible:
      `npx vite --port 3000 --strictPort > "${TMPDIR:-/tmp}/devpulse-review-vite.log" 2>&1 & echo $! > "${TMPDIR:-/tmp}/devpulse-review-vite.pid"`, then wait until `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/` returns `200`.
-   - `agent-browser --session code-review open http://localhost:3000/`, then `agent-browser --session code-review eval "localStorage.clear()"` and `reload`, so you start from the mock data.
+   - `agent-browser --session code-review open http://localhost:3000/`, then `agent-browser --session code-review eval "sessionStorage.clear()"` and `reload`, so you start as a visitor (the sign-in token is in `sessionStorage`).
    - For each route on this branch (`/`, `/posts/p1`, `/posts/p3`, `/profile/alex_ai`, `/profile/elena_dev`, `/profile/b_montgomery_wellington`, `/profile/sara_codes`, as available):
      - Desktop: `set viewport 1280 800`. Tablet: `set viewport 768 1024`. Phone: `set viewport 375 667`.
      - At each width, nothing may scroll sideways, neither the page nor anything inside it. Run this command; it must print `"none"` (with the quotes, because `eval` prints JSON):
