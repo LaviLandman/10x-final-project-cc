@@ -19,11 +19,12 @@ export function usePostPages(key: string, loadPage: (cursor: string | null) => P
   const first = useLoad<PostListData>(key, () => loadPage(null));
   const { state, update } = first;
   const [more, setMore] = useState<{ key: string; status: MoreStatus }>({ key, status: 'idle' });
-  const currentKey = useRef(key);
+  // The number of the newest Load more request. A late answer or failure of an older one is ignored.
+  const newest = useRef(0);
 
   useEffect(() => {
-    currentKey.current = key;
-    // Coming back to a list starts again: a request from the last visit must not keep the button on Loading...
+    // Another list, or coming back to one, starts again: no request sent before counts any more.
+    newest.current += 1;
     setMore({ key, status: 'idle' });
   }, [key]);
 
@@ -31,12 +32,12 @@ export function usePostPages(key: string, loadPage: (cursor: string | null) => P
 
   const loadMore = async () => {
     if (state.status !== 'ready' || !state.data.nextCursor || moreStatus === 'loading') return;
-    const listKey = key;
     const cursor = state.data.nextCursor;
-    setMore({ key: listKey, status: 'loading' });
+    const request = ++newest.current;
+    setMore({ key, status: 'loading' });
     try {
       const page = await loadPage(cursor);
-      if (currentKey.current !== listKey) return;
+      if (newest.current !== request) return;
       update((data) => {
         // Only the page that comes next is added: the list may have been loaded again since the request.
         if (data.nextCursor !== cursor) return data;
@@ -44,9 +45,9 @@ export function usePostPages(key: string, loadPage: (cursor: string | null) => P
         const known = new Set(data.posts.map((p) => p.id));
         return { ...data, posts: [...data.posts, ...page.posts.filter((p) => !known.has(p.id))], nextCursor: page.nextCursor };
       });
-      setMore({ key: listKey, status: 'idle' });
+      setMore({ key, status: 'idle' });
     } catch {
-      if (currentKey.current === listKey) setMore({ key: listKey, status: 'error' });
+      if (newest.current === request) setMore({ key, status: 'error' });
     }
   };
 

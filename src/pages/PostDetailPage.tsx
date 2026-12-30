@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api/endpoints';
 import { asApiError } from '../api/client';
 import { useViewer } from '../context/AppContext';
@@ -29,6 +29,14 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
   const [mode, setMode] = useState<Mode>('view');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const onScreen = useRef(false);
+
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
 
   if (state.status === 'loading') {
     return (
@@ -85,7 +93,8 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
       // 404: the post is gone already, which is what the user asked for.
     }
     // The feed replaces this screen in the history, so Back does not return to the deleted post.
-    navigate('/', true);
+    // A user who went elsewhere before the answer came stays there.
+    if (onScreen.current) navigate('/', true);
   };
 
   return (
