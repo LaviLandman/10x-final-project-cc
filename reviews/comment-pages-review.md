@@ -109,3 +109,116 @@ Reports from the `code-reviewer` subagent (`.claude/agents/code-reviewer.md`), s
 ### Verdict
 
 CHANGES REQUESTED
+
+---
+
+## Review 2
+
+### Review Summary: feature/comment-pages
+
+- **Reviewed commit:** 9fd136b
+- **Date:** 2026-12-30
+- **Review type:** Full
+- **TypeScript:** PASS
+- **Production Build:** PASS
+- **Dependency Rules & `npm audit`:** PASS
+- **API Tests (`npm run test:api`) & Contract:** PASS
+- **Security & Secrets Scan:** PASS
+- **Responsive Layout (desktop, 768px and 375px):** PASS
+- **Navigation Test (`tests/navigation-headed.sh`):** PASS (`RESULT: 54 passed, 0 failed` at each of the three sizes)
+- **Router & Deep Links:** PASS
+- **Edge Cases Tested:** PASS (one Minor finding in the feed)
+- **Console Hygiene:** PASS
+- **Text Accuracy (text-only review):** N/A (full review)
+
+### Findings of review 1
+
+| Review 1 finding | Status | How I checked it |
+| :--- | :--- | :--- |
+| 1. Blocking: stuck button and duplicates on the post screen | **Resolved** | Repeated both scenarios with the answers held back; results below |
+| 2. Minor: stuck button in the feed | **Resolved** | Tag, personal feed and profile list, each with late answers and failures. A smaller problem remains (finding 1 below) |
+| 3. Minor: no paging test with server-given times | **Resolved** | The new test sends 3 comments through `POST`, walks them with `limit=1`, and passed. By reading: a cursor that repeats a comment would fail its "came twice" check |
+
+### Evidence
+
+**Scope**
+- 17 files changed, 497 insertions and 101 deletions. No instruction file, package file, migration or navigation test changed.
+
+**Type check, build, dependencies**
+- `npm run typecheck`: exit 0.
+- `npm run build`: exit 0, `68 modules transformed`.
+- `npm audit`: `found 0 vulnerabilities`.
+- All packages are on the allowed list at exact versions. The reasons for both overrides are in `specs/stage-2.md:79-80`.
+- `src/` imports only relative paths, `react` and `react-dom/client`.
+
+**API tests and contract**
+- `npm run test:api`, run whole, once, before any database write of mine: `tests 156`, `pass 156`, `fail 0`, exit 0. All 7 paging tests are in it, as `specs/stage-2-checks.md` says.
+- `server/pages.ts` and `server/routes/comments.ts` match `specs/stage-2.md` sections 4.3, 4.4 and 4.6. With `curl`, an unknown post with `limit=0` answered "Post not found.", and a repeated `limit` answered `VALIDATION_ERROR`.
+- Reading comments stays public. No permission, token or password code changed.
+
+**Security and secrets**
+- Only `.env.example` is tracked, with empty values. `.env` is ignored and has no history. `JWT_SECRET=` shows no value.
+- In the history, every `postgresql://` string with a user part is a short placeholder, either with no host or on the local address.
+- There is no raw SQL and no `dangerouslySetInnerHTML`. The API server listens on `127.0.0.1:3001` only.
+
+**Review 1, finding 1** (temporary `review_` user, two posts with 25 comments each)
+
+| Check | Result |
+| :--- | :--- |
+| Stuck button, with real links and `history.go`: `Load more` on A, jump to C, answer arrives, jump back | C unchanged. A has a working button, then shows 20 and 25 comments |
+| Duplicates: `Load more` on A, `Load more` on C, back to A, `Load more`, then the old answer arrives | 20 cards, all different, `(25)`. Then 25 and no button |
+| The old request fails while C is shown | No error on C or on A |
+
+**Nothing lost in the simplification**
+
+| Check | Result |
+| :--- | :--- |
+| Edit mode and the delete question | Neither carries over to the other post, nor back again. Save and Cancel work |
+| Sent comment | Shows at once as the 11th, `(26)`. Later pages go above it, and it shows once |
+| Loaded comment deleted while a page is loading | It does not come back; `(25)`, order correct |
+| Sent comment deleted | `(24)`, 24 shown |
+| All 10 shown comments deleted, 2 left | `(2)`, no empty state; the button loads the last 2 |
+| Post deleted, then `Load more` | "Post Not Found" |
+| Own post deleted in the app | The feed opens |
+| Request blocked | `Could not reach the server.` and `Try again`; the 10 comments stay, and `Try again` loads 10 more |
+
+**Review 1, finding 2** (feed with a tag, personal feed and profile list)
+- A late answer or a late failure while another list is shown: that list is unchanged, and coming back gives 10 posts and a working button.
+- Two requests waiting for the same page: no post appears twice, in either order of arrival.
+- Request blocked: the error and `Try again` show, and `Try again` loads the next page.
+
+**Layout and routes**
+- The sideways check printed `"none"` at 320, 375, 768 and 1280px for `/`, `/posts/p1`, `/posts/p3` and the four profiles, and for a signed-in post with 25 comments.
+- At 375px: `Load more` 160x44, send 44x44, back 141x44, like 233x44, delete 62x44.
+- Each of the seven routes showed the same heading after a refresh. The empty comments and "No posts yet" messages show, and the missing avatar's badge has a label.
+
+**Console**
+- 0 errors and 0 warnings. Ignored: the Vite `connecting` and `connected` lines and the React DevTools banner.
+
+**Not repeated**
+- I could not repeat the Safari, Firefox and by-hand Google results in `specs/stage-3-checks.md` section 8, including the Firefox run after the fixes. This report does not confirm them. For the Firefox scrolling fix, I read the CSS and saw no overflow at 320px in Chrome only.
+- I did not repeat three timing checks from review 1: a comment sent while a page is loading, a sent comment deleted while its page is loading, and the answer to a sent comment arriving after the last page. The fix does not change the code that merges, adds or removes comments. A visitor's `Load more` on comments was checked only through the API tests.
+
+**Cleanup**
+- I created two temporary users, because my first setup attempt timed out. Both were removed, and their addresses answer `404`.
+- My browser sessions are closed. The user's two servers are still running. `git status` shows only the untracked `.claude/launch.json`.
+
+### Findings & Feedback
+
+1. **Minor.** `src/hooks/usePostPages.ts:50` (the `catch`) and `:48`. An old request for the same list can still change the button after the user has come back to it.
+   - **Scenario (reproduced on the feed and the personal feed):**
+     1. Click `Load more`, choose a tag, and return to `All Pulses` before the first answer arrives.
+     2. Click `Load more` again. It works, and 20 posts show.
+     3. The first request then fails.
+     - Result: `Could not reach the server.` and `Try again` appear although nothing the user is waiting for failed.
+   - **Impact:** small. No post is lost or repeated, and the next click loads the next page. It needs a slow request that fails after a newer one succeeded.
+   - **Related:** an old answer that succeeds sets the button back to `Load more` while a newer request is still waiting. An extra click then sends the same request again, which is harmless.
+   - **Fix:** number the requests in a ref, raise the number when `key` changes, and ignore any answer or failure that is not from the newest request.
+
+2. **Minor (already on `main`; found by reading, not reproduced).** `src/pages/PostDetailPage.tsx`, the `navigate('/', true)` at the end of `handleDelete`. It runs even when the user has left the post.
+   - **Scenario:** confirm `Delete` on post A over a slow connection, then jump to post C before the answer arrives. When it arrives, the app replaces C with the feed.
+   - **Fix:** navigate only while the screen is still shown. This can go on its own `fix/` branch.
+
+### Verdict
+
+APPROVED
