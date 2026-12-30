@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { EnrichedComment, EnrichedPost } from '../types';
 import { api } from '../api/endpoints';
 import { asApiError } from '../api/client';
@@ -25,29 +25,24 @@ function withCount(data: PostScreenData): PostScreenData {
   return { ...data, post: { ...data.post, commentsCount } };
 }
 
-/** A post with its comments in pages of 10 and Load more (specs/stage-2.md section 4.7, "Comments in pages"). */
+/**
+ * A post with its comments in pages of 10 and Load more (specs/stage-2.md section 4.7, "Comments in pages").
+ * It serves one post: App.tsx gives every post its own screen (the key), so a late answer never reaches another post.
+ */
 export function useCommentPages(postId: string) {
   const { state, retry, update } = useLoad<PostScreenData>(`post:${postId}`, async () => {
     const [post, page] = await Promise.all([api.getPost(postId), api.getComments(postId)]);
     return withCount({ post, comments: page.comments, sent: [], nextCursor: page.nextCursor });
   });
-  const [more, setMore] = useState<{ postId: string; status: MoreStatus }>({ postId, status: 'idle' });
-  const currentPostId = useRef(postId);
+  const [moreStatus, setMoreStatus] = useState<MoreStatus>('idle');
   // A page that was on its way while one of its comments was deleted must not bring that comment back.
   const deletedIds = useRef(new Set<string>());
 
-  useEffect(() => {
-    currentPostId.current = postId;
-  }, [postId]);
-
-  const moreStatus: MoreStatus = more.postId === postId ? more.status : 'idle';
-
   const loadMore = async () => {
     if (state.status !== 'ready' || !state.data.nextCursor || moreStatus === 'loading') return;
-    setMore({ postId, status: 'loading' });
+    setMoreStatus('loading');
     try {
       const page = await api.getComments(postId, state.data.nextCursor);
-      if (currentPostId.current !== postId) return;
       const inPage = new Set(page.comments.map((c) => c.id));
       update((data) =>
         withCount({
@@ -57,15 +52,14 @@ export function useCommentPages(postId: string) {
           nextCursor: page.nextCursor,
         }),
       );
-      setMore({ postId, status: 'idle' });
+      setMoreStatus('idle');
     } catch (err) {
-      if (currentPostId.current !== postId) return;
       if (asApiError(err).status === 404) {
-        setMore({ postId, status: 'idle' });
+        setMoreStatus('idle');
         retry(); // the post was deleted: the screen loads again and says so
         return;
       }
-      setMore({ postId, status: 'error' });
+      setMoreStatus('error');
     }
   };
 

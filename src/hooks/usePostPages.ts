@@ -23,6 +23,8 @@ export function usePostPages(key: string, loadPage: (cursor: string | null) => P
 
   useEffect(() => {
     currentKey.current = key;
+    // Coming back to a list starts again: a request from the last visit must not keep the button on Loading...
+    setMore({ key, status: 'idle' });
   }, [key]);
 
   const moreStatus: MoreStatus = more.key === key ? more.status : 'idle';
@@ -30,11 +32,14 @@ export function usePostPages(key: string, loadPage: (cursor: string | null) => P
   const loadMore = async () => {
     if (state.status !== 'ready' || !state.data.nextCursor || moreStatus === 'loading') return;
     const listKey = key;
+    const cursor = state.data.nextCursor;
     setMore({ key: listKey, status: 'loading' });
     try {
-      const page = await loadPage(state.data.nextCursor);
+      const page = await loadPage(cursor);
       if (currentKey.current !== listKey) return;
       update((data) => {
+        // Only the page that comes next is added: the list may have been loaded again since the request.
+        if (data.nextCursor !== cursor) return data;
         // A post shown already (for example one created on this screen) is not added twice.
         const known = new Set(data.posts.map((p) => p.id));
         return { ...data, posts: [...data.posts, ...page.posts.filter((p) => !known.has(p.id))], nextCursor: page.nextCursor };

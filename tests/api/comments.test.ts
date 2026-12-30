@@ -151,6 +151,24 @@ describe('GET /api/posts/:id/comments in pages (section 4.6)', () => {
     assert.equal(page2.body.nextCursor, null);
   });
 
+  test('comments sent through the API, with the times the server gives them, page without a gap or a repeat', async () => {
+    const postId = await testPost('sent comments in pages');
+    const ids: string[] = [];
+    for (const n of [1, 2, 3]) {
+      const sent = await t.api('POST', `/posts/${postId}/comments`, { content: `${TEST_PREFIX} sent ${n}` });
+      ids.push(sent.body.id);
+    }
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const reply = await t.api('GET', `/posts/${postId}/comments?limit=1${cursor ? `&cursor=${cursor}` : ''}`);
+      seen.push(...idsOf(reply.body.comments));
+      cursor = reply.body.nextCursor;
+      assert.ok(seen.length <= ids.length, 'a comment came twice');
+    } while (cursor);
+    assert.deepEqual(seen, ids);
+  });
+
   test('a page never holds a comment of another post', async () => {
     const [one, two] = [await testPost('two posts, one'), await testPost('two posts, two')];
     const ids = await addComments(one, 3);

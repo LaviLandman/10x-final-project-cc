@@ -198,6 +198,7 @@ The tutor's review noted that Safari, Firefox and a real phone were not checked.
 
 - **Date:** 2026-12-30.
 - **Code checked:** branch `feature/comment-pages` at `061950f`, on the dev server (`http://localhost:3000`) and the API server.
+- **After review 1:** the fixes for late `Load more` answers came after `061950f`. The Firefox checklist (without Google sign-in by hand) was run again with them, in Firefox 162.0.2, and passed. Safari was not run again.
 - **Browsers:** Firefox 161.0.1 (headless, with a new temporary profile) and Safari 27.2 (in its own automation window), on macOS.
 - **How:** one script outside the repository ran the same checklist in both, through each browser's built-in remote control, with real mouse clicks and typed text. Each run signed up a temporary `review_` user and removed it at the end. Google sign-in was done by hand by the user.
 

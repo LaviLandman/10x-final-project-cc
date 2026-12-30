@@ -26,13 +26,9 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
   const viewer = useViewer();
   const { navigate } = useRouter();
   const { state, retry, moreStatus, loadMore, changePost, addComment, removeComment } = useCommentPages(postId);
-  const [mode, setMode] = useState<{ postId: string; mode: Mode }>({ postId, mode: 'view' });
+  const [mode, setMode] = useState<Mode>('view');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  // A new post id starts in view mode (the same screen component shows every post).
-  const currentMode: Mode = mode.postId === postId ? mode.mode : 'view';
-  const setCurrentMode = (next: Mode) => setMode({ postId, mode: next });
 
   if (state.status === 'loading') {
     return (
@@ -123,15 +119,15 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
           </Link>
         </header>
 
-        {currentMode === 'edit' ? (
+        {mode === 'edit' ? (
           <EditPostForm
             post={post}
             onSaved={(saved) => {
               // The count on the screen is newer than the one in the answer: it follows the comments shown here.
               changePost((p) => ({ ...saved, commentsCount: p.commentsCount }));
-              setCurrentMode('view');
+              setMode('view');
             }}
-            onCancel={() => setCurrentMode('view')}
+            onCancel={() => setMode('view')}
           />
         ) : (
           <>
@@ -160,16 +156,16 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
             <span className="visually-hidden">{post.commentsCount === 1 ? 'comment' : 'comments'}</span>
           </span>
 
-          {isOwnPost && currentMode === 'view' && (
+          {isOwnPost && mode === 'view' && (
             <div className="owner-actions owner-actions-end">
-              <button type="button" onClick={() => setCurrentMode('edit')} className="btn-text">
+              <button type="button" onClick={() => setMode('edit')} className="btn-text">
                 Edit
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setDeleteError(null);
-                  setCurrentMode('confirm-delete');
+                  setMode('confirm-delete');
                 }}
                 className="btn-text btn-text-danger"
               >
@@ -179,13 +175,13 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
           )}
         </div>
 
-        {isOwnPost && currentMode === 'confirm-delete' && (
+        {isOwnPost && mode === 'confirm-delete' && (
           <InlineConfirm
             question="Delete this post?"
             busy={deleting}
             error={deleteError}
             onConfirm={handleDelete}
-            onCancel={() => setCurrentMode('view')}
+            onCancel={() => setMode('view')}
           />
         )}
       </article>
