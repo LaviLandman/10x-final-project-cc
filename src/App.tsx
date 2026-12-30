@@ -57,7 +57,8 @@ const AppRoutes: React.FC = () => {
   // Route: Post Detail (/posts/:id)
   const postMatch = matchPath('/posts/:id', path);
   if (postMatch.matched && postMatch.params.id) {
-    return <PostDetailPage postId={postMatch.params.id} />;
+    // The key: every post starts with a fresh screen, so a late answer for one post never reaches another.
+    return <PostDetailPage key={postMatch.params.id} postId={postMatch.params.id} />;
   }
 
   // Route: User Profile (/profile/:username)

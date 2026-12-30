@@ -4,6 +4,7 @@ import { useViewer } from '../context/AppContext';
 import { api } from '../api/endpoints';
 import { asApiError } from '../api/client';
 import { CommentCard } from './CommentCard';
+import { LoadMore } from './LoadMore';
 import { SendIcon } from './Icons';
 import { Avatar } from './Avatar';
 import { SignInInvite } from './SignInInvite';
@@ -12,14 +13,29 @@ const MAX_COMMENT_LENGTH = 1000;
 
 interface CommentListProps {
   postId: string;
+  /** The comments on the screen; `total` also counts the ones not loaded yet. */
   comments: EnrichedComment[];
+  total: number;
+  hasMore: boolean;
+  moreStatus: 'idle' | 'loading' | 'error';
+  onLoadMore: () => void;
   /** On their own post a user may delete every comment (specs/stage-3.md section 4.6). */
   isOwnPost: boolean;
   onAdded: (comment: EnrichedComment) => void;
   onDeleted: (commentId: string) => void;
 }
 
-export const CommentList: React.FC<CommentListProps> = ({ postId, comments, isOwnPost, onAdded, onDeleted }) => {
+export const CommentList: React.FC<CommentListProps> = ({
+  postId,
+  comments,
+  total,
+  hasMore,
+  moreStatus,
+  onLoadMore,
+  isOwnPost,
+  onAdded,
+  onDeleted,
+}) => {
   const viewer = useViewer();
   const [commentText, setCommentText] = useState('');
   const [sending, setSending] = useState(false);
@@ -51,7 +67,7 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments, isOw
     <section className="discussion-section">
       <div className="discussion-header">
         <h2 className="discussion-title">
-          Discussion <span className="discussion-count">({comments.length})</span>
+          Discussion <span className="discussion-count">({total})</span>
         </h2>
       </div>
 
@@ -91,17 +107,17 @@ export const CommentList: React.FC<CommentListProps> = ({ postId, comments, isOw
 
       {/* Comments List */}
       <div className="comments-stream">
-        {comments.length > 0 ? (
-          comments.map((comment) => (
-            <CommentCard
-              key={comment.id}
-              comment={comment}
-              canDelete={isOwnPost || comment.author.id === viewer?.id}
-              onDeleted={onDeleted}
-              isNew={comment.id === newCommentId}
-            />
-          ))
-        ) : (
+        {comments.map((comment) => (
+          <CommentCard
+            key={comment.id}
+            comment={comment}
+            canDelete={isOwnPost || comment.author.id === viewer?.id}
+            onDeleted={onDeleted}
+            isNew={comment.id === newCommentId}
+          />
+        ))}
+        {hasMore && <LoadMore status={moreStatus} onLoadMore={onLoadMore} />}
+        {comments.length === 0 && !hasMore && (
           <div className="empty-comments-notice">
             <span className="empty-comments-icon" aria-hidden="true">💬</span>
             <p className="empty-comments-text">No comments yet. Start the conversation!</p>

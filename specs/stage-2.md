@@ -26,7 +26,7 @@ A community member reads, writes, edits and deletes posts, comments and likes th
 - Following users (Stage 3, [`stage-3.md`](stage-3.md)), live chat and live notifications over WebSockets (Stage 4).
 - Putting the system online (Stage 5). The server and the frontend run on the developer's computer.
 - Images in posts, user search and groups (optional extensions, not planned yet).
-- Editing a comment, editing a profile, pages for comments (a post's comments come back in one list).
+- Editing a comment, editing a profile. (Pages for comments were out of scope too; they were added on 2026-12-30, sections 4.3, 4.6 and 4.7.)
 - The Stage 1 UI follow-ups in `specs/stage-1-checks.md` about the "pulse" wording, the size of the tag controls on touch screens, and long tags (done after Stage 2, [`ui-polish.md`](ui-polish.md) section 1).
 
 ---
@@ -169,7 +169,7 @@ All addresses start with `/api`. Requests and responses are JSON (`Content-Type:
 | `GET /api/posts/:id` | - | `200 Post` | `404 NOT_FOUND` |
 | `PATCH /api/posts/:id` | `{ "content"?: string, "tags"?: string[] }`, at least one | `200 Post` | `400 VALIDATION_ERROR`, `403 FORBIDDEN`, `404 NOT_FOUND` |
 | `DELETE /api/posts/:id` | - | `204` (no body) | `403 FORBIDDEN`, `404 NOT_FOUND` |
-| `GET /api/posts/:id/comments` | - | `200 { "comments": Comment[] }`, oldest first | `404 NOT_FOUND` |
+| `GET /api/posts/:id/comments?limit=&cursor=` | As `GET /api/posts`, without `tag` | `200 { "comments": Comment[], "nextCursor": string or null }`, oldest first | `400 VALIDATION_ERROR`, `404 NOT_FOUND` |
 | `POST /api/posts/:id/comments` | `{ "content": string }` | `201 Comment` | `400 VALIDATION_ERROR`, `404 NOT_FOUND` |
 | `DELETE /api/comments/:id` | - | `204` | `403 FORBIDDEN`, `404 NOT_FOUND` |
 | `PUT /api/posts/:id/like` | - | `200 { "likesCount": number, "isLikedByCurrentUser": true }` | `404 NOT_FOUND` |
@@ -179,7 +179,7 @@ All addresses start with `/api`. Requests and responses are JSON (`Content-Type:
 
 Notes:
 - **Like and unlike are idempotent.** `PUT` on a post the user already likes, and `DELETE` on a post the user does not like, change nothing and return `200` with the current state. So a double click can never create two likes. A like that already exists is skipped by the database (it inserts only when the unique key is free), so two `PUT` requests that arrive at the same moment both answer `200` and leave one like. `likesCount` is counted after the change.
-- **Comments** come oldest first; comments with the same time are ordered by id.
+- **Comments** come oldest first, in pages (section 4.6); comments with the same time are ordered by id. An unknown post answers `404` before a wrong `limit` or `cursor` answers `400`.
 - **A post deleted at the same moment.** Liking it or commenting on it answers `404` "Post not found.", and deleting a comment that is already gone answers `404` "Comment not found.". Editing or deleting a post that is already gone answers `404` "Post not found.". Unliking it and reading its comments answer the current, empty state (`likesCount` 0, no comments), which is harmless.
 - **Endpoints without a request body** (`DELETE` of a post or a comment, `PUT` and `DELETE` of a like) still apply the body checks that apply to every endpoint (`415`, `413`, `INVALID_JSON`) and otherwise ignore a JSON body.
 - **`GET /api/tags`** lists every tag in use with its number of posts, ordered by the newest post that has the tag (the order of the Stage 1 filter bar). `total` is the number of all posts (the `All Pulses (N)` chip).
@@ -234,7 +234,7 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 - `nextCursor` marks the last post of the page; the next request sends it back as `cursor`. It is `null` on the last page. A cursor (not a page number) means a post published between two requests never appears twice or gets skipped.
 - The cursor is an opaque code: the last post's `createdAt` and `id`, encoded as base64url. The next page is every post older than that point (an earlier `createdAt`, or the same `createdAt` and a smaller `id`). Because the code carries both values, it still works after its post is deleted. A code that does not decode to a valid time and id answers `400 VALIDATION_ERROR`, "cursor is not valid." The browser treats the code as text and never reads it.
 - With the seeded data the feed has 2 pages (10 and 10 posts).
-- A post's comments are not paged in Stage 2 (out of scope).
+- **A post's comments** come in pages of 10 (the default `limit`) too, but oldest first: the next page is every comment newer than the cursor's point (a later `createdAt`, or the same `createdAt` and a larger `id`). Added after the tutor's review of 2026-12-30: until then all comments came in one list, which would be heavy for a post with hundreds of them.
 
 ### 4.7 Loading, errors and empty states (frontend)
 
@@ -243,6 +243,12 @@ There is no sign-in until Stage 3. The current user is the seeded `@alex_ai`, fi
 - **Publish, comment, edit and delete:** the button shows `Publishing...`, `Sending...`, `Saving...` or `Deleting...` and is disabled while it waits (the comment's send button is an icon, so `Sending...` is its accessible name). On a refused input (`400`) the form shows the server's message; on no answer or a `5xx` it shows `Could not reach the server. Your post was not saved.` (or `comment`, or `changes`, or for a delete `Could not reach the server. Nothing was deleted.`). In every case the form keeps what the user typed.
 - **Like:** the count and the color change at once. Every click sends the new state (`PUT` to like, `DELETE` to unlike); the screen takes the count from the answer to the last click. If that request fails, the count and the color go back to the last state the server confirmed (the answer to the newest click that got one; an answer to an older click that arrives late does not replace it), and a line under the like button says `Your like was not saved.` (`role="status"`) for about 4 seconds. If an answer to an older click arrives after the last click failed, the screen shows that answer, because it is then the newest state the server confirmed.
 - **Edit and delete (own posts and comments only):** on the post screen, the user's own post shows `Edit` and `Delete`. `Edit` turns the post into a form with the text and the composer's tag pills (the six suggested tags plus the post's own tags), `Save` (disabled while the text is empty after trimming or while nothing changed) and `Cancel` (restores the old text and tags). `Delete` shows the inline question `Delete this post?` with `Delete` and `Cancel`; after the delete the feed replaces the post screen in the browser history, so Back does not return to the deleted post. The user's own comments show `Delete` with the inline question `Delete this comment?`. Other users' posts and comments show neither button.
+- **Comments in pages:** the post screen shows the 10 oldest comments. `Load more` below them adds the next 10, with `Loading...` and `Try again` as in the feed, and disappears after the last page.
+  - The number in `Discussion (N)` and the one on the post are the post's total, not the number of comments on the screen. When the last page is loaded, the number is what the screen shows.
+  - A comment the user just sent shows at once, after the comments on the screen. Pages loaded later go above it, and it never shows twice.
+  - Deleting a comment lowers the number by one. When every comment on the screen is deleted and more are left, `Load more` stays and the empty state does not show.
+  - Going to another post, or to another list in the feed, while `Load more` is waiting: the late answer never changes what is shown there, and coming back starts with a working button.
+  - If the post was deleted in the meantime, `Load more` leads to the "Post Not Found" screen.
 - **Tag filter bar:** it shows `All Pulses (N)`, the tags of the newest posts (3 at phone width, 640px or less; 5 on wider screens), and a `More tags (+N)` button (with `aria-expanded`) that shows the rest in the same place and turns into `Fewer tags`. A chosen tag that is not among the first ones stays visible when the list is collapsed. On phones every chip is 44px high (touch target), and with the seeded tags 5 chips took three rows (148px) and pushed the first post below the first screen at 375x667; with 3 the bar takes two rows (96px) and the first post starts on the first screen. Long tag names, or a narrower phone (320px), can still need one more row; nothing scrolls sideways. If only the tag list fails to load, the bar shows `All Pulses` without a count, and a line under it says `Could not load the tags.` with a `Try again` button (44px high on phones); the posts still show. When the posts fail too, the posts' `Try again` loads both, and the tag line is not shown.
 - **A link to the screen already shown** (for example `Feed` on `/`): the router replaces the current browser history entry instead of adding one, so Back does not have to be pressed twice. It still counts as a navigation, so a screen that failed while it was drawn is drawn again with a new request (see above); a screen that is working stays as it is and scrolls to the top.
 - **Changes on one screen and the others:** each screen loads its data when it opens, so going back to the feed after a like, a comment or an edit shows the new state. A new post appears first in the feed at once, and the tag counts are read again.
@@ -333,6 +339,7 @@ Each criterion is a yes or no question. The results go in `specs/stage-2-checks.
 | AC2-17 | Nothing scrolls sideways at 320px, 375px, 768px or desktop width, and `tests/navigation-headed.sh` passes at all three of its sizes. |
 | AC2-18 | The server listens on `127.0.0.1` only, not on the network. |
 | AC2-19 | Every Stage 2 feature or fix went through a branch, a saved `code-reviewer` report ending in `APPROVED`, and a `--no-ff` merge, and GitHub's `main` matches the local `main`. |
+| AC2-20 | A post's comments load in pages of 10, oldest first: none is missing or shown twice, the number of comments is the post's total, and a comment just sent shows at once. |
 
 ---
 
@@ -359,6 +366,7 @@ Each criterion is a yes or no question. The results go in `specs/stage-2-checks.
 | AC2-17 | With the servers running: `tests/navigation-headed.sh` (its three sizes), then `HEADED=0 SIZES="320x700" tests/navigation-headed.sh`. | All checks pass; no sideways scrolling. |
 | AC2-18 | `lsof -nP -iTCP:3001 -sTCP:LISTEN` while the server runs. | Only `127.0.0.1:3001`. |
 | AC2-19 | `git log --oneline --graph`, the files in `reviews/`, `git ls-remote origin main`. | One merge and one approved report per branch; the remote matches. |
+| AC2-20 | API tests for the pages. In the app, on a post with 25 comments: `Load more` twice; send and delete a comment between two pages; block the request for a failed `Load more`. | 10, 20, then 25 comments and no button; the number always fits; `Try again` after the failure. |
 
 ---
 
@@ -372,5 +380,6 @@ Branches, in this order. Each one follows the work cycle in `CLAUDE.md`: spec ch
 4. `feature/api-comments-likes`: the comments and likes endpoints, and their tests.
 5. `feature/frontend-api`: the screens use the API; mock data, `localStorage` and `Reset` removed; edit and delete in the UI; the navigation test updated.
 6. `chore/stage-2-checks`: the full checklist run, recorded in `specs/stage-2-checks.md`, and the README updated for Stage 2. The submission note is kept outside the repository (in the git-ignored `artifacts/`).
+7. `feature/comment-pages` (2026-12-30, after Stage 3): comments in pages, from the tutor's review.
 
 Before `feature/db-schema` starts, the user creates the Neon project and `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are written into `.env` (which is already git-ignored by then). The agent never reads `.env`.

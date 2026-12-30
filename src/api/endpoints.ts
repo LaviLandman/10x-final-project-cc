@@ -3,6 +3,7 @@
 
 import { request } from './client';
 import type {
+  CommentPage,
   EnrichedComment,
   EnrichedPost,
   FollowState,
@@ -47,8 +48,8 @@ export const api = {
     request<EnrichedPost>('PATCH', `/posts/${segment(id)}`, changes),
   deletePost: (id: string) => request<void>('DELETE', `/posts/${segment(id)}`),
 
-  getComments: (postId: string) =>
-    request<{ comments: EnrichedComment[] }>('GET', `/posts/${segment(postId)}/comments`),
+  getComments: (postId: string, cursor?: string | null) =>
+    request<CommentPage>('GET', `/posts/${segment(postId)}/comments${query({ cursor })}`),
   addComment: (postId: string, content: string) =>
     request<EnrichedComment>('POST', `/posts/${segment(postId)}/comments`, { content }),
   deleteComment: (id: string) => request<void>('DELETE', `/comments/${segment(id)}`),

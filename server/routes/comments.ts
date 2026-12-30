@@ -4,8 +4,9 @@ import { Router } from 'express';
 import { signedInUser } from '../currentUser.ts';
 import type { Db } from '../db.ts';
 import { forbidden, isParentGone, isRecordGone, MESSAGES, notFound } from '../errors.ts';
-import { OLDEST_FIRST, toComment } from '../serialize.ts';
-import { isValidId, readBody, readCommentContent } from '../validate.ts';
+import { readCommentPage } from '../pages.ts';
+import { toComment } from '../serialize.ts';
+import { isValidId, readBody, readCommentContent, readCursor, readLimit } from '../validate.ts';
 import { findPostAuthorId } from '../lookups.ts';
 
 const COMMENT_FIELDS = ['content'] as const;
@@ -16,8 +17,9 @@ export function commentsRouter(db: Db): Router {
   router.get('/posts/:id/comments', async (req, res) => {
     const postId = req.params.id;
     await findPostAuthorId(db, postId); // 404 for an unknown or malformed post
-    const comments = await db.comment.findMany({ where: { postId }, include: { author: true }, orderBy: OLDEST_FIRST });
-    res.json({ comments: comments.map(toComment) });
+    const limit = readLimit(req.query.limit);
+    const cursor = readCursor(req.query.cursor);
+    res.json(await readCommentPage(db, postId, limit, cursor));
   });
 
   // Order of the checks (section 4.4): not found, then the input.
