@@ -1,6 +1,6 @@
 # Stage 3 Checks - DevPulse
 
-Results of the checks for [`stage-3.md`](stage-3.md), run by the agent. Each branch has its own section. The full checklist (AC3-1 to AC3-20) is in section 7.
+Results of the checks for [`stage-3.md`](stage-3.md), run by the agent. Each branch has its own section. The full checklist (AC3-1 to AC3-20) is in section 7. Safari and Firefox are in section 8.
 
 ## 1. Sign-up, sign-in and the token on the server (`feature/auth-api`)
 
@@ -191,3 +191,30 @@ A NUL character (U+0000) in a post answered `500`, because PostgreSQL cannot sto
 | AC3-20 | PASS | The 9 Stage 3 branches (`chore/stage-3-setup`, `feature/auth-api`, `feature/auth-screens`, `feature/permissions`, `feature/profile-follow-feed`, `feature/google-sign-in`, `feature/profile-sign-out`, `fix/google-button-english`, `chore/stage-3-checks`) are `--no-ff` merges, and the last report of each in `reviews/` ends in `APPROVED`. After the push on 2026-12-26, `git ls-remote origin` shows GitHub's `main` and the tag `stage-3` at `5a1a57d`, the same commit as the local `main`. |
 
 Type check and build pass (`66 modules transformed`), and `npm audit` finds 0 vulnerabilities.
+
+## 8. Safari and Firefox (`feature/comment-pages`)
+
+The tutor's review noted that Safari, Firefox and a real phone were not checked. Until this section, every browser check used Chrome for Testing.
+
+- **Date:** 2026-12-30.
+- **Code checked:** branch `feature/comment-pages` at `061950f`, on the dev server (`http://localhost:3000`) and the API server.
+- **Browsers:** Firefox 161.0.1 (headless, with a new temporary profile) and Safari 27.2 (in its own automation window), on macOS.
+- **How:** one script outside the repository ran the same checklist in both, through each browser's built-in remote control, with real mouse clicks and typed text. Each run signed up a temporary `review_` user and removed it at the end. Google sign-in was done by hand by the user.
+
+| Check | Firefox | Safari |
+| :--- | :--- | :--- |
+| The feed shows 10 posts; `Load more` adds more | PASS | PASS (note 1) |
+| A post and a profile open; Back, Forward and refresh; "Post Not Found" for an unknown post | PASS | PASS |
+| Sign-up by form; a refresh keeps the sign-in | PASS | PASS |
+| Publish a post, like it, comment on it, follow a user; the like and the follow are there after a refresh | PASS | PASS |
+| A post with 12 comments: 10, then all 12 after `Load more`; deleting one gives `(11)` | PASS | PASS |
+| No sideways scrolling on the feed, a post, a profile and `/settings` | PASS at 320, 375 and 768px (note 2) | PASS at 600 and 768px; narrower was not tested |
+| `Sign out`; a wrong password is refused; sign-in with a password | PASS | PASS |
+| No console errors or warnings from the app | PASS | Not checked: Safari's remote control does not report them |
+| Google sign-in with a real account, refresh, `Sign out` (by hand) | PASS | PASS |
+| A real phone | Not checked, planned for Stage 5 | Not checked, planned for Stage 5 |
+
+1. In one Safari run, the feed's first `Load more` click had no effect. The cause was not found. It then worked 8 times out of 8 in a separate test that recorded each click, and in the next full run.
+2. **Found and fixed on this branch:** for a signed-in user, the post screen scrolled sideways in Firefox at 320 and 340px. The comment box could not shrink below Firefox's default width for a text field, which is wider than Chrome's. The fix is `min-width: 0` on the box and its field in `PostDetail.css`.
+
+A real phone cannot open the app yet: both servers accept connections only from this computer.
