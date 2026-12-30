@@ -33,14 +33,15 @@ function isOldestFirst(comments: { createdAt: string; id: string }[]): boolean {
 }
 
 describe('GET /api/posts/:id/comments', () => {
-  test('a seeded post: every comment from the rows, oldest first, in the Comment shape', async () => {
+  test('a seeded post: its comments from the rows, oldest first, in the Comment shape', async () => {
     const row = await t.db.comment.findFirst({ select: { postId: true }, orderBy: { id: 'asc' } });
     assert.ok(row, 'the seeded comments are missing');
     const reply = await t.api('GET', `/posts/${row.postId}/comments`);
     assert.equal(reply.status, 200, reply.text);
-    assert.deepEqual(Object.keys(reply.body), ['comments']);
+    assert.deepEqual(Object.keys(reply.body), ['comments', 'nextCursor']);
     const { comments } = reply.body;
-    assert.equal(comments.length, await t.db.comment.count({ where: { postId: row.postId } }));
+    // Comments added through the app count too, so this seeded post may have more than one page.
+    assert.equal(comments.length, Math.min(10, await t.db.comment.count({ where: { postId: row.postId } })));
     for (const comment of comments) {
       assertCommentShape(comment);
       assert.equal(comment.postId, row.postId);
@@ -52,7 +53,7 @@ describe('GET /api/posts/:id/comments', () => {
     const postId = await testPost('no comments');
     const reply = await t.api('GET', `/posts/${postId}/comments`);
     assert.equal(reply.status, 200);
-    assert.deepEqual(reply.body, { comments: [] });
+    assert.deepEqual(reply.body, { comments: [], nextCursor: null });
   });
 
   test('comments with the same time are ordered by id', async () => {
@@ -69,6 +70,103 @@ describe('GET /api/posts/:id/comments', () => {
   test('an unknown or malformed post is 404', async () => {
     for (const id of ['p999999', 'bad_id', '%ZZ', '%E0%A4%A']) {
       assertError(await t.api('GET', `/posts/${id}/comments`), 404, 'NOT_FOUND', 'Post not found.');
+      // Not found comes before the check of limit and cursor.
+      assertError(await t.api('GET', `/posts/${id}/comments?limit=0&cursor=x`), 404, 'NOT_FOUND', 'Post not found.');
+    }
+  });
+});
+
+describe('GET /api/posts/:id/comments in pages (section 4.6)', () => {
+  type Row = { id: string; createdAt: string };
+  const START = Date.UTC(2026, 0, 1);
+
+  /** Adds comments straight to the database, `perTime` of them sharing each time, and returns their ids in reading order. */
+  async function addComments(postId: string, count: number, perTime = 1): Promise<string[]> {
+    const ids = Array.from({ length: count }, (_, i) => `${postId}-${String(i).padStart(2, '0')}`);
+    await t.db.comment.createMany({
+      data: ids
+        .map((id, i) => ({
+          id,
+          postId,
+          authorId: t.otherUserId,
+          content: `${TEST_PREFIX} ${i}`,
+          createdAt: new Date(START + Math.floor(i / perTime) * 1000),
+        }))
+        .reverse(), // the order of insertion must not matter
+    });
+    return ids;
+  }
+
+  const idsOf = (comments: Row[]): string[] => comments.map((c) => c.id);
+
+  test('10 by default, then the rest; the last page has no cursor; a visitor reads them too', async () => {
+    const postId = await testPost('25 comments');
+    const ids = await addComments(postId, 25);
+    const sizes: number[] = [];
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const reply = await t.visitor('GET', `/posts/${postId}/comments${cursor ? `?cursor=${cursor}` : ''}`);
+      assert.equal(reply.status, 200, reply.text);
+      sizes.push(reply.body.comments.length);
+      seen.push(...idsOf(reply.body.comments));
+      cursor = reply.body.nextCursor;
+      assert.ok(sizes.length <= 3, 'more pages than expected');
+    } while (cursor);
+    assert.deepEqual(sizes, [10, 10, 5]);
+    assert.deepEqual(seen, ids);
+  });
+
+  test('exactly 10 comments are one page', async () => {
+    const postId = await testPost('10 comments');
+    await addComments(postId, 10);
+    const reply = await t.api('GET', `/posts/${postId}/comments`);
+    assert.equal(reply.body.comments.length, 10);
+    assert.equal(reply.body.nextCursor, null);
+  });
+
+  test('comments with the same time are split between pages without a gap or a repeat', async () => {
+    const postId = await testPost('same time in pages');
+    const ids = await addComments(postId, 7, 5);
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const reply = await t.api('GET', `/posts/${postId}/comments?limit=2${cursor ? `&cursor=${cursor}` : ''}`);
+      seen.push(...idsOf(reply.body.comments));
+      cursor = reply.body.nextCursor;
+      assert.ok(seen.length <= ids.length, 'a comment came twice');
+    } while (cursor);
+    assert.deepEqual(seen, ids);
+  });
+
+  test('a cursor still works after its comment is deleted, and a new comment comes last', async () => {
+    const postId = await testPost('cursor of a deleted comment');
+    const ids = await addComments(postId, 4);
+    const page1 = await t.api('GET', `/posts/${postId}/comments?limit=2`);
+    assert.deepEqual(idsOf(page1.body.comments), ids.slice(0, 2));
+    assert.equal((await t.api('DELETE', `/comments/${ids[1]}`)).status, 204); // on the user's own post
+    const added = await t.api('POST', `/posts/${postId}/comments`, { content: `${TEST_PREFIX} added between two requests` });
+    const page2 = await t.api('GET', `/posts/${postId}/comments?cursor=${page1.body.nextCursor}`);
+    assert.deepEqual(idsOf(page2.body.comments), [ids[2], ids[3], added.body.id]);
+    assert.equal(page2.body.nextCursor, null);
+  });
+
+  test('a page never holds a comment of another post', async () => {
+    const [one, two] = [await testPost('two posts, one'), await testPost('two posts, two')];
+    const ids = await addComments(one, 3);
+    await addComments(two, 3);
+    const page1 = await t.api('GET', `/posts/${one}/comments?limit=1`);
+    const page2 = await t.api('GET', `/posts/${one}/comments?cursor=${page1.body.nextCursor}`);
+    assert.deepEqual(idsOf(page2.body.comments), ids.slice(1));
+  });
+
+  test('a wrong limit or cursor is 400', async () => {
+    const postId = await testPost('wrong limit');
+    for (const bad of ['0', '51', '-1', '1.5', 'ten', '']) {
+      assertError(await t.api('GET', `/posts/${postId}/comments?limit=${bad}`), 400, 'VALIDATION_ERROR', 'limit must be a whole number from 1 to 50.');
+    }
+    for (const bad of ['x', '%20', '']) {
+      assertError(await t.api('GET', `/posts/${postId}/comments?cursor=${bad}`), 400, 'VALIDATION_ERROR', 'cursor is not valid.');
     }
   });
 });

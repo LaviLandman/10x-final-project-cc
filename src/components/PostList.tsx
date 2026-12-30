@@ -1,8 +1,8 @@
 import React from 'react';
 import type { EnrichedPost, PostPage } from '../types';
 import type { Loaded } from '../hooks/useLoad';
-import { UNREACHABLE_MESSAGE } from '../api/client';
 import { LoadError } from './LoadError';
+import { LoadMore } from './LoadMore';
 import { PostListSkeleton } from './Skeletons';
 
 interface PostListProps {
@@ -27,23 +27,7 @@ export const PostList: React.FC<PostListProps> = ({ state, moreStatus, onRetry, 
     <div className="feed-stream">
       {posts.length > 0 ? posts.map(renderPost) : empty}
 
-      {nextCursor && (
-        <div className="load-more">
-          {moreStatus === 'error' && (
-            <p className="form-error" role="alert">
-              {UNREACHABLE_MESSAGE}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={onLoadMore}
-            disabled={moreStatus === 'loading'}
-            className="btn btn-secondary load-more-btn"
-          >
-            {moreStatus === 'loading' ? 'Loading...' : moreStatus === 'error' ? 'Try again' : 'Load more'}
-          </button>
-        </div>
-      )}
+      {nextCursor && <LoadMore status={moreStatus} onLoadMore={onLoadMore} />}
     </div>
   );
 };

@@ -80,6 +80,12 @@ export interface PostPage {
   nextCursor: string | null;
 }
 
+/** One page of a post's comments, oldest first (section 4.6). */
+export interface CommentPage {
+  comments: EnrichedComment[];
+  nextCursor: string | null;
+}
+
 /** GET /api/tags: total is the number of all posts. */
 export interface TagList {
   total: number;

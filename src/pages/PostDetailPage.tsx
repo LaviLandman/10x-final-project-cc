@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import type { EnrichedComment, EnrichedPost } from '../types';
 import { api } from '../api/endpoints';
 import { asApiError } from '../api/client';
 import { useViewer } from '../context/AppContext';
-import { useLoad } from '../hooks/useLoad';
+import { useCommentPages } from '../hooks/useCommentPages';
 import { Link } from '../router/Link';
 import { useRouter } from '../router/useRouter';
 import { Avatar } from '../components/Avatar';
@@ -21,20 +20,12 @@ interface PostDetailPageProps {
   postId: string;
 }
 
-interface PostScreenData {
-  post: EnrichedPost;
-  comments: EnrichedComment[];
-}
-
 type Mode = 'view' | 'edit' | 'confirm-delete';
 
 export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
   const viewer = useViewer();
   const { navigate } = useRouter();
-  const { state, retry, update } = useLoad<PostScreenData>(`post:${postId}`, async () => {
-    const [post, { comments }] = await Promise.all([api.getPost(postId), api.getComments(postId)]);
-    return { post, comments };
-  });
+  const { state, retry, moreStatus, loadMore, changePost, addComment, removeComment } = useCommentPages(postId);
   const [mode, setMode] = useState<{ postId: string; mode: Mode }>({ postId, mode: 'view' });
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -80,9 +71,8 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
     );
   }
 
-  const { post, comments } = state.data;
+  const { post, comments, sent, nextCursor } = state.data;
   const isOwnPost = post.author.id === viewer?.id;
-  const setPost = (change: (p: EnrichedPost) => EnrichedPost) => update((d) => ({ ...d, post: change(d.post) }));
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -101,18 +91,6 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
     // The feed replaces this screen in the history, so Back does not return to the deleted post.
     navigate('/', true);
   };
-
-  const handleCommentAdded = (comment: EnrichedComment) =>
-    update((d) => ({
-      post: { ...d.post, commentsCount: d.post.commentsCount + 1 },
-      comments: [...d.comments, comment],
-    }));
-
-  const handleCommentDeleted = (commentId: string) =>
-    update((d) => {
-      const comments = d.comments.filter((c) => c.id !== commentId);
-      return { post: { ...d.post, commentsCount: comments.length }, comments };
-    });
 
   return (
     <div className="post-detail-page">
@@ -149,7 +127,8 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
           <EditPostForm
             post={post}
             onSaved={(saved) => {
-              setPost(() => saved);
+              // The count on the screen is newer than the one in the answer: it follows the comments shown here.
+              changePost((p) => ({ ...saved, commentsCount: p.commentsCount }));
               setCurrentMode('view');
             }}
             onCancel={() => setCurrentMode('view')}
@@ -173,7 +152,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
         )}
 
         <div className="post-actions-bar">
-          <LikeButton post={post} onChange={(like) => setPost((p) => ({ ...p, ...like }))} />
+          <LikeButton post={post} onChange={(like) => changePost((p) => ({ ...p, ...like }))} />
 
           <span className="comment-count-static">
             <CommentIcon size={18} />
@@ -214,10 +193,14 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({ postId }) => {
       {/* Attached Comments Discussion */}
       <CommentList
         postId={post.id}
-        comments={comments}
+        comments={[...comments, ...sent]}
+        total={post.commentsCount}
+        hasMore={nextCursor !== null}
+        moreStatus={moreStatus}
+        onLoadMore={loadMore}
         isOwnPost={isOwnPost}
-        onAdded={handleCommentAdded}
-        onDeleted={handleCommentDeleted}
+        onAdded={addComment}
+        onDeleted={removeComment}
       />
     </div>
   );
